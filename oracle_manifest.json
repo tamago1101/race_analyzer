@@ -1,0 +1,13 @@
+{
+  "updated_at": "2026-11-28 20:47:34",
+  "shutuba_file": "shutuba.json",
+  "oracle_files": [
+    "oracle_master.json",
+    "oracle_2021.json",
+    "oracle_2022.json",
+    "oracle_2023.json",
+    "oracle_2024.json",
+    "oracle_2025.json",
+    "oracle_2026.json"
+  ]
+}

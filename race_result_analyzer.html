@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>レース名別 血統・系統分析ビューア（過去3着以内＆全出走集計）</title>
+  <style>
+    /* 外部CDNやGoogleサイト埋め込み環境に依存しない自己完結型CSS（iPad Safari / Chrome・PC共通） */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #f8fafc;
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", "Inter", sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    header, main, section, article, div {
+      max-width: 100%;
+    }
+    select, input, button, label {
+      font-family: inherit;
+      max-width: 100%;
+    }
+    button, label, select {
+      touch-action: manipulation;
+    }
+    /* iPadタッチ操作時の自動ズーム防止とタップ領域確保 */
+    @media (pointer: coarse) {
+      select, input[type="text"], input[type="number"] {
+        font-size: 16px !important;
+      }
+      button, label.syubetu-label {
+        min-height: 36px;
+      }
+    }
+
+    /* レイアウト・ユーティリティクラス */
+    .hidden { display: none !important; }
+    .min-h-screen { min-height: 100vh; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .overflow-x-hidden { overflow-x: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .bg-slate-50 { background-color: #f8fafc; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .bg-slate-200 { background-color: #e2e8f0; }
+    .bg-slate-300 { background-color: #cbd5e1; }
+    .bg-slate-700 { background-color: #334155; }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-950 { background-color: #020617; }
+    .bg-white { background-color: #ffffff; }
+    .bg-amber-400 { background-color: #fbbf24; }
+    .bg-amber-500 { background-color: #f59e0b; }
+    .bg-amber-50 { background-color: #fffbeb; }
+    .bg-amber-100 { background-color: #fef3c7; }
+    .bg-amber-200\/80 { background-color: rgba(253, 230, 138, 0.8); }
+    .bg-orange-200 { background-color: #fed7aa; }
+    .bg-emerald-50 { background-color: #ecfdf5; }
+    .bg-rose-50 { background-color: #fff1f2; }
+    .bg-rose-700\/80 { background-color: rgba(190, 18, 60, 0.8); }
+    .bg-sky-50 { background-color: #f0f9ff; }
+    .bg-sky-100 { background-color: #e0f2fe; }
+    .bg-indigo-50 { background-color: #eef2ff; }
+    .bg-indigo-600 { background-color: #4f46e5; }
+    .text-white { color: #ffffff; }
+    .text-slate-100 { color: #f1f5f9; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-700 { color: #334155; }
+    .text-slate-800 { color: #1e293b; }
+    .text-slate-900 { color: #0f172a; }
+    .text-slate-950 { color: #020617; }
+    .text-amber-700 { color: #b45309; }
+    .text-amber-900 { color: #78350f; }
+    .text-amber-950 { color: #451a03; }
+    .text-orange-950 { color: #431407; }
+    .text-emerald-700 { color: #047857; }
+    .text-emerald-900 { color: #064e3b; }
+    .text-rose-700 { color: #be123c; }
+    .text-rose-900 { color: #881337; }
+    .text-sky-900 { color: #0c4a6e; }
+    .text-indigo-700 { color: #4338ca; }
+    .text-indigo-900 { color: #312e81; }
+    .border { border: 1px solid #e2e8f0; }
+    .border-t { border-top: 1px solid #e2e8f0; }
+    .border-b { border-bottom: 1px solid #e2e8f0; }
+    .border-slate-100 { border-color: #f1f5f9; }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .border-slate-200\/70 { border-color: rgba(226, 232, 240, 0.7); }
+    .border-slate-300 { border-color: #cbd5e1; }
+    .border-slate-600 { border-color: #475569; }
+    .border-amber-200 { border-color: #fde68a; }
+    .border-amber-400 { border-color: #fbbf24; }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-rose-200 { border-color: #fecdd3; }
+    .border-indigo-200 { border-color: #c7d2fe; }
+    .rounded { border-radius: 4px; }
+    .rounded-md { border-radius: 6px; }
+    .rounded-lg { border-radius: 8px; }
+    .rounded-xl { border-radius: 12px; }
+    .rounded-2xl { border-radius: 16px; }
+    .rounded-full { border-radius: 9999px; }
+    .shadow-sm { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .shadow-md { box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.1); }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .top-20 { top: 5rem; }
+    .z-30 { z-index: 30; }
+    .max-w-7xl { max-width: 80rem; }
+    .max-w-\[180px\] { max-width: 180px; }
+    .max-h-\[640px\] { max-height: 640px; }
+    .w-full { width: 100%; }
+    .w-3\.5 { width: 0.875rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .h-4 { height: 1rem; }
+    .w-5 { width: 1.25rem; }
+    .h-5 { height: 1.25rem; }
+    .w-6 { width: 1.5rem; }
+    .h-6 { height: 1.5rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .ml-1 { margin-left: 0.25rem; }
+    .mb-1\.5 { margin-bottom: 0.375rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pl-6 { padding-left: 1.5rem; }
+    .pr-1 { padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-6 { padding: 1.5rem; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-5 { gap: 1.25rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .divide-y > * + * { border-top: 1px solid #f1f5f9; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .grid-cols-1 { grid-template-columns: minmax(0, 1fr); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .col-span-2 { grid-column: span 2 / span 2; }
+    .min-w-0 { min-width: 0; }
+    .shrink-0 { flex-shrink: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .text-\[10px\] { font-size: 10px; line-height: 14px; }
+    .text-\[11px\] { font-size: 11px; line-height: 16px; }
+    .text-xs { font-size: 12px; line-height: 16px; }
+    .text-sm { font-size: 14px; line-height: 20px; }
+    .text-base { font-size: 16px; line-height: 24px; }
+    .font-bold { font-weight: 700; }
+    .font-black { font-weight: 900; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .cursor-pointer { cursor: pointer; }
+    .select-none { -webkit-user-select: none; user-select: none; }
+    .transition { transition: all 0.15s ease; }
+    .hover\:bg-white:hover { background-color: #ffffff; }
+    .hover\:bg-slate-100:hover { background-color: #f1f5f9; }
+    .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+    .hover\:bg-slate-600:hover { background-color: #475569; }
+    .hover\:bg-slate-700:hover { background-color: #334155; }
+    .hover\:bg-slate-50\/70:hover { background-color: rgba(248, 250, 252, 0.7); }
+    .hover\:bg-amber-200:hover { background-color: #fde68a; }
+    .hover\:bg-amber-400:hover { background-color: #fbbf24; }
+    .hover\:bg-indigo-500:hover { background-color: #6366f1; }
+    .hover\:bg-rose-600:hover { background-color: #e11d48; }
+    .focus\:outline-none:focus { outline: none; }
+    .focus\:ring-2:focus { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45); }
+
+    @media (min-width: 640px) {
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:text-xl { font-size: 20px; line-height: 28px; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:col-span-2 { grid-column: span 2 / span 2; }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .md\:col-span-2 { grid-column: span 2 / span 2; }
+      .md\:col-span-3 { grid-column: span 3 / span 3; }
+      .md\:col-span-5 { grid-column: span 5 / span 5; }
+      .md\:flex-row { flex-direction: row; }
+      .md\:items-center { align-items: center; }
+      .md\:justify-between { justify-content: space-between; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:sticky { position: sticky; }
+      .lg\:top-20 { top: 5rem; }
+      .lg\:flex-row { flex-direction: row; }
+      .lg\:items-center { align-items: center; }
+      .lg\:items-start { align-items: flex-start; }
+      .lg\:justify-between { justify-content: space-between; }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+  <!-- ヘッダー -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-400 text-slate-950">RACE PEDIGREE VIEWER</span>
+          <span id="dataBadge" class="text-xs font-bold text-slate-300">サンプルデータ表示中</span>
+        </div>
+        <h1 class="text-base sm:text-xl font-black tracking-tight mt-0.5">
+          レース名別 過去3着以内＆血統・系統集計ビューア
+        </h1>
+      </div>
+
+      <!-- コントロール・ファイル読込 -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold cursor-pointer select-none transition">
+          <input type="checkbox" id="showBmsLineageToggle" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
+          <span>母父系（BRSIRELINEA）を表示</span>
+        </label>
+        <label class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer transition shadow-sm">
+          Oracle実績JSON読込
+          <input type="file" id="oracleJsonInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
+        </label>
+        <span id="loadedFileName" class="text-slate-300 max-w-[180px] truncate">未選択</span>
+        <button id="syncGitHubBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
+          GitHub最新取得
+        </button>
+        <button id="clearCacheBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
+          キャッシュ削除
+        </button>
+        <button id="resetSampleBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+          サンプルに戻す
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+    <!-- 通知バナー -->
+    <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
+
+    <!-- 絞り込みパネル -->
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        <!-- レース名検索 -->
+        <div class="md:col-span-3">
+          <label for="raceSearchInput" class="block text-xs font-bold text-slate-500 mb-1.5">
+            レース名キーワード検索
+          </label>
+          <input
+            type="text"
+            id="raceSearchInput"
+            placeholder="例: ジャパンカップ, 有馬, 天皇賞..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+        </div>
+
+        <!-- 正規化レース名選択 -->
+        <div class="md:col-span-5">
+          <label for="raceSelect" class="block text-xs font-bold text-slate-500 mb-1.5">
+            レース名選択（冠名・回次を自動正規化 / デフォルト最新）
+          </label>
+          <select
+            id="raceSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          ></select>
+        </div>
+
+        <!-- 開催場フィルター -->
+        <div class="md:col-span-2">
+          <label for="venueSelect" class="block text-xs font-bold text-slate-500 mb-1.5">
+            開催場（代替開催の切替）
+          </label>
+          <select
+            id="venueSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          ></select>
+        </div>
+
+        <!-- コース・距離フィルター -->
+        <div class="md:col-span-2">
+          <label for="courseSelect" class="block text-xs font-bold text-slate-500 mb-1.5">
+            馬場・距離（距離変更の切替）
+          </label>
+          <select
+            id="courseSelect"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          ></select>
+        </div>
+      </div>
+
+      <!-- 種別（syubetu）フィルター -->
+      <div class="pt-3 border-t border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-black text-slate-700">対象種別（syubetu）</span>
+            <span id="syubetuStatusText" class="text-xs font-bold text-amber-700">オープン系を選択中</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <button id="selectOpenOnlyBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold transition">
+              オープンのみに戻す
+            </button>
+            <button id="selectAllSyubetuBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
+              すべて選択
+            </button>
+            <button id="clearAllSyubetuBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
+              すべて解除
+            </button>
+          </div>
+        </div>
+        <div id="syubetuCheckboxList" class="flex flex-wrap gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 選択中レース概要サマリー -->
+    <section id="raceHeaderSummary" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
+
+    <!-- メインコンテンツ：左＝過去3着以内一覧 / 右＝5種集計ランキング -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- 左：過去3着以内の結果一覧 -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-black text-slate-900">過去3着以内の好走馬一覧（年別・着順別）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">父・母父の馬名と系統（SIRELINEA）を表示します</p>
+          </div>
+          <span id="top3CountBadge" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-xs font-black">0頭</span>
+        </div>
+        <div id="top3ResultsContainer" class="space-y-4"></div>
+      </div>
+
+      <!-- 右：全出走母数の血統・系統集計 -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4 lg:sticky lg:top-20">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-black text-slate-900">血統・系統 集計ランキング</h2>
+            <p class="text-xs text-slate-500 mt-0.5">該当レースの全出走馬を母数に着度数・率を集計</p>
+          </div>
+          <select id="aggSortSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="top3_desc">3着内回数 順</option>
+            <option value="starts_desc">出走数 順</option>
+            <option value="place_rate_desc">3着内率（複勝率）順</option>
+            <option value="win_rate_desc">勝率 順</option>
+          </select>
+        </div>
+
+        <!-- 集計タブ -->
+        <div id="aggTabs" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs">
+          <button type="button" data-agg-tab="sire" class="agg-tab-btn px-2.5 py-2 rounded-xl font-black bg-slate-900 text-white transition">①父馬集計</button>
+          <button type="button" data-agg-tab="bms" class="agg-tab-btn px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">②母父馬集計</button>
+          <button type="button" data-agg-tab="sire_line" class="agg-tab-btn px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">③父系統集計</button>
+          <button type="button" data-agg-tab="bms_line" class="agg-tab-btn px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">④母父系統集計</button>
+          <button type="button" data-agg-tab="cross_line" class="agg-tab-btn col-span-2 sm:col-span-2 px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">⑤父系統 × 母父系統 集計</button>
+        </div>
+
+        <!-- 集計リスト本体 -->
+        <div id="aggListContainer" class="space-y-2 max-h-[640px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 0. サンプルデータ・状態管理
+    // =========================================================================
+    const SAMPLE_ORACLE_JSON = {
+      race_records: [
+        {
+          race_id: "2025113005051212",
+          year: "2025",
+          date: "2025-11-30",
+          venue: "東京",
+          surface: "芝",
+          distance: 2400,
+          race_no: 12,
+          race_name: "第45回ジャパンカップ",
+          syubetu: "オープン",
+          horse_no: 1,
+          horse_name: "サンプルホースA",
+          sire: "ドゥラメンテ",
+          bms: "ディープインパクト",
+          finish_rank: 1
+        },
+        {
+          race_id: "2025113005051212",
+          year: "2025",
+          date: "2025-11-30",
+          venue: "東京",
+          surface: "芝",
+          distance: 2400,
+          race_no: 12,
+          race_name: "第45回ジャパンカップ",
+          syubetu: "オープン",
+          horse_no: 2,
+          horse_name: "サンプルホースB",
+          sire: "ドゥラメンテ",
+          bms: "Vindication",
+          finish_rank: 2
+        },
+        {
+          race_id: "2025113005051212",
+          year: "2025",
+          date: "2025-11-30",
+          venue: "東京",
+          surface: "芝",
+          distance: 2400,
+          race_no: 12,
+          race_name: "第45回ジャパンカップ",
+          syubetu: "オープン",
+          horse_no: 3,
+          horse_name: "サンプルホースC",
+          sire: "ハーツクライ",
+          bms: "キングカメハメハ",
+          finish_rank: 3
+        },
+        {
+          race_id: "2024112405050811",
+          year: "2024",
+          date: "2024-11-24",
+          venue: "東京",
+          surface: "芝",
+          distance: 2400,
+          race_no: 11,
+          race_name: "農林水産省賞典 第44回ジャパンカップ",
+          syubetu: "オープン",
+          horse_no: 4,
+          horse_name: "サンプルホースD",
+          sire: "ドゥラメンテ",
+          bms: "Vindication",
+          finish_rank: 2
+        }
+      ],
+      horse_master: [
+        { horse_name: "ドゥラメンテ", sire_lineage: "キングマンボ系", bms_lineage: "サンデーサイレンス系" },
+        { horse_name: "ハーツクライ", sire_lineage: "Halo系", bms_lineage: "ゼダーン系" },
+        { horse_name: "Vindication", sire_lineage: "Seattle Slew系", bms_lineage: "Mr. Prospector系" },
+        { horse_name: "ディープインパクト", sire_lineage: "サンデーサイレンス系", bms_lineage: "ノーザンダンサー系" },
+        { horse_name: "キングカメハメハ", sire_lineage: "キングマンボ系", bms_lineage: "Nureyev系" }
+      ]
+    };
+
+    const state = {
+      isCustomData: false,
+      fileName: "未選択",
+      records: [],
+      availableSyubetu: [],
+      syubetuCounts: new Map(),
+      selectedSyubetuSet: new Set(),
+      searchQuery: "",
+      selectedNormRaceName: "",
+      selectedVenue: "ALL",
+      selectedCourse: "ALL",
+      activeAggTab: "sire",
+      aggSortMode: "top3_desc",
+      showBmsBmsLineage: false
+    };
+
+    // 大量データ処理・再描画スロットリング用の制御変数
+    const MAX_RENDER_ITEMS_PER_PANEL = 300;
+    let renderScheduledTimer = null;
+    let searchDebounceTimer = null;
+
+    function scheduleRender(resetSubFilters = false) {
+      if (renderScheduledTimer !== null) {
+        clearTimeout(renderScheduledTimer);
+      }
+      renderScheduledTimer = setTimeout(() => {
+        renderScheduledTimer = null;
+        try {
+          syncRaceSelectorsAndRender(resetSubFilters);
+        } catch (err) {
+          showBanner(`描画エラー: ${err?.message || err}`, "error");
+        }
+      }, 30);
+    }
+
+    function yieldToMainThread() {
+      return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    // =========================================================================
+    // 1. 文字列正規化・レース名正規化・種別判定
+    // =========================================================================
+    function normText(v) {
+      return String(v ?? "").replace(/\u3000/g, " ").trim();
+    }
+
+    function parseJsonText(raw) {
+      const cleaned = String(raw || "").replace(/^\uFEFF/, "").trim();
+      let parsed = JSON.parse(cleaned);
+      if (typeof parsed === "string") {
+        parsed = JSON.parse(parsed);
+      }
+      return parsed;
+    }
+
+    function normalizeRaceName(rawName) {
+      let s = normText(rawName);
+      if (!s) return "レース名未設定";
+      s = s.replace(/^第\s*[0-9０-９一二三四五六七八九十百千万]+\s*回\s*/g, "");
+      s = s.replace(/^(農林水産省賞典|農林水産大臣賞典|読売杯|サンケイスポーツ杯|サンスポ杯|スポーツニッポン杯|スポニチ杯|日刊スポーツ杯|テレビ東京杯|フジテレビ賞|関西テレビ放送賞|中京テレビ杯|CBC賞|毎日放送賞|ラジオNIKKEI賞|共同通信杯|東京新聞杯|京王杯|阪神カップ|中山記念|京都記念|アルゼンチン共和国杯|目黒記念|新潟大賞典|函館記念|札幌記念|小倉記念|福島記念|七夕賞|鳴尾記念|チャレンジカップ|中日新聞杯)\s+/g, "");
+      s = s.replace(/\s*\([GⅠⅡⅢ123J]+\)\s*$/gi, "");
+      s = s.replace(/\s+/g, " ").trim();
+      return s || normText(rawName);
+    }
+
+    function isOpenClassSyubetu(syu) {
+      const s = normText(syu);
+      if (!s) return false;
+      return /(オープン|OP|G1|G2|G3|GI|GII|GIII|重賞|リステッド|L|999)/i.test(s);
+    }
+
+    function extractYearStr(rec) {
+      const y = normText(rec.year ?? rec.YEAR ?? "");
+      if (/^\d{4}$/.test(y)) return y;
+      const d = normText(rec.date ?? rec.DATE ?? rec.race_id ?? rec.RACENO ?? "");
+      const m = d.match(/(19\d{2}|20\d{2})/);
+      return m ? m[1] : "";
+    }
+
+    function extractDateKey(rec) {
+      const d = normText(rec.date ?? rec.DATE ?? "");
+      const digits = d.replace(/[^0-9]/g, "");
+      if (digits.length >= 6) return digits.padEnd(8, "0").slice(0, 8);
+      const rid = normText(rec.race_id ?? rec.RACENO ?? "");
+      const rm = rid.match(/(19\d{2}|20\d{2})\d{4}/);
+      if (rm) return rm[0];
+      const yr = extractYearStr(rec);
+      return yr ? `${yr}0000` : "00000000";
+    }
+
+    function findArrayByKeys(obj, candidateKeys, depth = 0) {
+      if (!obj || typeof obj !== "object" || depth > 4) return null;
+      if (Array.isArray(obj)) return obj;
+      for (const k of candidateKeys) {
+        if (Array.isArray(obj[k])) return obj[k];
+      }
+      const lowerMap = new Map(Object.entries(obj).map(([k, v]) => [k.toLowerCase(), v]));
+      for (const k of candidateKeys) {
+        const v = lowerMap.get(k.toLowerCase());
+        if (Array.isArray(v)) return v;
+      }
+      for (const v of Object.values(obj)) {
+        if (v && typeof v === "object") {
+          const found = findArrayByKeys(v, candidateKeys, depth + 1);
+          if (Array.isArray(found)) return found;
+        }
+      }
+      return null;
+    }
+
+    function normalizeOraclePayload(raw) {
+      const rawRecords = findArrayByKeys(raw, ["race_records", "records", "race_data"]) || [];
+      const rawMaster = findArrayByKeys(raw, ["horse_master", "sire_master", "master"]) || [];
+
+      const sireLineMap = new Map();
+      const bmsLineMap = new Map();
+      for (const m of rawMaster) {
+        if (!m || typeof m !== "object") continue;
+        const name = normText(m.horse_name ?? m.HORSE_NAME ?? m.UMANM ?? m.sire_name ?? m.name ?? "");
+        if (!name) continue;
+        const sLine = normText(m.sire_lineage ?? m.SIRE_LINEAGE ?? m.SIRELINEA ?? "");
+        const bLine = normText(m.bms_lineage ?? m.BMS_LINEAGE ?? m.BRSIRELINEA ?? "");
+        if (sLine && !sireLineMap.has(name)) sireLineMap.set(name, sLine);
+        if (bLine && !bmsLineMap.has(name)) bmsLineMap.set(name, bLine);
+      }
+
+      const syubetuCounts = new Map();
+      const records = [];
+      const totalRaw = rawRecords.length;
+
+      for (let i = 0; i < totalRaw; i++) {
+        const r = rawRecords[i];
+        if (!r || typeof r !== "object") continue;
+
+        const rawRaceName = normText(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? "");
+        const normRaceName = normalizeRaceName(rawRaceName);
+        const syubetu = normText(r.syubetu ?? r.SYUBETU ?? r.jyouken ?? r.JYOUKEN ?? "") || "未分類";
+        const venue = normText(r.venue ?? r.VENUE ?? r.KAISAI ?? "");
+        const surface = normText(r.surface ?? r.SURFACE ?? r.TRACK ?? "");
+        const distNum = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+        const courseLabel = `${surface || "コース不明"}${distNum ? distNum + "m" : ""}`;
+        const horseName = normText(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
+        const sire = normText(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
+        const bms = normText(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
+        const rankVal = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
+        const finishRank = Number.isFinite(rankVal) && rankVal > 0 ? rankVal : 99;
+        const year = extractYearStr(r);
+        const dateKey = extractDateKey(r);
+
+        const sireLineage = sire ? (sireLineMap.get(sire) || normText(r.sire_lineage ?? r.sireLineage ?? "") || "未登録") : "未登録";
+        const sireBmsLineage = sire ? (bmsLineMap.get(sire) || normText(r.sireBmsLineage ?? "") || "未登録") : "未登録";
+        const bmsLineage = bms ? (sireLineMap.get(bms) || normText(r.bms_lineage ?? r.bmsLineage ?? "") || "未登録") : "未登録";
+        const bmsBmsLineage = bms ? (bmsLineMap.get(bms) || normText(r.bmsBmsLineage ?? "") || "未登録") : "未登録";
+
+        syubetuCounts.set(syubetu, (syubetuCounts.get(syubetu) || 0) + 1);
+
+        records.push({
+          race_id: normText(r.race_id ?? r.RACE_ID ?? r.RACENO ?? ""),
+          year,
+          date: normText(r.date ?? r.DATE ?? ""),
+          dateKey,
+          venue,
+          courseLabel,
+          race_name: rawRaceName || normRaceName,
+          normRaceName,
+          syubetu,
+          horse_no: Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0,
+          horse_name: horseName,
+          sire,
+          bms,
+          sireLineage,
+          sireBmsLineage,
+          bmsLineage,
+          bmsBmsLineage,
+          finish_rank: finishRank
+        });
+      }
+
+      const availableSyubetu = Array.from(syubetuCounts.keys()).sort((a, b) => {
+        const aOpen = isOpenClassSyubetu(a) ? 0 : 1;
+        const bOpen = isOpenClassSyubetu(b) ? 0 : 1;
+        if (aOpen !== bOpen) return aOpen - bOpen;
+        return (syubetuCounts.get(b) || 0) - (syubetuCounts.get(a) || 0);
+      });
+
+      const openMatches = availableSyubetu.filter(isOpenClassSyubetu);
+      const initialSelectedSet = new Set(openMatches.length > 0 ? openMatches : availableSyubetu);
+
+      return { records, availableSyubetu, syubetuCounts, initialSelectedSet };
+    }
+
+    async function normalizeOraclePayloadAsync(raw) {
+      const rawRecords = findArrayByKeys(raw, ["race_records", "records", "race_data"]) || [];
+      const rawMaster = findArrayByKeys(raw, ["horse_master", "sire_master", "master"]) || [];
+
+      const sireLineMap = new Map();
+      const bmsLineMap = new Map();
+      for (const m of rawMaster) {
+        if (!m || typeof m !== "object") continue;
+        const name = normText(m.horse_name ?? m.HORSE_NAME ?? m.UMANM ?? m.sire_name ?? m.name ?? "");
+        if (!name) continue;
+        const sLine = normText(m.sire_lineage ?? m.SIRE_LINEAGE ?? m.SIRELINEA ?? "");
+        const bLine = normText(m.bms_lineage ?? m.BMS_LINEAGE ?? m.BRSIRELINEA ?? "");
+        if (sLine && !sireLineMap.has(name)) sireLineMap.set(name, sLine);
+        if (bLine && !bmsLineMap.has(name)) bmsLineMap.set(name, bLine);
+      }
+
+      const syubetuCounts = new Map();
+      const records = [];
+      const chunkSize = 5000;
+
+      for (let start = 0; start < rawRecords.length; start += chunkSize) {
+        const end = Math.min(start + chunkSize, rawRecords.length);
+        for (let i = start; i < end; i++) {
+          const r = rawRecords[i];
+          if (!r || typeof r !== "object") continue;
+
+          const rawRaceName = normText(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? "");
+          const normRaceName = normalizeRaceName(rawRaceName);
+          const syubetu = normText(r.syubetu ?? r.SYUBETU ?? r.jyouken ?? r.JYOUKEN ?? "") || "未分類";
+          const venue = normText(r.venue ?? r.VENUE ?? r.KAISAI ?? "");
+          const surface = normText(r.surface ?? r.SURFACE ?? r.TRACK ?? "");
+          const distNum = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+          const courseLabel = `${surface || "コース不明"}${distNum ? distNum + "m" : ""}`;
+          const horseName = normText(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
+          const sire = normText(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
+          const bms = normText(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
+          const rankVal = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
+          const finishRank = Number.isFinite(rankVal) && rankVal > 0 ? rankVal : 99;
+          const year = extractYearStr(r);
+          const dateKey = extractDateKey(r);
+
+          const sireLineage = sire ? (sireLineMap.get(sire) || normText(r.sire_lineage ?? r.sireLineage ?? "") || "未登録") : "未登録";
+          const sireBmsLineage = sire ? (bmsLineMap.get(sire) || normText(r.sireBmsLineage ?? "") || "未登録") : "未登録";
+          const bmsLineage = bms ? (sireLineMap.get(bms) || normText(r.bms_lineage ?? r.bmsLineage ?? "") || "未登録") : "未登録";
+          const bmsBmsLineage = bms ? (bmsLineMap.get(bms) || normText(r.bmsBmsLineage ?? "") || "未登録") : "未登録";
+
+          syubetuCounts.set(syubetu, (syubetuCounts.get(syubetu) || 0) + 1);
+
+          records.push({
+            race_id: normText(r.race_id ?? r.RACE_ID ?? r.RACENO ?? ""),
+            year,
+            date: normText(r.date ?? r.DATE ?? ""),
+            dateKey,
+            venue,
+            courseLabel,
+            race_name: rawRaceName || normRaceName,
+            normRaceName,
+            syubetu,
+            horse_no: Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0,
+            horse_name: horseName,
+            sire,
+            bms,
+            sireLineage,
+            sireBmsLineage,
+            bmsLineage,
+            bmsBmsLineage,
+            finish_rank: finishRank
+          });
+        }
+        if (end < rawRecords.length) {
+          showBanner(`Oracle実績を展開中... ${end.toLocaleString()} / ${rawRecords.length.toLocaleString()}件`, "info");
+          await yieldToMainThread();
+        }
+      }
+
+      const availableSyubetu = Array.from(syubetuCounts.keys()).sort((a, b) => {
+        const aOpen = isOpenClassSyubetu(a) ? 0 : 1;
+        const bOpen = isOpenClassSyubetu(b) ? 0 : 1;
+        if (aOpen !== bOpen) return aOpen - bOpen;
+        return (syubetuCounts.get(b) || 0) - (syubetuCounts.get(a) || 0);
+      });
+
+      const openMatches = availableSyubetu.filter(isOpenClassSyubetu);
+      const initialSelectedSet = new Set(openMatches.length > 0 ? openMatches : availableSyubetu);
+
+      return { records, availableSyubetu, syubetuCounts, initialSelectedSet };
+    }
+
+    // =========================================================================
+    // 2. カタログ生成・フィルタリング・集計
+    // =========================================================================
+    function getFilteredRaceCatalog() {
+      const q = normText(state.searchQuery).toLowerCase();
+      const map = new Map();
+      const syubetuSet = state.selectedSyubetuSet;
+
+      for (let i = 0; i < state.records.length; i++) {
+        const r = state.records[i];
+        if (!syubetuSet.has(r.syubetu)) continue;
+        if (q) {
+          const hay = `${r.normRaceName} ${r.race_name}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+        }
+        const key = r.normRaceName;
+        let item = map.get(key);
+        if (!item) {
+          item = {
+            normRaceName: key,
+            latestDateKey: r.dateKey,
+            latestYear: r.year,
+            sampleRaceName: r.race_name,
+            totalStarts: 0,
+            venues: new Set(),
+            courses: new Set()
+          };
+          map.set(key, item);
+        }
+        item.totalStarts += 1;
+        if (r.dateKey > item.latestDateKey) {
+          item.latestDateKey = r.dateKey;
+          item.latestYear = r.year;
+          item.sampleRaceName = r.race_name;
+        }
+        if (r.venue && item.venues.size < 30) item.venues.add(r.venue);
+        if (r.courseLabel && item.courses.size < 40) item.courses.add(r.courseLabel);
+      }
+
+      return Array.from(map.values()).sort((a, b) => {
+        if (b.latestDateKey !== a.latestDateKey) return b.latestDateKey.localeCompare(a.latestDateKey);
+        return b.totalStarts - a.totalStarts;
+      });
+    }
+
+    function getFilteredRaceRows(normRaceName) {
+      if (!normRaceName) return [];
+      const syubetuSet = state.selectedSyubetuSet;
+      const venueFilter = state.selectedVenue;
+      const courseFilter = state.selectedCourse;
+      const out = [];
+
+      for (let i = 0; i < state.records.length; i++) {
+        const r = state.records[i];
+        if (r.normRaceName !== normRaceName) continue;
+        if (!syubetuSet.has(r.syubetu)) continue;
+        if (venueFilter !== "ALL" && r.venue !== venueFilter) continue;
+        if (courseFilter !== "ALL" && r.courseLabel !== courseFilter) continue;
+        out.push(r);
+      }
+      return out;
+    }
+
+    function aggregateRowsByKey(rows, keyFn, subLabelFn = null) {
+      const map = new Map();
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const k = normText(keyFn(r)) || "未設定";
+        let entry = map.get(k);
+        if (!entry) {
+          entry = {
+            key: k,
+            subLabel: subLabelFn ? (normText(subLabelFn(r)) || "") : "",
+            first: 0,
+            second: 0,
+            third: 0,
+            other: 0,
+            starts: 0,
+            top3: 0
+          };
+          map.set(k, entry);
+        }
+        entry.starts += 1;
+        if (r.finish_rank === 1) {
+          entry.first += 1;
+          entry.top3 += 1;
+        } else if (r.finish_rank === 2) {
+          entry.second += 1;
+          entry.top3 += 1;
+        } else if (r.finish_rank === 3) {
+          entry.third += 1;
+          entry.top3 += 1;
+        } else {
+          entry.other += 1;
+        }
+      }
+
+      const mode = state.aggSortMode;
+      const result = [];
+      for (const item of map.values()) {
+        item.winRate = item.starts > 0 ? (item.first / item.starts) * 100 : 0;
+        item.placeRate = item.starts > 0 ? (item.top3 / item.starts) * 100 : 0;
+        result.push(item);
+      }
+
+      return result.sort((a, b) => {
+        if (mode === "starts_desc") {
+          if (b.starts !== a.starts) return b.starts - a.starts;
+          if (b.top3 !== a.top3) return b.top3 - a.top3;
+        } else if (mode === "place_rate_desc") {
+          if (b.placeRate !== a.placeRate) return b.placeRate - a.placeRate;
+          if (b.top3 !== a.top3) return b.top3 - a.top3;
+        } else if (mode === "win_rate_desc") {
+          if (b.winRate !== a.winRate) return b.winRate - a.winRate;
+          if (b.first !== a.first) return b.first - a.first;
+        } else {
+          if (b.top3 !== a.top3) return b.top3 - a.top3;
+          if (b.first !== a.first) return b.first - a.first;
+          if (b.second !== a.second) return b.second - a.second;
+          if (b.third !== a.third) return b.third - a.third;
+        }
+        if (b.starts !== a.starts) return b.starts - a.starts;
+        return a.key.localeCompare(b.key, "ja");
+      });
+    }
+
+    // =========================================================================
+    // 3. 描画処理
+    // =========================================================================
+    function showBanner(msg, type = "info") {
+      const el = document.getElementById("statusBanner");
+      if (!el) return;
+      el.classList.remove("hidden", "bg-emerald-50", "text-emerald-900", "border-emerald-200", "bg-rose-50", "text-rose-900", "border-rose-200", "bg-sky-50", "text-sky-900", "border-sky-200");
+      if (type === "error") {
+        el.classList.add("bg-rose-50", "text-rose-900", "border-rose-200");
+      } else if (type === "success") {
+        el.classList.add("bg-emerald-50", "text-emerald-900", "border-emerald-200");
+      } else {
+        el.classList.add("bg-sky-50", "text-sky-900", "border-sky-200");
+      }
+      el.textContent = msg;
+    }
+
+    function renderHeaderInfo() {
+      const badge = document.getElementById("dataBadge");
+      const fileEl = document.getElementById("loadedFileName");
+      if (badge) {
+        badge.textContent = state.isCustomData
+          ? `Oracle実績読込中（${state.records.length.toLocaleString()}件）`
+          : `サンプルデータ表示中（${state.records.length.toLocaleString()}件）`;
+      }
+      if (fileEl) {
+        fileEl.textContent = state.fileName || "未選択";
+      }
+    }
+
+    function renderSyubetuCheckboxes() {
+      const container = document.getElementById("syubetuCheckboxList");
+      const statusEl = document.getElementById("syubetuStatusText");
+      if (!container) return;
+
+      if (!state.availableSyubetu.length) {
+        container.innerHTML = `<span class="text-xs text-slate-400">種別データなし</span>`;
+        if (statusEl) statusEl.textContent = "0種別選択中";
+        return;
+      }
+
+      if (statusEl) {
+        statusEl.textContent = `${state.selectedSyubetuSet.size} / ${state.availableSyubetu.length} 種別を選択中`;
+      }
+
+      container.innerHTML = state.availableSyubetu.map(syu => {
+        const checked = state.selectedSyubetuSet.has(syu);
+        const cnt = state.syubetuCounts.get(syu) || 0;
+        const openTag = isOpenClassSyubetu(syu)
+          ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-950 text-[10px] font-black">OP系</span>`
+          : "";
+        return `
+          <label class="syubetu-label inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
+            checked
+              ? "bg-amber-50 border-amber-400 text-slate-900"
+              : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+          }">
+            <input type="checkbox" data-syubetu="${syu.replace(/"/g, "&quot;")}" ${checked ? "checked" : ""} class="syubetu-cb w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500" />
+            <span>${syu}</span>
+            ${openTag}
+            <span class="text-[11px] text-slate-400">(${cnt.toLocaleString()})</span>
+          </label>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".syubetu-cb").forEach(cb => {
+        cb.addEventListener("change", e => {
+          const val = e.target.getAttribute("data-syubetu");
+          if (!val) return;
+          if (e.target.checked) {
+            state.selectedSyubetuSet.add(val);
+          } else {
+            state.selectedSyubetuSet.delete(val);
+          }
+          scheduleRender(true);
+        });
+      });
+    }
+
+    function syncRaceSelectorsAndRender(resetSubFilters = false) {
+      renderSyubetuCheckboxes();
+      const catalog = getFilteredRaceCatalog();
+      const raceSel = document.getElementById("raceSelect");
+      const venueSel = document.getElementById("venueSelect");
+      const courseSel = document.getElementById("courseSelect");
+
+      if (!catalog.length) {
+        state.selectedNormRaceName = "";
+        if (raceSel) raceSel.innerHTML = `<option value="">該当するレースがありません</option>`;
+        if (venueSel) venueSel.innerHTML = `<option value="ALL">全開催場</option>`;
+        if (courseSel) courseSel.innerHTML = `<option value="ALL">全馬場・距離</option>`;
+        renderSummaryAndResults(null);
+        return;
+      }
+
+      let currentItem = catalog.find(c => c.normRaceName === state.selectedNormRaceName);
+      if (!currentItem) {
+        currentItem = catalog[0];
+        state.selectedNormRaceName = currentItem.normRaceName;
+      }
+
+      if (raceSel) {
+        const maxOptions = 500;
+        const optionList = catalog.slice(0, maxOptions);
+        const hasCurrentInSlice = optionList.some(c => c.normRaceName === state.selectedNormRaceName);
+        if (!hasCurrentInSlice && currentItem) {
+          optionList.unshift(currentItem);
+        }
+        raceSel.innerHTML = optionList.map(c => {
+          const yrTxt = c.latestYear ? `最新:${c.latestYear}年` : "";
+          return `<option value="${c.normRaceName.replace(/"/g, "&quot;")}" ${
+            c.normRaceName === state.selectedNormRaceName ? "selected" : ""
+          }>${c.normRaceName}（${yrTxt} / ${c.totalStarts}走）</option>`;
+        }).join("");
+      }
+
+      const venues = Array.from(currentItem.venues).sort((a, b) => a.localeCompare(b, "ja"));
+      const courses = Array.from(currentItem.courses).sort((a, b) => a.localeCompare(b, "ja"));
+
+      if (resetSubFilters) {
+        if (!venues.includes(state.selectedVenue)) state.selectedVenue = "ALL";
+        if (!courses.includes(state.selectedCourse)) state.selectedCourse = "ALL";
+      }
+
+      if (venueSel) {
+        venueSel.innerHTML = `<option value="ALL">全開催場 (${venues.length})</option>` +
+          venues.map(v => `<option value="${v.replace(/"/g, "&quot;")}" ${v === state.selectedVenue ? "selected" : ""}>${v}</option>`).join("");
+      }
+
+      if (courseSel) {
+        courseSel.innerHTML = `<option value="ALL">全馬場・距離 (${courses.length})</option>` +
+          courses.map(c => `<option value="${c.replace(/"/g, "&quot;")}" ${c === state.selectedCourse ? "selected" : ""}>${c}</option>`).join("");
+      }
+
+      renderSummaryAndResults(currentItem);
+    }
+
+    function formatSireLineageDisplay(sire, sireLineage, sireBmsLineage) {
+      if (!sire) return "";
+      const base = state.showBmsBmsLineage
+        ? `父${sireLineage || "未登録"} / 母父${sireBmsLineage || "未登録"}`
+        : (sireLineage && sireLineage !== "未登録" ? sireLineage : "系統未登録");
+      return `[${base}]`;
+    }
+
+    function formatBmsLineageDisplay(bms, bmsLineage, bmsBmsLineage) {
+      if (!bms) return "";
+      const base = state.showBmsBmsLineage
+        ? `父${bmsLineage || "未登録"} / 母父${bmsBmsLineage || "未登録"}`
+        : (bmsLineage && bmsLineage !== "未登録" ? bmsLineage : "系統未登録");
+      return `[${base}]`;
+    }
+
+    function renderSummaryAndResults(catalogItem) {
+      const summaryEl = document.getElementById("raceHeaderSummary");
+      const top3Container = document.getElementById("top3ResultsContainer");
+      const top3Badge = document.getElementById("top3CountBadge");
+      const aggContainer = document.getElementById("aggListContainer");
+
+      if (!catalogItem) {
+        if (summaryEl) summaryEl.innerHTML = `<div class="text-sm font-bold text-slate-500">条件に一致するレースデータがありません。種別や検索条件を変更してください。</div>`;
+        if (top3Container) top3Container.innerHTML = "";
+        if (top3Badge) top3Badge.textContent = "0頭";
+        if (aggContainer) aggContainer.innerHTML = "";
+        return;
+      }
+
+      const rows = getFilteredRaceRows(catalogItem.normRaceName);
+      const top3Rows = [];
+      const uniqueRaceIds = new Set();
+
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i];
+        const rKey = r.race_id || `${r.dateKey}_${r.venue}_${r.courseLabel}`;
+        if (uniqueRaceIds.size < 2000) uniqueRaceIds.add(rKey);
+        if (r.finish_rank >= 1 && r.finish_rank <= 3) {
+          top3Rows.push(r);
+        }
+      }
+
+      top3Rows.sort((a, b) => {
+        if (b.dateKey !== a.dateKey) return b.dateKey.localeCompare(a.dateKey);
+        return a.finish_rank - b.finish_rank;
+      });
+
+      const venueLabel = state.selectedVenue === "ALL" ? "全開催場" : state.selectedVenue;
+      const courseLabel = state.selectedCourse === "ALL" ? "全馬場・距離" : state.selectedCourse;
+
+      if (summaryEl) {
+        summaryEl.innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${catalogItem.normRaceName}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">${venueLabel}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">${courseLabel}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">
+                集計対象レース数: <strong class="text-slate-800">${uniqueRaceIds.size}レース</strong> ／
+                延べ出走頭数: <strong class="text-slate-800">${rows.length.toLocaleString()}頭</strong> ／
+                3着以内: <strong class="text-amber-700">${top3Rows.length}頭</strong>
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      if (top3Badge) {
+        top3Badge.textContent = `${top3Rows.length}頭`;
+      }
+
+      if (top3Container) {
+        if (!top3Rows.length) {
+          top3Container.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-sm font-bold text-slate-500">該当する過去3着以内データがありません。</div>`;
+        } else {
+          const isTruncatedTop3 = top3Rows.length > MAX_RENDER_ITEMS_PER_PANEL;
+          const displayTop3 = isTruncatedTop3 ? top3Rows.slice(0, MAX_RENDER_ITEMS_PER_PANEL) : top3Rows;
+          const groupedByYear = new Map();
+          for (let i = 0; i < displayTop3.length; i++) {
+            const r = displayTop3[i];
+            const yrKey = r.year ? `${r.year}年` : (r.date || "開催日不明");
+            let bucket = groupedByYear.get(yrKey);
+            if (!bucket) {
+              bucket = [];
+              groupedByYear.set(yrKey, bucket);
+            }
+            bucket.push(r);
+          }
+
+          const noticeHtml = isTruncatedTop3
+            ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950">表示件数が多いため最新 ${MAX_RENDER_ITEMS_PER_PANEL} 頭を表示しています（全 ${top3Rows.length} 頭）。開催場や馬場・距離で絞り込むと詳細を確認できます。</div>`
+            : "";
+
+          top3Container.innerHTML = noticeHtml + Array.from(groupedByYear.entries()).map(([yrLabel, list]) => {
+            const firstR = list[0];
+            const metaInfo = `${firstR.venue || ""} ${firstR.courseLabel || ""}`.trim();
+            return `
+              <div class="rounded-xl border border-slate-200 overflow-hidden">
+                <div class="bg-slate-100 px-3.5 py-2 flex items-center justify-between text-xs font-black text-slate-700">
+                  <span>${yrLabel} <span class="text-slate-500 font-bold ml-1">${metaInfo}</span></span>
+                  <span class="text-slate-500">${firstR.race_name}</span>
+                </div>
+                <div class="divide-y divide-slate-100">
+                  ${list.map(h => {
+                    const rankBadgeClass =
+                      h.finish_rank === 1
+                        ? "bg-amber-400 text-slate-950"
+                        : h.finish_rank === 2
+                        ? "bg-slate-300 text-slate-900"
+                        : "bg-orange-200 text-orange-950";
+                    const sireLinTxt = formatSireLineageDisplay(h.sire, h.sireLineage, h.sireBmsLineage);
+                    const bmsLinTxt = formatBmsLineageDisplay(h.bms, h.bmsLineage, h.bmsBmsLineage);
+                    return `
+                      <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs hover:bg-slate-50/70">
+                        <div class="flex items-start gap-2.5 min-w-0">
+                          <span class="w-6 h-6 rounded-full ${rankBadgeClass} font-black flex items-center justify-center shrink-0 mt-0.5">${h.finish_rank}</span>
+                          <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                              <span class="text-sm font-black text-slate-900">${h.horse_name || "馬名不明"}</span>
+                              ${h.horse_no ? `<span class="text-[11px] font-bold text-slate-400">(${h.horse_no}番)</span>` : ""}
+                            </div>
+                            <div class="text-slate-700 font-bold">
+                              <span class="text-indigo-700">父:</span> ${h.sire || "不明"}
+                              <span class="ml-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-bold">${sireLinTxt}</span>
+                            </div>
+                            <div class="text-slate-700 font-bold">
+                              <span class="text-rose-700">母父:</span> ${h.bms || "不明"}
+                              <span class="ml-1 px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-900 text-[11px] font-bold">${bmsLinTxt}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            `;
+          }).join("");
+        }
+      }
+
+      if (aggContainer) {
+        let aggItems = [];
+        if (state.activeAggTab === "sire") {
+          aggItems = aggregateRowsByKey(rows, r => r.sire, r => formatSireLineageDisplay(r.sire, r.sireLineage, r.sireBmsLineage));
+        } else if (state.activeAggTab === "bms") {
+          aggItems = aggregateRowsByKey(rows, r => r.bms, r => formatBmsLineageDisplay(r.bms, r.bmsLineage, r.bmsBmsLineage));
+        } else if (state.activeAggTab === "sire_line") {
+          aggItems = aggregateRowsByKey(rows, r => r.sireLineage, () => "父系統（SIRELINEA）");
+        } else if (state.activeAggTab === "bms_line") {
+          aggItems = aggregateRowsByKey(rows, r => r.bmsLineage, () => "母父系統（SIRELINEA）");
+        } else if (state.activeAggTab === "cross_line") {
+          aggItems = aggregateRowsByKey(rows, r => `${r.sireLineage} × ${r.bmsLineage}`, () => "父系統 × 母父系統");
+        }
+
+        if (!aggItems.length) {
+          aggContainer.innerHTML = `<div class="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-500">集計対象データがありません。</div>`;
+        } else {
+          const isTruncatedAgg = aggItems.length > MAX_RENDER_ITEMS_PER_PANEL;
+          const displayAgg = isTruncatedAgg ? aggItems.slice(0, MAX_RENDER_ITEMS_PER_PANEL) : aggItems;
+          const aggNotice = isTruncatedAgg
+            ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-950">上位 ${MAX_RENDER_ITEMS_PER_PANEL} 件を表示中（全 ${aggItems.length} 件）</div>`
+            : "";
+
+          aggContainer.innerHTML = aggNotice + displayAgg.map((it, idx) => `
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-5 h-5 rounded-md bg-slate-800 text-white text-[11px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <span class="text-sm font-black text-slate-900 truncate">${it.key}</span>
+                  </div>
+                  ${it.subLabel ? `<div class="text-[11px] font-bold text-slate-500 mt-0.5 pl-6 truncate">${it.subLabel}</div>` : ""}
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-black text-amber-700">3着内 ${it.top3}回</div>
+                  <div class="text-[11px] font-bold text-slate-500">${it.starts}走</div>
+                </div>
+              </div>
+              <div class="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-700">
+                <span>着順: ${it.first}-${it.second}-${it.third}-${it.other}</span>
+                <span class="text-emerald-700">複勝率 ${it.placeRate.toFixed(1)}% ／ 勝率 ${it.winRate.toFixed(1)}%</span>
+              </div>
+            </div>
+          `).join("");
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. IndexedDB 大容量キャッシュ & GitHub分割JSON自動読込（Oracle実績のみ）
+    // =========================================================================
+    const IDB_NAME = "KeibaRacePedigreeViewerDB_v1";
+    const IDB_STORE = "kv_store";
+    const IDB_KEY_ORACLE = "oracle_payload";
+    const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
+
+    function registerOfflineServiceWorker() {
+      try {
+        if (
+          "serviceWorker" in navigator &&
+          (window.location.protocol === "https:" ||
+            window.location.hostname === "localhost" ||
+            window.location.hostname === "127.0.0.1")
+        ) {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    async function fetchGitHubJson(relativePath, forceRefresh = false) {
+      const cleanPath = normText(relativePath);
+      if (!cleanPath) return null;
+      const targetUrl = forceRefresh
+        ? `${cleanPath}${cleanPath.includes("?") ? "&" : "?"}t=${Date.now()}`
+        : cleanPath;
+      try {
+        const res = await fetch(targetUrl, { cache: forceRefresh ? "no-store" : "default" });
+        if (!res.ok) return null;
+        const text = await res.text();
+        return parseJsonText(text);
+      } catch (_) {
+        if (forceRefresh) {
+          try {
+            const fallbackRes = await fetch(cleanPath);
+            if (!fallbackRes.ok) return null;
+            return parseJsonText(await fallbackRes.text());
+          } catch (__) {
+            return null;
+          }
+        }
+        return null;
+      }
+    }
+
+    async function syncOracleFromGitHubManifest(forceRefresh = false) {
+      if (window.location.protocol === "file:") return false;
+
+      try {
+        if (forceRefresh) {
+          showBanner("GitHub上のOracle実績データ（oracle_manifest.json）を確認中です...", "info");
+        }
+        const manifest = await fetchGitHubJson(GITHUB_MANIFEST_URL, forceRefresh);
+        if (!manifest || typeof manifest !== "object") {
+          if (forceRefresh) {
+            showBanner("oracle_manifest.json が見つかりませんでした。配置パスまたは通信状態を確認してください。", "error");
+          }
+          return false;
+        }
+
+        // 注意: ここでは oracle_files のみ読み込み、shutuba_file は一切読み込まない
+        const oracleFiles = Array.isArray(manifest.oracle_files) ? manifest.oracle_files : [];
+        if (oracleFiles.length === 0) {
+          if (forceRefresh) {
+            showBanner("oracle_manifest.json に oracle_files が定義されていません。", "error");
+          }
+          return false;
+        }
+
+        const mergedRecords = [];
+        const mergedMaster = [];
+        let loadedFileCount = 0;
+
+        for (let i = 0; i < oracleFiles.length; i++) {
+          const fname = normText(oracleFiles[i]);
+          if (!fname) continue;
+          showBanner(`GitHubからOracle実績を取得中...（${i + 1}/${oracleFiles.length}: ${fname}）`, "info");
+          await yieldToMainThread();
+
+          const partRaw = await fetchGitHubJson(`./${fname.replace(/^\.\//, "")}`, forceRefresh);
+          if (!partRaw) continue;
+
+          const partRecs = findArrayByKeys(partRaw, ["race_records", "records", "race_data"]) || [];
+          const partMaster = findArrayByKeys(partRaw, ["horse_master", "sire_master", "master"]) || [];
+          if (partRecs.length > 0) mergedRecords.push(...partRecs);
+          if (partMaster.length > 0) mergedMaster.push(...partMaster);
+          loadedFileCount += 1;
+        }
+
+        if (loadedFileCount > 0 && mergedRecords.length > 0) {
+          const combinedPayload = {
+            race_records: mergedRecords,
+            horse_master: mergedMaster
+          };
+          const normalized = await normalizeOraclePayloadAsync(combinedPayload);
+          if (normalized.records.length > 0) {
+            const label = `GitHub分割読込(${loadedFileCount}ファイル)`;
+            applyNormalizedData(normalized, true, label);
+            const saved = await saveCacheToIDB(IDB_KEY_ORACLE, { fileName: label });
+            showBanner(
+              `GitHub同期完了: Oracle実績「${normalized.records.length.toLocaleString()}件」を読み込みました${saved ? "（キャッシュ保存済）" : ""}。`,
+              "success"
+            );
+            return true;
+          }
+        }
+
+        if (forceRefresh) {
+          showBanner("有効なOracle実績データが見つかりませんでした。", "info");
+        }
+        return false;
+      } catch (err) {
+        if (forceRefresh) {
+          showBanner(`GitHub同期エラー: ${err?.message || err}`, "error");
+        }
+        return false;
+      }
+    }
+
+    function openAppDB() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) {
+          reject(new Error("IndexedDB非対応ブラウザです"));
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target.error || new Error("IndexedDBオープン失敗"));
+      });
+    }
+
+    async function saveCacheToIDB(key, value) {
+      try {
+        const compactValue = {
+          fileName: value?.fileName || "Oracle実績JSON",
+          savedAt: Date.now(),
+          records: state.records,
+          master: []
+        };
+        const db = await openAppDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(compactValue, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = e => reject(e.target.error);
+        });
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function loadCacheFromIDB(key) {
+      try {
+        const db = await openAppDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = e => reject(e.target.error);
+        });
+      } catch (err) {
+        return null;
+      }
+    }
+
+    async function clearAllIDBCache() {
+      try {
+        const db = await openAppDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = e => reject(e.target.error);
+        });
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function applyNormalizedData(normalized, isCustom, fileName) {
+      state.records = normalized.records;
+      state.availableSyubetu = normalized.availableSyubetu;
+      state.syubetuCounts = normalized.syubetuCounts;
+      state.selectedSyubetuSet = new Set(normalized.initialSelectedSet);
+      state.isCustomData = isCustom;
+      state.fileName = fileName;
+      state.selectedNormRaceName = "";
+      state.selectedVenue = "ALL";
+      state.selectedCourse = "ALL";
+
+      renderHeaderInfo();
+      syncRaceSelectorsAndRender(true);
+    }
+
+    function setupEvents() {
+      const searchInput = document.getElementById("raceSearchInput");
+      if (searchInput) {
+        searchInput.addEventListener("input", e => {
+          state.searchQuery = e.target.value || "";
+          if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
+          searchDebounceTimer = setTimeout(() => {
+            searchDebounceTimer = null;
+            scheduleRender(true);
+          }, 120);
+        });
+      }
+
+      const raceSel = document.getElementById("raceSelect");
+      if (raceSel) {
+        raceSel.addEventListener("change", e => {
+          state.selectedNormRaceName = e.target.value || "";
+          state.selectedVenue = "ALL";
+          state.selectedCourse = "ALL";
+          scheduleRender(false);
+        });
+      }
+
+      const venueSel = document.getElementById("venueSelect");
+      if (venueSel) {
+        venueSel.addEventListener("change", e => {
+          state.selectedVenue = e.target.value || "ALL";
+          scheduleRender(false);
+        });
+      }
+
+      const courseSel = document.getElementById("courseSelect");
+      if (courseSel) {
+        courseSel.addEventListener("change", e => {
+          state.selectedCourse = e.target.value || "ALL";
+          scheduleRender(false);
+        });
+      }
+
+      const openOnlyBtn = document.getElementById("selectOpenOnlyBtn");
+      if (openOnlyBtn) {
+        openOnlyBtn.addEventListener("click", () => {
+          const openMatches = state.availableSyubetu.filter(isOpenClassSyubetu);
+          state.selectedSyubetuSet = new Set(openMatches.length > 0 ? openMatches : state.availableSyubetu);
+          scheduleRender(true);
+        });
+      }
+
+      const allSyubetuBtn = document.getElementById("selectAllSyubetuBtn");
+      if (allSyubetuBtn) {
+        allSyubetuBtn.addEventListener("click", () => {
+          state.selectedSyubetuSet = new Set(state.availableSyubetu);
+          scheduleRender(true);
+        });
+      }
+
+      const clearSyubetuBtn = document.getElementById("clearAllSyubetuBtn");
+      if (clearSyubetuBtn) {
+        clearSyubetuBtn.addEventListener("click", () => {
+          state.selectedSyubetuSet.clear();
+          scheduleRender(true);
+        });
+      }
+
+      document.querySelectorAll(".agg-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tab = btn.getAttribute("data-agg-tab");
+          if (!tab) return;
+          state.activeAggTab = tab;
+          document.querySelectorAll(".agg-tab-btn").forEach(b => {
+            const isActive = b.getAttribute("data-agg-tab") === tab;
+            const isCross = b.getAttribute("data-agg-tab") === "cross_line";
+            b.className = `agg-tab-btn px-2.5 py-2 rounded-xl transition ${
+              isCross ? "col-span-2 sm:col-span-2 " : ""
+            }${
+              isActive
+                ? "font-black bg-slate-900 text-white"
+                : "font-bold bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`;
+          });
+          const catalog = getFilteredRaceCatalog();
+          const cur = catalog.find(c => c.normRaceName === state.selectedNormRaceName) || catalog[0] || null;
+          renderSummaryAndResults(cur);
+        });
+      });
+
+      const sortSel = document.getElementById("aggSortSelect");
+      if (sortSel) {
+        sortSel.addEventListener("change", e => {
+          state.aggSortMode = e.target.value || "top3_desc";
+          const catalog = getFilteredRaceCatalog();
+          const cur = catalog.find(c => c.normRaceName === state.selectedNormRaceName) || catalog[0] || null;
+          renderSummaryAndResults(cur);
+        });
+      }
+
+      const bmsToggle = document.getElementById("showBmsLineageToggle");
+      if (bmsToggle) {
+        bmsToggle.addEventListener("change", e => {
+          state.showBmsBmsLineage = Boolean(e.target.checked);
+          const catalog = getFilteredRaceCatalog();
+          const cur = catalog.find(c => c.normRaceName === state.selectedNormRaceName) || catalog[0] || null;
+          renderSummaryAndResults(cur);
+        });
+      }
+
+      const fileInput = document.getElementById("oracleJsonInput");
+      if (fileInput) {
+        fileInput.addEventListener("change", async e => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            showBanner(`JSONファイル「${file.name}」を読み込み中です...`, "info");
+            await yieldToMainThread();
+            let text = await file.text();
+            let parsed = parseJsonText(text);
+            text = null;
+            const normalized = await normalizeOraclePayloadAsync(parsed);
+            parsed = null;
+            if (!normalized.records.length) {
+              throw new Error("race_records に有効な実績データが見つかりませんでした。");
+            }
+            applyNormalizedData(normalized, true, file.name);
+            await saveCacheToIDB(IDB_KEY_ORACLE, { fileName: file.name });
+            showBanner(`Oracle実績JSON「${file.name}」を読み込みました（${normalized.records.length.toLocaleString()}件）。`, "success");
+          } catch (err) {
+            showBanner(`JSON読込エラー: ${err.message}`, "error");
+          } finally {
+            e.target.value = "";
+          }
+        });
+      }
+
+      const syncGitHubBtn = document.getElementById("syncGitHubBtn");
+      if (syncGitHubBtn) {
+        syncGitHubBtn.addEventListener("click", async e => {
+          e.preventDefault();
+          e.stopPropagation();
+          await syncOracleFromGitHubManifest(true);
+        });
+      }
+
+      const clearCacheBtn = document.getElementById("clearCacheBtn");
+      if (clearCacheBtn) {
+        clearCacheBtn.addEventListener("click", async () => {
+          await clearAllIDBCache();
+          showBanner("IndexedDBキャッシュを削除しました。", "info");
+        });
+      }
+
+      const resetSampleBtn = document.getElementById("resetSampleBtn");
+      if (resetSampleBtn) {
+        resetSampleBtn.addEventListener("click", async () => {
+          await clearAllIDBCache();
+          state.searchQuery = "";
+          const searchEl = document.getElementById("raceSearchInput");
+          if (searchEl) searchEl.value = "";
+          const normalized = normalizeOraclePayload(SAMPLE_ORACLE_JSON);
+          applyNormalizedData(normalized, false, "未選択");
+          showBanner("キャッシュを削除し、サンプルデータに戻しました。", "info");
+        });
+      }
+    }
+
+    async function init() {
+      try {
+        registerOfflineServiceWorker();
+        setupEvents();
+        const normalized = normalizeOraclePayload(SAMPLE_ORACLE_JSON);
+        applyNormalizedData(normalized, false, "未選択");
+
+        const cached = await loadCacheFromIDB(IDB_KEY_ORACLE);
+        if (cached) {
+          const cachedNorm = await normalizeOraclePayloadAsync(cached);
+          if (cachedNorm.records.length > 0) {
+            applyNormalizedData(cachedNorm, true, cached.fileName || "保存済みOracle実績");
+            showBanner(`保存済みのOracle実績（${cachedNorm.records.length.toLocaleString()}件）を復元しました。`, "info");
+          }
+        }
+
+        if (window.location.protocol !== "file:" && navigator.onLine !== false) {
+          syncOracleFromGitHubManifest(false).catch(() => {});
+        }
+      } catch (err) {
+        showBanner(`初期化エラー: ${err.message}`, "error");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

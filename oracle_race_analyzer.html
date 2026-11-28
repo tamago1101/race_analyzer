@@ -1300,33 +1300,31 @@
     // 6. UIイベント登録（ファイル読込・フィルタ・印出力・キャッシュ操作）
     // =========================================================================
     function buildExportText() {
-      const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId);
-      if (!race) return "";
-      const filteredRecords = getFilteredOracleRecords(race);
-      const courseLabel = getScopeCourseTitle(race);
-      const raceMarks = getRaceMarksMap(race.shutuba_id);
-      const lines = [
-        `【${race.date} ${race.venue}${race.race_no}R ${race.race_name}（${race.surface}${race.distance}m）】`,
-        `集計条件: ${courseLabel} / 期間:${state.selectedYear === "ALL" ? "全期間" : state.selectedYear + "年"}`
-      ];
+      const blocks = [];
 
-      for (const h of race.horses) {
-        const mk = raceMarks[h.horse_no] || "・";
-        const sKey = normKey(h.sire);
-        const bKey = normKey(h.bms);
-        const jKey = normKey(h.jockey);
-        const tKey = normKey(h.trainer);
-        const sSt = calcStatsForMatcher(filteredRecords, r => sKey && r.sireKey === sKey);
-        const bSt = calcStatsForMatcher(filteredRecords, r => bKey && r.bmsKey === bKey);
-        const cSt = calcStatsForMatcher(filteredRecords, r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey);
-        lines.push(
-          `${mk} ${h.horse_no}.${h.horse_name}（父:${h.sire || "-"} / 母父:${h.bms || "-"} / ${h.jockey || "-"}×${h.trainer || "-"}）` +
-          ` | 父:${sSt.recordStr}(複${sSt.placeRate.toFixed(1)}%/回${sSt.placeRoi}%)` +
-          ` 母父:${bSt.recordStr}(複${bSt.placeRate.toFixed(1)}%/回${bSt.placeRoi}%)` +
-          ` 騎×調:${cSt.recordStr}(複${cSt.placeRate.toFixed(1)}%/回${cSt.placeRoi}%)`
-        );
+      for (const race of state.shutubaRaces || []) {
+        const raceMarks = state.marksByRace?.[race.shutuba_id] || {};
+        const markedHorses = (race.horses || []).filter(h => Boolean(cleanStr(raceMarks[h.horse_no])));
+        if (markedHorses.length === 0) continue;
+
+        const courseStr = `${race.venue}${race.surface}${race.distance}m`;
+        const raceNoStr = race.race_no ? `${race.race_no}R` : "";
+        const headerPart = [courseStr, raceNoStr, race.race_name].filter(Boolean).join("、");
+        const lines = [
+          `${race.date}、${headerPart}`
+        ];
+        for (const h of markedHorses) {
+          const mk = cleanStr(raceMarks[h.horse_no]);
+          lines.push(`${mk}、${h.horse_no}番、${h.horse_name}`);
+        }
+        blocks.push(lines.join("\n"));
       }
-      return lines.join("\n");
+
+      if (blocks.length === 0) {
+        return "（印がついている馬はありません）";
+      }
+
+      return blocks.join("\n\n");
     }
 
     function setupUIListeners() {

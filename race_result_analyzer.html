@@ -282,6 +282,15 @@
     <!-- 通知バナー -->
     <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
+    <!-- Wi-Fi以外での通信確認バナー（confirm()不使用・画面内許可UI） -->
+    <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="networkConfirmMessage">Wi-Fi環境ではない可能性があります（モバイル回線または回線種別未判定）。通信を行ってGitHubからデータを読み込みますか？</div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
+        <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
+      </div>
+    </div>
+
     <!-- 絞り込みパネル -->
     <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
@@ -1224,6 +1233,56 @@
     const IDB_KEY_ORACLE = "oracle_payload";
     const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
 
+    function isLikelyWiFiConnection() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!conn) return false;
+      const type = String(conn.type || "").toLowerCase();
+      if (type === "wifi" || type === "ethernet") return true;
+      if (type === "cellular" || type === "bluetooth" || type === "wimax" || type === "none") return false;
+      return false;
+    }
+
+    function requestNetworkPermissionIfNotWiFi() {
+      if (isLikelyWiFiConnection()) {
+        return Promise.resolve(true);
+      }
+      return new Promise(resolve => {
+        const banner = document.getElementById("networkConfirmBanner");
+        const allowBtn = document.getElementById("networkConfirmAllowBtn");
+        const cancelBtn = document.getElementById("networkConfirmCancelBtn");
+        if (!banner || !allowBtn || !cancelBtn) {
+          resolve(true);
+          return;
+        }
+        banner.classList.remove("hidden");
+
+        const cleanup = (result) => {
+          banner.classList.add("hidden");
+          allowBtn.removeEventListener("click", onAllow);
+          cancelBtn.removeEventListener("click", onCancel);
+          resolve(result);
+        };
+        const onAllow = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        allowBtn.addEventListener("click", onAllow);
+        cancelBtn.addEventListener("click", onCancel);
+      });
+    }
+
+    async function syncOracleFromGitHubManifestWithNetworkCheck(forceRefresh = false) {
+      if (window.location.protocol === "file:") return false;
+      if (navigator.onLine === false) {
+        return syncOracleFromGitHubManifest(forceRefresh);
+      }
+      const permitted = await requestNetworkPermissionIfNotWiFi();
+      if (!permitted) {
+        showBanner("Wi-Fi環境外でのデータ読み込みをキャンセルしました（キャッシュデータを維持します）。", "info");
+        return false;
+      }
+      return syncOracleFromGitHubManifest(forceRefresh);
+    }
+
     function registerOfflineServiceWorker() {
       try {
         if (
@@ -1555,7 +1614,7 @@
         syncGitHubBtn.addEventListener("click", async e => {
           e.preventDefault();
           e.stopPropagation();
-          await syncOracleFromGitHubManifest(true);
+          await syncOracleFromGitHubManifestWithNetworkCheck(true);
         });
       }
 
@@ -1598,7 +1657,7 @@
         }
 
         if (window.location.protocol !== "file:" && navigator.onLine !== false) {
-          syncOracleFromGitHubManifest(false).catch(() => {});
+          syncOracleFromGitHubManifestWithNetworkCheck(false).catch(() => {});
         }
       } catch (err) {
         showBanner(`初期化エラー: ${err.message}`, "error");

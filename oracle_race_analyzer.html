@@ -89,6 +89,7 @@
     .text-rose-700 { color: #be123c; }
     .text-rose-800 { color: #9f1239; }
     .text-rose-900 { color: #881337; }
+    .text-rose-600 { color: #e11d48; }
     .text-sky-700 { color: #0369a1; }
     .text-sky-900 { color: #0c4a6e; }
     .text-indigo-700 { color: #4338ca; }
@@ -652,7 +653,7 @@
             });
           }
           grouped.get(id).horses.push({
-            waku: Number(row.waku ?? row.WAKU ?? row.wakuban ?? 1) || 1,
+            waku: Number(row.waku ?? row.WAKU ?? row.wakuban ?? 0) || 0,
             horse_no: Number(row.horse_no ?? row.HORSE_NO ?? row.UMABAN ?? (grouped.get(id).horses.length + 1)) || 1,
             horse_name: cleanStr(row.horse_name ?? row.HORSE_NAME ?? row.UMANM ?? "馬名不明"),
             sire: cleanStr(row.sire ?? row.SIRE ?? row.SIRENM ?? ""),
@@ -675,7 +676,7 @@
         const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
 
         const horses = rawHorses.map((h, hIdx) => ({
-          waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 1) || 1,
+          waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 0) || 0,
           horse_no: Number(h.horse_no ?? h.HORSE_NO ?? h.UMABAN ?? (hIdx + 1)) || (hIdx + 1),
           horse_name: cleanStr(h.horse_name ?? h.HORSE_NAME ?? h.UMANM ?? "馬名不明"),
           sire: cleanStr(h.sire ?? h.SIRE ?? h.SIRENM ?? ""),
@@ -1089,11 +1090,52 @@
       return state.marksByRace[shutubaId];
     }
 
+    // JRA公式ルールに基づく出走頭数・馬番からの枠番算出（1〜8枠）
+    function calcJraWakuFromHorseNo(horseNo, totalHorses) {
+      const hNo = Math.max(1, Number(horseNo) || 1);
+      const total = Math.max(1, Number(totalHorses) || 1);
+      if (total <= 8) return Math.min(8, hNo);
+      if (total <= 15) {
+        const twoHorseFrames = total - 8;
+        const singleHorseFrames = 8 - twoHorseFrames;
+        if (hNo <= singleHorseFrames) return hNo;
+        return singleHorseFrames + Math.ceil((hNo - singleHorseFrames) / 2);
+      }
+      // 16〜18頭立て（8枠から順に3頭枠を増やす）
+      const threeHorseFrames = Math.min(8, total - 16);
+      const twoHorseFrames = 8 - threeHorseFrames;
+      const twoFrameLimit = twoHorseFrames * 2;
+      if (hNo <= twoFrameLimit) {
+        return Math.ceil(hNo / 2);
+      }
+      return Math.min(8, twoHorseFrames + Math.ceil((hNo - twoFrameLimit) / 3));
+    }
+
+    function resolveHorseWaku(horse, allHorses) {
+      const rawWaku = Number(horse?.waku || 0);
+      const hNo = Number(horse?.horse_no || 1);
+      const total = Array.isArray(allHorses) ? allHorses.length : 18;
+      // 9番以降なのに1枠になっている・全馬が同じ1枠になっている場合は自動算出値を使う
+      const allSameOne = Array.isArray(allHorses) && allHorses.length > 8 && allHorses.every(x => Number(x?.waku || 0) <= 1);
+      if (rawWaku >= 1 && rawWaku <= 8 && !allSameOne) {
+        if (hNo >= 9 && rawWaku === 1) {
+          return calcJraWakuFromHorseNo(hNo, total);
+        }
+        return rawWaku;
+      }
+      return calcJraWakuFromHorseNo(hNo, total);
+    }
+
     function renderStatBoxHtml(title, courseLabel, stats, themeClass) {
       const isPlace = state.metricMode === "place";
       const rateLabel = isPlace ? "複勝率" : "勝率";
-      const rateVal = isPlace ? stats.placeRate.toFixed(1) : stats.winRate.toFixed(1);
+      const rateNum = isPlace ? stats.placeRate : stats.winRate;
+      const rateVal = rateNum.toFixed(1);
       const roiVal = isPlace ? stats.placeRoi : stats.winRoi;
+
+      // 複勝率（または勝率）が30%超、回収率が100%超の場合は赤文字で強調
+      const rateColorClass = stats.starts > 0 && rateNum > 30 ? "text-rose-600 font-black" : "font-black text-slate-950";
+      const roiColorClass = stats.starts > 0 && roiVal > 100 ? "text-rose-600 font-black" : "text-slate-500";
 
       return `
         <div class="p-3 rounded-xl border ${themeClass} space-y-1">
@@ -1103,8 +1145,8 @@
             ${stats.recordStr} <span class="text-[11px] font-bold text-slate-500">(${stats.starts}走)</span>
           </div>
           <div class="text-xs font-bold text-slate-800">
-            ${rateLabel} <span class="font-black text-slate-950">${rateVal}%</span>
-            <span class="text-slate-500 ml-1">/ 回収${roiVal}%</span>
+            ${rateLabel} <span class="${rateColorClass}">${rateVal}%</span>
+            <span class="${roiColorClass} ml-1">/ 回収${roiVal}%</span>
           </div>
         </div>
       `;
@@ -1235,7 +1277,8 @@
 
       container.innerHTML = enrichedHorses.map(item => {
         const { h, currentMark, sireStats, bmsStats, comboStats, selfExactStats, selfVenueSurfaceStats } = item;
-        const wakuClass = `waku-${Math.min(8, Math.max(1, Number(h.waku || 1)))}`;
+        const resolvedWaku = resolveHorseWaku(h, race.horses);
+        const wakuClass = `waku-${Math.min(8, Math.max(1, resolvedWaku))}`;
         const sireLinBadge = getLineageBadgeText(h.sire);
         const bmsLinBadge = getLineageBadgeText(h.bms);
 
@@ -1256,7 +1299,7 @@
             <div class="flex flex-col gap-2.5">
               <div class="flex items-start gap-3 min-w-0">
                 <div class="flex flex-col items-center gap-1 shrink-0">
-                  <span class="w-7 h-7 rounded-md ${wakuClass} text-xs font-black flex items-center justify-center shadow-sm">${h.waku}</span>
+                  <span class="w-7 h-7 rounded-md ${wakuClass} text-xs font-black flex items-center justify-center shadow-sm">${resolvedWaku}</span>
                   <span class="w-7 h-7 rounded-md bg-slate-100 border border-slate-200 text-slate-900 text-xs font-black flex items-center justify-center">${h.horse_no}</span>
                 </div>
 

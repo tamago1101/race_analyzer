@@ -402,7 +402,7 @@
           </button>
         </div>
         <div class="md:col-span-3 text-[11px] font-bold text-slate-500 flex items-center">
-          ※「父」「母父」は同場・同馬場・同距離、「騎手×調教師」は指定コース・距離範囲で集計します。
+          ※クラス別（syubetu）は「父」「母父」のみ適用し、その他はクラス不問で集計します。
         </div>
       </div>
 
@@ -879,16 +879,22 @@
     // =========================================================================
     // 4. 集計母数抽出・成績計算ロジック
     // =========================================================================
-    function isYearAndSyubetuMatched(rec) {
-      if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(rec.syubetu)) {
-        return false;
-      }
+    // クラス別（syubetu）は「父」「母父」の集計にのみ適用する
+    function isYearMatched(rec) {
       if (state.yearFrom && rec.year && rec.year < state.yearFrom) return false;
       if (state.yearTo && rec.year && rec.year > state.yearTo) return false;
       return true;
     }
 
-    // 父・母父は「出馬表レースの同場・同馬場・同距離」固定で集計
+    function isYearAndSyubetuMatched(rec) {
+      if (!isYearMatched(rec)) return false;
+      if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(rec.syubetu)) {
+        return false;
+      }
+      return true;
+    }
+
+    // 父・母父は「出馬表レースの同場・同馬場・同距離 ＋ 選択中のクラス別（syubetu）」で集計
     function getSireBmsOracleRecords(race) {
       const targetVenue = cleanStr(race.venue);
       const targetSurface = cleanStr(race.surface);
@@ -901,7 +907,7 @@
       });
     }
 
-    // 騎手×調教師は「指定コース範囲 ＋ 距離範囲（100m刻み）」で集計
+    // 騎手×調教師は「指定コース範囲 ＋ 距離範囲（100m刻み）」で集計（クラス別フィルターは含めない）
     function getComboOracleRecords(race) {
       const targetVenue = cleanStr(race.venue);
       const targetSurface = cleanStr(race.surface);
@@ -912,7 +918,7 @@
       const all = state.oracleIndex?.records || [];
 
       return all.filter(r => {
-        if (!isYearAndSyubetuMatched(r)) return false;
+        if (!isYearMatched(r)) return false;
         if (r.surface !== targetSurface) return false;
 
         if (scope === "exact") {
@@ -1219,7 +1225,7 @@
         const selfExactStats = calcStatsForMatcher(
           allOracleRecs,
           r => {
-            if (!isYearAndSyubetuMatched(r)) return false;
+            if (!isYearMatched(r)) return false;
             return horseKey
               && r.horseNameKey === horseKey
               && r.venue === targetVenue
@@ -1230,7 +1236,7 @@
         const selfVenueSurfaceStats = calcStatsForMatcher(
           allOracleRecs,
           r => {
-            if (!isYearAndSyubetuMatched(r)) return false;
+            if (!isYearMatched(r)) return false;
             return horseKey
               && r.horseNameKey === horseKey
               && r.venue === targetVenue

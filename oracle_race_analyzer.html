@@ -1012,7 +1012,7 @@
       if (race?.venue) params.set("venue", cleanStr(race.venue));
       if (race?.surface) params.set("surface", cleanStr(race.surface));
       if (race?.distance) params.set("distance", String(Number(race.distance) || ""));
-      return `./jocket_trainer_analyzer.html?${params.toString()}`;
+      return `./jockey_trainer_analyzer.html?${params.toString()}`;
     }
 
     function calcJraWakuFromHorseNo(horseNo, totalHorses) {

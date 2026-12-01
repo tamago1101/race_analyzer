@@ -403,6 +403,8 @@
           <button type="button" data-agg-tab="sire_line" class="agg-tab-btn px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">③父系統集計</button>
           <button type="button" data-agg-tab="bms_line" class="agg-tab-btn px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">④母父系統集計</button>
           <button type="button" data-agg-tab="cross_line" class="agg-tab-btn col-span-2 sm:col-span-2 px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">⑤父系統 × 母父系統 集計</button>
+          <button type="button" data-agg-tab="course_jockey" class="agg-tab-btn px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">⑥騎手(コース)</button>
+          <button type="button" data-agg-tab="course_trainer" class="agg-tab-btn px-2.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">⑦調教師(コース)</button>
         </div>
 
         <!-- 集計リスト本体 -->
@@ -431,6 +433,8 @@
           horse_name: "サンプルホースA",
           sire: "ドゥラメンテ",
           bms: "ディープインパクト",
+          jockey: "C.ルメール",
+          trainer: "木村 哲也",
           finish_rank: 1
         },
         {
@@ -447,6 +451,8 @@
           horse_name: "サンプルホースB",
           sire: "ドゥラメンテ",
           bms: "Vindication",
+          jockey: "川田 将雅",
+          trainer: "友道 康夫",
           finish_rank: 2
         },
         {
@@ -463,6 +469,8 @@
           horse_name: "サンプルホースC",
           sire: "ハーツクライ",
           bms: "キングカメハメハ",
+          jockey: "武 豊",
+          trainer: "国枝 栄",
           finish_rank: 3
         },
         {
@@ -479,6 +487,8 @@
           horse_name: "サンプルホースD",
           sire: "ドゥラメンテ",
           bms: "Vindication",
+          jockey: "C.ルメール",
+          trainer: "友道 康夫",
           finish_rank: 2
         }
       ],
@@ -635,6 +645,8 @@
         const horseName = normText(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
         const sire = normText(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
         const bms = normText(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
+        const jockey = normText(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
+        const trainer = normText(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
         const rankVal = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
         const finishRank = Number.isFinite(rankVal) && rankVal > 0 ? rankVal : 99;
         const year = extractYearStr(r);
@@ -661,6 +673,8 @@
           horse_name: horseName,
           sire,
           bms,
+          jockey,
+          trainer,
           sireLineage,
           sireBmsLineage,
           bmsLineage,
@@ -718,6 +732,8 @@
           const horseName = normText(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
           const sire = normText(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
           const bms = normText(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
+          const jockey = normText(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
+          const trainer = normText(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
           const rankVal = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
           const finishRank = Number.isFinite(rankVal) && rankVal > 0 ? rankVal : 99;
           const year = extractYearStr(r);
@@ -744,6 +760,8 @@
             horse_name: horseName,
             sire,
             bms,
+            jockey,
+            trainer,
             sireLineage,
             sireBmsLineage,
             bmsLineage,
@@ -831,6 +849,35 @@
         out.push(r);
       }
       return out;
+    }
+
+    // 該当コース（例：東京 芝1800m）での全レースレコードを取得（騎手・調教師コース成績用）
+    function getCourseWideRows(raceRows) {
+      if (!raceRows || raceRows.length === 0) {
+        return { rows: [], label: "" };
+      }
+
+      // 選択中レース内で最も直近（dateKey最大）の開催場・馬場距離を基準にする
+      let latestRec = raceRows[0];
+      for (let i = 1; i < raceRows.length; i++) {
+        if (raceRows[i].dateKey > latestRec.dateKey) {
+          latestRec = raceRows[i];
+        }
+      }
+
+      const targetVenue = state.selectedVenue !== "ALL" ? state.selectedVenue : (latestRec.venue || "");
+      const targetCourse = state.selectedCourse !== "ALL" ? state.selectedCourse : (latestRec.courseLabel || "");
+      const label = `${targetVenue}${targetCourse}` || "該当コース";
+
+      const out = [];
+      for (let i = 0; i < state.records.length; i++) {
+        const r = state.records[i];
+        if (targetVenue && r.venue !== targetVenue) continue;
+        if (targetCourse && r.courseLabel !== targetCourse) continue;
+        out.push(r);
+      }
+
+      return { rows: out, label };
     }
 
     function aggregateRowsByKey(rows, keyFn, subLabelFn = null) {
@@ -1189,6 +1236,14 @@
           aggItems = aggregateRowsByKey(rows, r => r.bmsLineage, () => "母父系統（SIRELINEA）");
         } else if (state.activeAggTab === "cross_line") {
           aggItems = aggregateRowsByKey(rows, r => `${r.sireLineage} × ${r.bmsLineage}`, () => "父系統 × 母父系統");
+        } else if (state.activeAggTab === "course_jockey") {
+          const courseData = getCourseWideRows(rows);
+          const validJockeyRows = courseData.rows.filter(r => normText(r.jockey) !== "");
+          aggItems = aggregateRowsByKey(validJockeyRows, r => r.jockey, () => `該当コース（${courseData.label}）騎手成績`);
+        } else if (state.activeAggTab === "course_trainer") {
+          const courseData = getCourseWideRows(rows);
+          const validTrainerRows = courseData.rows.filter(r => normText(r.trainer) !== "");
+          aggItems = aggregateRowsByKey(validTrainerRows, r => r.trainer, () => `該当コース（${courseData.label}）調教師成績`);
         }
 
         if (!aggItems.length) {

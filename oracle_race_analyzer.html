@@ -236,6 +236,7 @@
       .lg\:justify-between { justify-content: space-between; }
       .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .lg\:grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     }
 
     /* 枠番色 */
@@ -394,6 +395,8 @@
             <option value="combo_place">④ 騎手×調教師 複勝率順</option>
             <option value="self_exact_place">⑤ 自馬 当該コース距離 複勝率順</option>
             <option value="self_surface_place">⑥ 自馬 当該コース距離不問 複勝率順</option>
+            <option value="jockey_exact_place">⑦ 騎手 当該コース 複勝率順</option>
+            <option value="trainer_exact_place">⑧ 調教師 当該コース 複勝率順</option>
           </select>
         </div>
         <div class="md:col-span-2">
@@ -1222,6 +1225,28 @@
         const sireStats = calcStatsForMatcher(sireBmsRecords, r => sKey && r.sireKey === sKey);
         const bmsStats = calcStatsForMatcher(sireBmsRecords, r => bKey && r.bmsKey === bKey);
         const comboStats = calcStatsForMatcher(comboRecords, r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey);
+        const jockeyExactStats = calcStatsForMatcher(
+          allOracleRecs,
+          r => {
+            if (!isYearMatched(r)) return false;
+            return jKey
+              && r.jockeyKey === jKey
+              && r.venue === targetVenue
+              && r.surface === targetSurface
+              && r.distance === targetDist;
+          }
+        );
+        const trainerExactStats = calcStatsForMatcher(
+          allOracleRecs,
+          r => {
+            if (!isYearMatched(r)) return false;
+            return tKey
+              && r.trainerKey === tKey
+              && r.venue === targetVenue
+              && r.surface === targetSurface
+              && r.distance === targetDist;
+          }
+        );
         const selfExactStats = calcStatsForMatcher(
           allOracleRecs,
           r => {
@@ -1250,12 +1275,14 @@
           sireStats,
           bmsStats,
           comboStats,
+          jockeyExactStats,
+          trainerExactStats,
           selfExactStats,
           selfVenueSurfaceStats
         };
       });
 
-      // 並び替え適用（6パターン＋デフォルト馬番順）
+      // 並び替え適用（8パターン＋デフォルト馬番順）
       const sortMode = state.sortMode || "horse_no";
       enrichedHorses.sort((a, b) => {
         if (sortMode === "mark") {
@@ -1277,12 +1304,18 @@
         } else if (sortMode === "self_surface_place") {
           if (b.selfVenueSurfaceStats.placeRate !== a.selfVenueSurfaceStats.placeRate) return b.selfVenueSurfaceStats.placeRate - a.selfVenueSurfaceStats.placeRate;
           if (b.selfVenueSurfaceStats.starts !== a.selfVenueSurfaceStats.starts) return b.selfVenueSurfaceStats.starts - a.selfVenueSurfaceStats.starts;
+        } else if (sortMode === "jockey_exact_place") {
+          if (b.jockeyExactStats.placeRate !== a.jockeyExactStats.placeRate) return b.jockeyExactStats.placeRate - a.jockeyExactStats.placeRate;
+          if (b.jockeyExactStats.starts !== a.jockeyExactStats.starts) return b.jockeyExactStats.starts - a.jockeyExactStats.starts;
+        } else if (sortMode === "trainer_exact_place") {
+          if (b.trainerExactStats.placeRate !== a.trainerExactStats.placeRate) return b.trainerExactStats.placeRate - a.trainerExactStats.placeRate;
+          if (b.trainerExactStats.starts !== a.trainerExactStats.starts) return b.trainerExactStats.starts - a.trainerExactStats.starts;
         }
         return (a.h.horse_no || 0) - (b.h.horse_no || 0);
       });
 
       container.innerHTML = enrichedHorses.map(item => {
-        const { h, currentMark, sireStats, bmsStats, comboStats, selfExactStats, selfVenueSurfaceStats } = item;
+        const { h, currentMark, sireStats, bmsStats, comboStats, jockeyExactStats, trainerExactStats, selfExactStats, selfVenueSurfaceStats } = item;
         const resolvedWaku = resolveHorseWaku(h, race.horses);
         const wakuClass = `waku-${Math.min(8, Math.max(1, resolvedWaku))}`;
         const sireLinBadge = getLineageBadgeText(h.sire);
@@ -1341,13 +1374,13 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 ${markButtonsHtml}
               </div>
-            </div>
-
-            <!-- 下段：5カード構成（父 / 母父 / 騎手×調教師 / 自馬 同コース / 自馬 距離不問） -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-2">
+            <!-- 下段：7カード構成（父 / 母父 / 騎手×調教師 / 騎手 同コース / 調教師 同コース / 自馬 同コース / 自馬 距離不問） -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
               ${renderStatBoxHtml(`父: ${h.sire || "-"}`, exactCourseLabel, sireStats, "bg-indigo-50/40 border-indigo-200")}
               ${renderStatBoxHtml(`母父: ${h.bms || "-"}`, exactCourseLabel, bmsStats, "bg-rose-50/40 border-rose-200")}
               ${renderStatBoxHtml(`${h.jockey || "-"} × ${h.trainer || "-"}`, comboCourseLabel, comboStats, "bg-emerald-50/40 border-emerald-200")}
+              ${renderStatBoxHtml(`騎手: ${h.jockey || "-"}`, exactCourseLabel, jockeyExactStats, "bg-sky-50 border-indigo-200")}
+              ${renderStatBoxHtml(`調教師: ${h.trainer || "-"}`, exactCourseLabel, trainerExactStats, "bg-purple-50 border-purple-200")}
               ${renderStatBoxHtml(`自馬 ${targetVenue}${targetSurface}${targetDist}m`, exactCourseLabel, selfExactStats, "bg-amber-50/40 border-amber-200")}
               ${renderStatBoxHtml(`自馬 ${targetVenue}${targetSurface}（距離不問）`, `${targetVenue}${targetSurface}（距離不問）`, selfVenueSurfaceStats, "bg-slate-50 border-slate-200")}
             </div>

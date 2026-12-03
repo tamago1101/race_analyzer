@@ -416,6 +416,7 @@
     };
 
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const LOCAL_ORACLE_FALLBACK_KEY = "keiba_shared_oracle_ls_v1";
 
     function normText(v) {
       return String(v ?? "").replace(/\u3000/g, " ").trim();
@@ -718,6 +719,47 @@
       }
     }
 
+    function readLocalStorageOracleFallback() {
+      try {
+        const raw = localStorage.getItem(LOCAL_ORACLE_FALLBACK_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.race_records) && parsed.race_records.length > 0) {
+          return parsed;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function writeLocalStorageOracleFallback(records, fileName, isCustom) {
+      try {
+        const compact = (records || []).map(r => ({
+          race_id: r.race_id || "",
+          year: r.year || "",
+          venue: r.venue || "",
+          surface: r.surface || "",
+          distance: r.distanceStr || r.distance || 0,
+          syubetu: r.syubetu || "未分類",
+          horse_no: r.horse_no || 0,
+          horse_name: r.horse_name || "",
+          sire: r.sire || "",
+          bms: r.bms || "",
+          jockey: r.jockey || "",
+          trainer: r.trainer || "",
+          finish_rank: r.finish_rank ?? 99
+        }));
+        const payload = JSON.stringify({
+          fileName: fileName || "Oracle実績JSON",
+          savedAt: Date.now(),
+          isCustom: Boolean(isCustom),
+          race_records: compact
+        });
+        if (payload.length <= 4200000) {
+          localStorage.setItem(LOCAL_ORACLE_FALLBACK_KEY, payload);
+        }
+      } catch (_) {}
+    }
+
     async function loadSharedOrCachedOracleData() {
       const shared = await readStoreValue(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE, SHARED_ORACLE_KEY);
       if (shared) {
@@ -760,10 +802,23 @@
         }
       }
 
+      const lsFallback = readLocalStorageOracleFallback();
+      if (lsFallback) {
+        const norm = await normalizeOraclePayloadAsync(lsFallback);
+        if (norm.records.length > 0) {
+          return {
+            normalized: norm,
+            isCustom: lsFallback.isCustom !== undefined ? Boolean(lsFallback.isCustom) : true,
+            fileName: lsFallback.fileName || "共有Oracle実績(LS)"
+          };
+        }
+      }
+
       return null;
     }
 
     async function saveCacheToIDB(key, fileName) {
+      writeLocalStorageOracleFallback(state.records, fileName, state.isCustomData);
       const compactValue = {
         fileName: fileName || "Oracle実績JSON",
         savedAt: Date.now(),
@@ -781,15 +836,19 @@
       });
     }
 
-    function checkNonWifiAndConfirm() {
+    function confirmWifiOrProceed() {
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      if (!conn) return true;
+      if (!conn) {
+        return window.confirm(
+          "Wi-Fi接続を確認できません（モバイル回線やiOSブラウザ制限の可能性があります）。GitHubから最新データを取得しますか？"
+        );
+      }
 
       const connType = String(conn.type || "").toLowerCase();
       const effectiveType = String(conn.effectiveType || "").toLowerCase();
       const saveData = Boolean(conn.saveData);
 
-      if (connType && connType !== "wifi" && connType !== "unknown") {
+      if (connType && connType !== "wifi") {
         return window.confirm(
           `現在Wi-Fi以外の通信（${connType}）が検出されています。GitHubから最新データを取得しますか？`
         );
@@ -822,8 +881,8 @@
 
     async function syncFromGitHubManifest(forceRefresh = false) {
       if (window.location.protocol === "file:") return false;
-      if (forceRefresh && !checkNonWifiAndConfirm()) {
-        showBanner("Wi-Fi確認によりGitHub最新取得をキャンセルしました。", "info");
+      if (forceRefresh && !confirmWifiOrProceed()) {
+        showBanner("通信確認によりGitHub最新取得をキャンセルしました。", "info");
         return false;
       }
 
@@ -925,7 +984,7 @@
               ? "bg-amber-50 border-amber-400 text-slate-900"
               : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
           }">
-            <input type="checkbox" data-syubetu="${escapeHtmlAttr(syu)}" ${checked ? "checked" : ""} class="syubetu-cb w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500" />
+            <input type="checkbox" data-syu="${escapeHtmlAttr(syu)}" ${checked ? "checked" : ""} class="syubetu-cb w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500" />
             <span>${escapeHtmlText(syu)}</span>
             <span class="text-[11px] text-slate-400">(${cnt.toLocaleString()})</span>
           </label>

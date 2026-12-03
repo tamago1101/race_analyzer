@@ -457,6 +457,7 @@
     const MARKS = ["", "◎", "○", "▲", "△1", "△2", "△3", "×", "☆"];
     const MARK_ORDER_MAP = new Map(MARKS.slice(1).map((m, i) => [m, i]));
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const LOCAL_ORACLE_FALLBACK_KEY = "keiba_shared_oracle_ls_v1";
     const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
     const SHARED_ORACLE_STORE = "oracle_store";
     const SHARED_ORACLE_KEY = "shared_oracle_dataset";
@@ -1238,10 +1239,6 @@
         const trainerCandidates = (tKey && idxObj?.byTrainer?.get(tKey)) || [];
         const horseCandidates = (horseKey && idxObj?.byHorse?.get(horseKey)) || [];
 
-        const comboCandidates = jockeyCandidates.length <= trainerCandidates.length ? jockeyCandidates : trainerCandidates;
-        const otherComboKey = jockeyCandidates.length <= trainerCandidates.length ? tKey : jKey;
-        const otherComboField = jockeyCandidates.length <= trainerCandidates.length ? "trainerKey" : "jockeyKey";
-
         return {
           h,
           currentMark: raceMarks[h.horse_no] || "",
@@ -1366,7 +1363,7 @@
           const hNo = Number(link.getAttribute("data-horse-no") || 0);
           const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || null;
           writePersonHandoffPayload(role, personName, race, horseObj);
-          syncSharedOracleStore().catch(() => {});
+          writeLocalStorageOracleFallback();
         };
         link.addEventListener("pointerdown", onPrepareHandoff, { passive: true });
         link.addEventListener("mousedown", onPrepareHandoff);
@@ -1424,11 +1421,32 @@
       }));
     }
 
+    function writeLocalStorageOracleFallback() {
+      try {
+        const recs = state.oracleIndex?.records || [];
+        if (!recs.length) return false;
+        const compactRecs = buildCompactSharedRecords(recs);
+        const payload = JSON.stringify({
+          fileName: state.oracleFileName,
+          savedAt: Date.now(),
+          isCustom: Boolean(state.isCustomOracle),
+          race_records: compactRecs
+        });
+        if (payload.length > 4200000) return false;
+        localStorage.setItem(LOCAL_ORACLE_FALLBACK_KEY, payload);
+        return true;
+      } catch (_) {
+        try { localStorage.removeItem(LOCAL_ORACLE_FALLBACK_KEY); } catch (__) {}
+        return false;
+      }
+    }
+
     async function syncSharedOracleStore() {
+      const lsOk = writeLocalStorageOracleFallback();
       try {
         const db = await openAnalyzerDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
         const compactRecs = buildCompactSharedRecords(state.oracleIndex?.records || []);
-        await new Promise(resolve => {
+        const idbOk = await new Promise(resolve => {
           const tx = db.transaction(SHARED_ORACLE_STORE, "readwrite");
           tx.objectStore(SHARED_ORACLE_STORE).put({
             fileName: state.oracleFileName,
@@ -1441,9 +1459,9 @@
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
         });
-        return true;
+        return idbOk || lsOk;
       } catch (_) {
-        return false;
+        return lsOk;
       }
     }
 
@@ -1468,8 +1486,8 @@
     }
 
     async function persistCurrentAnalyzerState() {
+      const sharedOk = await syncSharedOracleStore();
       try {
-        const sharedOk = await syncSharedOracleStore();
         const db = await openAnalyzerDB();
         const compactRecs = buildCompactSharedRecords(state.oracleIndex?.records || []);
         const payload = {
@@ -1490,7 +1508,7 @@
         });
         return sharedOk || localOk;
       } catch (_) {
-        return false;
+        return sharedOk;
       }
     }
 
@@ -1541,6 +1559,7 @@
     }
 
     async function clearAllCachedData() {
+      try { localStorage.removeItem(LOCAL_ORACLE_FALLBACK_KEY); } catch (_) {}
       try {
         const db = await openAnalyzerDB();
         await new Promise(resolve => {

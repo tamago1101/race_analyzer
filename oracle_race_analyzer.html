@@ -286,9 +286,9 @@
     <!-- ステータス通知バナー -->
     <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
-    <!-- Wi-Fi以外での通信確認バナー -->
+    <!-- GitHub通信確認バナー -->
     <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div id="networkConfirmMessage">Wi-Fi環境ではない可能性があります（モバイル回線または回線種別未判定）。通信を行ってGitHubからデータを読み込みますか？</div>
+      <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
       <div class="flex items-center gap-2 shrink-0">
         <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
         <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
@@ -470,6 +470,7 @@
 
     const MARKS = ["", "◎", "○", "▲", "△1", "△2", "△3", "×", "☆"];
     const MARK_ORDER_MAP = new Map(MARKS.slice(1).map((m, i) => [m, i]));
+    const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
 
     function getMarkPriority(markStr) {
       const m = cleanStr(markStr);
@@ -1005,14 +1006,56 @@
       return state.marksByRace[shutubaId];
     }
 
-    function buildPersonDetailUrl(role, personName, race) {
+    function buildPersonDetailUrl(role, personName, race, extra = {}) {
       const params = new URLSearchParams();
       params.set("role", role);
       params.set("name", cleanStr(personName));
       if (race?.venue) params.set("venue", cleanStr(race.venue));
       if (race?.surface) params.set("surface", cleanStr(race.surface));
       if (race?.distance) params.set("distance", String(Number(race.distance) || ""));
+      if (state.yearFrom) params.set("yearFrom", cleanStr(state.yearFrom));
+      if (state.yearTo) params.set("yearTo", cleanStr(state.yearTo));
+      if (state.selectedScope) params.set("scope", cleanStr(state.selectedScope));
+      if (state.distMin !== null) params.set("distMin", String(state.distMin));
+      if (state.distMax !== null) params.set("distMax", String(state.distMax));
+      if (extra.pairName) params.set("pairName", cleanStr(extra.pairName));
+      if (extra.horseName) params.set("horseName", cleanStr(extra.horseName));
       return `./jockey_trainer_analyzer.html?${params.toString()}`;
+    }
+
+    function writePersonHandoffPayload(role, personName, race, horse) {
+      try {
+        const payload = {
+          updatedAt: Date.now(),
+          role: cleanStr(role),
+          name: cleanStr(personName),
+          jockey: cleanStr(horse?.jockey || ""),
+          trainer: cleanStr(horse?.trainer || ""),
+          horse_name: cleanStr(horse?.horse_name || ""),
+          horse_no: Number(horse?.horse_no || 0) || 0,
+          race: {
+            shutuba_id: cleanStr(race?.shutuba_id || ""),
+            date: cleanStr(race?.date || ""),
+            venue: cleanStr(race?.venue || ""),
+            race_no: Number(race?.race_no || 0) || 0,
+            race_name: cleanStr(race?.race_name || ""),
+            surface: cleanStr(race?.surface || ""),
+            distance: Number(race?.distance || 0) || 0
+          },
+          filters: {
+            yearFrom: state.yearFrom || "",
+            yearTo: state.yearTo || "",
+            selectedScope: state.selectedScope || "venue_surface",
+            distMin: state.distMin,
+            distMax: state.distMax,
+            metricMode: state.metricMode || "place",
+            syubetu: Array.from(state.selectedSyubetuSet || [])
+          }
+        };
+        const serialized = JSON.stringify(payload);
+        try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+        try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+      } catch (_) {}
     }
 
     function calcJraWakuFromHorseNo(horseNo, totalHorses) {
@@ -1209,12 +1252,12 @@
 
                   <div class="text-xs font-bold text-slate-600">
                     ${h.jockey
-                      ? `<a href="${buildPersonDetailUrl("jockey", h.jockey, race)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.jockey}</a>`
+                      ? `<a href="${buildPersonDetailUrl("jockey", h.jockey, race, { pairName: h.trainer, horseName: h.horse_name })}" data-person-role="jockey" data-person-name="${h.jockey}" data-horse-no="${h.horse_no}" target="_blank" rel="noopener noreferrer" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.jockey}</a>`
                       : `<span>-</span>`
                     }
                     <span class="text-slate-400 mx-1">×</span>
                     ${h.trainer
-                      ? `<a href="${buildPersonDetailUrl("trainer", h.trainer, race)}" target="_blank" rel="noopener noreferrer" class="text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.trainer}</a>`
+                      ? `<a href="${buildPersonDetailUrl("trainer", h.trainer, race, { pairName: h.jockey, horseName: h.horse_name })}" data-person-role="trainer" data-person-name="${h.trainer}" data-horse-no="${h.horse_no}" target="_blank" rel="noopener noreferrer" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.trainer}</a>`
                       : `<span>-</span>`
                     }
                   </div>
@@ -1238,6 +1281,19 @@
           </article>
         `;
       }).join("");
+
+      container.querySelectorAll(".person-detail-link").forEach(link => {
+        const onPrepareHandoff = () => {
+          const role = link.getAttribute("data-person-role") || "";
+          const personName = link.getAttribute("data-person-name") || "";
+          const hNo = Number(link.getAttribute("data-horse-no") || 0);
+          const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || null;
+          writePersonHandoffPayload(role, personName, race, horseObj);
+          persistCurrentAnalyzerState().catch(() => {});
+        };
+        link.addEventListener("pointerdown", onPrepareHandoff, { passive: true });
+        link.addEventListener("click", onPrepareHandoff);
+      });
 
       container.querySelectorAll(".mark-btn").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -1630,24 +1686,20 @@
 
     const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
 
-    function isLikelyWiFiConnection() {
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      if (!conn) return false;
-      const type = String(conn.type || "").toLowerCase();
-      if (type === "wifi" || type === "ethernet") return true;
-      if (type === "cellular" || type === "bluetooth" || type === "wimax" || type === "none") return false;
-      return false;
-    }
-
-    function requestNetworkPermissionIfNotWiFi() {
-      if (isLikelyWiFiConnection()) return Promise.resolve(true);
+    function requestGitHubSyncConfirmation(isManualRefresh = true) {
       return new Promise(resolve => {
         const banner = document.getElementById("networkConfirmBanner");
+        const msgEl = document.getElementById("networkConfirmMessage");
         const allowBtn = document.getElementById("networkConfirmAllowBtn");
         const cancelBtn = document.getElementById("networkConfirmCancelBtn");
         if (!banner || !allowBtn || !cancelBtn) {
-          resolve(true);
+          resolve(window.confirm("GitHubから最新データを読み込みますか？"));
           return;
+        }
+        if (msgEl) {
+          msgEl.textContent = isManualRefresh
+            ? "GitHubから最新データ（oracle_manifest.json / 出馬表 / Oracle実績）を読み込みますか？"
+            : "GitHubからデータを読み込みますか？キャンセルするとキャッシュまたはサンプルデータを維持します。";
         }
         banner.classList.remove("hidden");
         const cleanup = result => {
@@ -1666,9 +1718,9 @@
     async function syncFromGitHubManifestWithNetworkCheck(forceRefresh = false) {
       if (window.location.protocol === "file:") return false;
       if (navigator.onLine === false) return syncFromGitHubManifest(forceRefresh);
-      const permitted = await requestNetworkPermissionIfNotWiFi();
+      const permitted = await requestGitHubSyncConfirmation(forceRefresh);
       if (!permitted) {
-        showBanner("Wi-Fi環境外でのデータ読み込みをキャンセルしました（キャッシュデータを維持します）。", "info");
+        showBanner("GitHubからのデータ読み込みをキャンセルしました（現在のデータを維持します）。", "info");
         return false;
       }
       return syncFromGitHubManifest(forceRefresh);
@@ -1838,10 +1890,6 @@
                 : "オフライン環境です。利用可能なキャッシュデータを確認してください。",
               "info"
             );
-            return;
-          }
-          if (window.location.protocol !== "file:" && !restored) {
-            syncFromGitHubManifestWithNetworkCheck(false).catch(() => {});
           }
         }).catch(() => {});
       } catch (err) {

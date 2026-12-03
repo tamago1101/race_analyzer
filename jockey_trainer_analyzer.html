@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>騎手・調教師別 開催・コース・距離・クラス実績ビューア</title>
   <style>
-    /* 外部CDNや環境依存を排除した自己完結型CSS */
     html, body {
       margin: 0;
       padding: 0;
@@ -204,7 +203,6 @@
     .focus\:outline-none:focus { outline: none; }
     .focus\:ring-2:focus { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45); }
 
-    /* 参考画像のような着順帯グラフ（1着=赤系 / 2着=黄系 / 3着=青系 / 着外=灰系） */
     .finish-bar-track {
       display: flex;
       width: 100%;
@@ -214,26 +212,10 @@
       background-color: #e2e8f0;
       border: 1px solid #cbd5e1;
     }
-    .finish-seg-1 {
-      background-color: #ef8a7a;
-      height: 100%;
-      transition: width 0.2s ease;
-    }
-    .finish-seg-2 {
-      background-color: #f5d36c;
-      height: 100%;
-      transition: width 0.2s ease;
-    }
-    .finish-seg-3 {
-      background-color: #6ea4e8;
-      height: 100%;
-      transition: width 0.2s ease;
-    }
-    .finish-seg-4 {
-      background-color: #cbd5e1;
-      height: 100%;
-      transition: width 0.2s ease;
-    }
+    .finish-seg-1 { background-color: #ef8a7a; height: 100%; transition: width 0.2s ease; }
+    .finish-seg-2 { background-color: #f5d36c; height: 100%; transition: width 0.2s ease; }
+    .finish-seg-3 { background-color: #6ea4e8; height: 100%; transition: width 0.2s ease; }
+    .finish-seg-4 { background-color: #cbd5e1; height: 100%; transition: width 0.2s ease; }
     .suggest-dropdown {
       position: absolute;
       left: 0;
@@ -276,7 +258,6 @@
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
-  <!-- ヘッダー -->
   <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div>
@@ -298,7 +279,7 @@
         <button id="syncGitHubBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
           GitHub最新取得
         </button>
-        <a href="./oracle_race_analyzer.html" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+        <a href="./oracle_race_analyzer_3.html" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
           レース分析へ戻る
         </a>
       </div>
@@ -306,13 +287,10 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
-    <!-- 通知バナー -->
     <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
-    <!-- ① 対象人物（騎手/調教師）＆ 開催・芝ダート・距離・クラス フィルターパネル -->
     <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-        <!-- 区分（騎手 / 調教師） -->
         <div class="md:col-span-2">
           <label for="roleSelect" class="block text-xs font-bold text-slate-500 mb-1.5">区分</label>
           <select id="roleSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
@@ -321,7 +299,6 @@
           </select>
         </div>
 
-        <!-- 騎手名・調教師名選択（サジェスト入力＋候補選択） -->
         <div class="md:col-span-4" style="position:relative;">
           <label for="personSearchInput" class="block text-xs font-bold text-slate-500 mb-1.5">騎手名 / 調教師名（サジェスト検索・選択）</label>
           <input
@@ -335,26 +312,22 @@
           <select id="personSelect" class="hidden" aria-hidden="true"></select>
         </div>
 
-        <!-- 開催（東京、京都など） -->
         <div class="md:col-span-2">
           <label for="venueSelect" class="block text-xs font-bold text-slate-500 mb-1.5">開催（競馬場）</label>
           <select id="venueSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
 
-        <!-- 芝・ダート -->
         <div class="md:col-span-2">
           <label for="surfaceSelect" class="block text-xs font-bold text-slate-500 mb-1.5">芝・ダート</label>
           <select id="surfaceSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
 
-        <!-- 距離 -->
         <div class="md:col-span-2">
           <label for="distanceSelect" class="block text-xs font-bold text-slate-500 mb-1.5">距離</label>
           <select id="distanceSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
       </div>
 
-      <!-- クラス（syubetu：新馬・オープンなど） -->
       <div class="pt-3 border-t border-slate-100">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
@@ -374,10 +347,8 @@
       </div>
     </section>
 
-    <!-- 集計成績サマリーカード -->
     <section id="summaryStatsCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
 
-    <!-- 全開催場（または複数開催場）選択時のコース別・フィルタ条件別成績セクション -->
     <section id="courseGroupsSection" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -389,7 +360,6 @@
       <div id="courseGroupsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
     </section>
 
-    <!-- 内訳別 成績集計（帯グラフ付き） -->
     <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -416,98 +386,87 @@
   </main>
 
   <script>
-    // =========================================================================
-    // 0. サンプルデータ・状態管理・URLクエリ初期値取得
-    // =========================================================================
     const SAMPLE_ORACLE_JSON = {
       race_records: [
         {
-          race_id: "2025113005051212",
-          year: "2025",
-          date: "2025-11-30",
-          venue: "東京",
-          surface: "芝",
-          distance: 2400,
-          race_no: 12,
-          race_name: "第45回ジャパンカップ",
-          syubetu: "オープン",
-          horse_no: 1,
-          horse_name: "サンプルホースA",
-          sire: "ドゥラメンテ",
-          bms: "ディープインパクト",
-          jockey: "C.ルメール",
-          trainer: "木村 哲也",
-          finish_rank: 1
+          race_id: "2025113005051212", year: "2025", date: "2025-11-30", venue: "東京", surface: "芝", distance: 2400,
+          race_no: 12, race_name: "第45回ジャパンカップ", syubetu: "オープン", horse_no: 1,
+          horse_name: "サンプルホースA", sire: "ドゥラメンテ", bms: "ディープインパクト",
+          jockey: "C.ルメール", trainer: "木村 哲也", finish_rank: 1
         },
         {
-          race_id: "2025113005051212",
-          year: "2025",
-          date: "2025-11-30",
-          venue: "東京",
-          surface: "芝",
-          distance: 2400,
-          race_no: 12,
-          race_name: "第45回ジャパンカップ",
-          syubetu: "オープン",
-          horse_no: 2,
-          horse_name: "サンプルホースB",
-          sire: "ドゥラメンテ",
-          bms: "Vindication",
-          jockey: "川田 将雅",
-          trainer: "友道 康夫",
-          finish_rank: 2
+          race_id: "2025113005051212", year: "2025", date: "2025-11-30", venue: "東京", surface: "芝", distance: 2400,
+          race_no: 12, race_name: "第45回ジャパンカップ", syubetu: "オープン", horse_no: 2,
+          horse_name: "サンプルホースB", sire: "ドゥラメンテ", bms: "Vindication",
+          jockey: "川田 将雅", trainer: "友道 康夫", finish_rank: 2
         },
         {
-          race_id: "2025113005051212",
-          year: "2025",
-          date: "2025-11-30",
-          venue: "東京",
-          surface: "芝",
-          distance: 2400,
-          race_no: 12,
-          race_name: "第45回ジャパンカップ",
-          syubetu: "オープン",
-          horse_no: 3,
-          horse_name: "サンプルホースC",
-          sire: "ハーツクライ",
-          bms: "キングカメハメハ",
-          jockey: "武 豊",
-          trainer: "国枝 栄",
-          finish_rank: 3
+          race_id: "2025113005051212", year: "2025", date: "2025-11-30", venue: "東京", surface: "芝", distance: 2400,
+          race_no: 12, race_name: "第45回ジャパンカップ", syubetu: "オープン", horse_no: 3,
+          horse_name: "サンプルホースC", sire: "ハーツクライ", bms: "キングカメハメハ",
+          jockey: "武 豊", trainer: "国枝 栄", finish_rank: 3
         },
         {
-          race_id: "2024112405050811",
-          year: "2024",
-          date: "2024-11-24",
-          venue: "東京",
-          surface: "芝",
-          distance: 2400,
-          race_no: 11,
-          race_name: "農林水産省賞典 第44回ジャパンカップ",
-          syubetu: "オープン",
-          horse_no: 4,
-          horse_name: "サンプルホースD",
-          sire: "ドゥラメンテ",
-          bms: "Vindication",
-          jockey: "C.ルメール",
-          trainer: "友道 康夫",
-          finish_rank: 2
+          race_id: "2024112405050811", year: "2024", date: "2024-11-24", venue: "東京", surface: "芝", distance: 2400,
+          race_no: 11, race_name: "農林水産省賞典 第44回ジャパンカップ", syubetu: "オープン", horse_no: 4,
+          horse_name: "サンプルホースD", sire: "ドゥラメンテ", bms: "Vindication",
+          jockey: "C.ルメール", trainer: "友道 康夫", finish_rank: 2
         }
       ]
     };
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const initialRoleParam = urlParams.get("role") === "trainer" ? "trainer" : "jockey";
-    const initialNameParam = (urlParams.get("name") || "").trim();
-    const initialVenueParam = (urlParams.get("venue") || "ALL").trim() || "ALL";
-    const initialSurfaceParam = (urlParams.get("surface") || "ALL").trim() || "ALL";
-    const rawDistParam = (urlParams.get("distance") || "ALL").trim();
-    const cleanDistDigits = rawDistParam.replace(/[^0-9]/g, "");
-    const initialDistanceParam = (!rawDistParam || rawDistParam.toUpperCase() === "ALL" || !cleanDistDigits) ? "ALL" : cleanDistDigits;
-    const initialSyubetuParam = (urlParams.get("syubetu") || "")
-      .split(",")
-      .map(s => s.trim())
-      .filter(Boolean);
+    const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+
+    function normText(v) {
+      return String(v ?? "").replace(/\u3000/g, " ").trim();
+    }
+
+    function compactKey(v) {
+      return normText(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function readHandoffContext() {
+      let stored = null;
+      for (const store of [window.sessionStorage, window.localStorage]) {
+        try {
+          const raw = store?.getItem(HANDOFF_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              if (!stored || Number(parsed.updatedAt || 0) >= Number(stored.updatedAt || 0)) {
+                stored = parsed;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const hasUrlRole = params.has("role");
+      const urlRole = params.get("role") === "trainer" ? "trainer" : "jockey";
+      const storedRole = stored?.role === "trainer" ? "trainer" : "jockey";
+      const role = hasUrlRole ? urlRole : (stored?.role ? storedRole : "jockey");
+
+      const name = normText(params.get("name") || stored?.name || "");
+      const venue = normText(params.get("venue") || stored?.venue || stored?.race?.venue || "ALL") || "ALL";
+      const surface = normText(params.get("surface") || stored?.surface || stored?.race?.surface || "ALL") || "ALL";
+
+      const rawDist = normText(
+        params.get("distance") ||
+        (stored?.distance ? String(stored.distance) : "") ||
+        (stored?.race?.distance ? String(stored.race.distance) : "") ||
+        "ALL"
+      );
+      const distDigits = rawDist.replace(/[^0-9]/g, "");
+      const distance = (!rawDist || rawDist.toUpperCase() === "ALL" || !distDigits) ? "ALL" : distDigits;
+
+      const syubetuRaw = params.get("syubetu") || (Array.isArray(stored?.filters?.syubetu) ? stored.filters.syubetu.join(",") : "");
+      const syubetuList = syubetuRaw.split(",").map(s => normText(s)).filter(Boolean);
+
+      return { role, name, venue, surface, distance, syubetuList };
+    }
+
+    const handoffCtx = readHandoffContext();
 
     const state = {
       isCustomData: false,
@@ -516,22 +475,18 @@
       availableSyubetu: [],
       syubetuCounts: new Map(),
       selectedSyubetuSet: new Set(),
-      hasAppliedUrlSyubetu: false,
-      role: initialRoleParam,
-      selectedPerson: initialNameParam,
-      selectedVenue: initialVenueParam,
-      selectedSurface: initialSurfaceParam,
-      selectedDistance: initialDistanceParam,
-      personSearchText: initialNameParam,
+      hasAppliedInitialSyubetu: false,
+      role: handoffCtx.role,
+      selectedPerson: handoffCtx.name,
+      selectedVenue: handoffCtx.venue,
+      selectedSurface: handoffCtx.surface,
+      selectedDistance: handoffCtx.distance,
+      personSearchText: handoffCtx.name,
       sortedPersonsCache: [],
       activeBreakdownTab: "venue"
     };
 
     const MAX_RENDER_ITEMS = 300;
-
-    function normText(v) {
-      return String(v ?? "").replace(/\u3000/g, " ").trim();
-    }
 
     function escapeHtmlAttr(val) {
       return String(val ?? "")
@@ -674,9 +629,6 @@
       return { records, availableSyubetu, syubetuCounts };
     }
 
-    // =========================================================================
-    // 1. 共通IndexedDB・既存キャッシュ・Wi-Fi確認付きGitHub取得
-    // =========================================================================
     const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
     const SHARED_ORACLE_STORE = "oracle_store";
     const SHARED_ORACLE_KEY = "shared_oracle_dataset";
@@ -888,9 +840,6 @@
       }
     }
 
-    // =========================================================================
-    // 2. フィルタリング・集計・描画
-    // =========================================================================
     function applyNormalizedData(normalized, isCustom, fileName) {
       state.records = normalized.records;
       state.availableSyubetu = normalized.availableSyubetu;
@@ -898,11 +847,11 @@
       state.isCustomData = isCustom;
       state.fileName = fileName;
 
-      if (!state.hasAppliedUrlSyubetu && initialSyubetuParam.length > 0) {
+      if (!state.hasAppliedInitialSyubetu && handoffCtx.syubetuList.length > 0) {
         const validSet = new Set(state.availableSyubetu);
-        const matched = initialSyubetuParam.filter(s => validSet.has(s));
+        const matched = handoffCtx.syubetuList.filter(s => validSet.has(s));
         state.selectedSyubetuSet = new Set(matched.length > 0 ? matched : state.availableSyubetu);
-        state.hasAppliedUrlSyubetu = true;
+        state.hasAppliedInitialSyubetu = true;
       } else {
         state.selectedSyubetuSet = new Set(state.availableSyubetu);
       }
@@ -948,7 +897,7 @@
 
       container.querySelectorAll(".syubetu-cb").forEach(cb => {
         cb.addEventListener("change", e => {
-          const val = e.target.getAttribute("data-syubetu");
+          const val = e.target.getAttribute("data-syu");
           if (!val) return;
           if (e.target.checked) state.selectedSyubetuSet.add(val);
           else state.selectedSyubetuSet.delete(val);
@@ -959,10 +908,7 @@
     }
 
     function calcSummary(rows) {
-      let first = 0;
-      let second = 0;
-      let third = 0;
-      let other = 0;
+      let first = 0, second = 0, third = 0, other = 0;
       for (let i = 0; i < rows.length; i++) {
         const r = rows[i];
         if (r.finish_rank === 1) first++;
@@ -1013,12 +959,9 @@
     function renderPersonSuggestions(filterText = "") {
       const box = document.getElementById("personSuggestList");
       if (!box) return;
-      const q = normText(filterText).toLowerCase().replace(/\s+/g, "");
+      const q = compactKey(filterText);
       const candidates = (state.sortedPersonsCache || [])
-        .filter(([name]) => {
-          if (!q) return true;
-          return name.toLowerCase().replace(/\s+/g, "").includes(q);
-        })
+        .filter(([name]) => !q || compactKey(name).includes(q))
         .slice(0, 30);
 
       if (!candidates.length) {
@@ -1087,23 +1030,30 @@
       });
       state.sortedPersonsCache = sortedPersons;
 
-      if (state.selectedPerson && !personCounts.has(state.selectedPerson) && sortedPersons.length > 0) {
-        const targetNorm = state.selectedPerson.replace(/\s+/g, "");
-        const fuzzy = sortedPersons.find(([name]) => name.replace(/\s+/g, "") === targetNorm);
-        if (fuzzy) {
-          state.selectedPerson = fuzzy[0];
-        } else {
-          state.selectedPerson = sortedPersons[0][0];
+      if (state.selectedPerson) {
+        if (!personCounts.has(state.selectedPerson)) {
+          const targetCompact = compactKey(state.selectedPerson);
+          const fuzzy = sortedPersons.find(([name]) => compactKey(name) === targetCompact);
+          if (fuzzy) {
+            state.selectedPerson = fuzzy[0];
+          } else if (sortedPersons.length > 0 && !state.isCustomData) {
+            state.selectedPerson = sortedPersons[0][0];
+          }
         }
-      } else if (!state.selectedPerson && sortedPersons.length > 0) {
+      } else if (sortedPersons.length > 0) {
         state.selectedPerson = sortedPersons[0][0];
       }
 
       if (personSel) {
-        personSel.innerHTML = sortedPersons.map(([name, cnt]) => {
+        const hasSelectedOption = sortedPersons.some(([name]) => name === state.selectedPerson);
+        const extraOpt = (!hasSelectedOption && state.selectedPerson)
+          ? `<option value="${escapeHtmlAttr(state.selectedPerson)}" selected>${escapeHtmlText(state.selectedPerson)}（実績0件）</option>`
+          : "";
+        personSel.innerHTML = extraOpt + sortedPersons.map(([name, cnt]) => {
           return `<option value="${escapeHtmlAttr(name)}" ${name === state.selectedPerson ? "selected" : ""}>${escapeHtmlText(name)}（全${cnt.toLocaleString()}走）</option>`;
         }).join("");
       }
+
       if (personSearchInp) {
         state.personSearchText = state.selectedPerson || "";
         personSearchInp.value = state.personSearchText;
@@ -1111,32 +1061,41 @@
 
       const venues = Array.from(venueSet).sort((a, b) => a.localeCompare(b, "ja"));
       if (state.selectedVenue !== "ALL" && !venueSet.has(state.selectedVenue)) {
-        const vNorm = state.selectedVenue.replace(/\s+/g, "");
-        const vFuzzy = venues.find(v => v.replace(/\s+/g, "") === vNorm);
-        state.selectedVenue = vFuzzy || "ALL";
+        const vCompact = compactKey(state.selectedVenue);
+        const vFuzzy = venues.find(v => compactKey(v) === vCompact);
+        if (vFuzzy) state.selectedVenue = vFuzzy;
       }
       if (venueSel) {
-        venueSel.innerHTML = `<option value="ALL">全開催場 (${venues.length})</option>` +
+        const hasVenueOpt = state.selectedVenue === "ALL" || venues.includes(state.selectedVenue);
+        const extraVenueOpt = !hasVenueOpt
+          ? `<option value="${escapeHtmlAttr(state.selectedVenue)}" selected>${escapeHtmlText(state.selectedVenue)}</option>`
+          : "";
+        venueSel.innerHTML = `<option value="ALL">全開催場 (${venues.length})</option>` + extraVenueOpt +
           venues.map(v => `<option value="${escapeHtmlAttr(v)}" ${v === state.selectedVenue ? "selected" : ""}>${escapeHtmlText(v)}</option>`).join("");
       }
 
       const surfaces = Array.from(surfaceSet).sort((a, b) => a.localeCompare(b, "ja"));
       if (state.selectedSurface !== "ALL" && !surfaceSet.has(state.selectedSurface)) {
-        const sNorm = state.selectedSurface.replace(/\s+/g, "");
-        const sFuzzy = surfaces.find(s => s.replace(/\s+/g, "") === sNorm || s.includes(sNorm));
-        state.selectedSurface = sFuzzy || "ALL";
+        const sCompact = compactKey(state.selectedSurface);
+        const sFuzzy = surfaces.find(s => compactKey(s) === sCompact || s.includes(sCompact));
+        if (sFuzzy) state.selectedSurface = sFuzzy;
       }
       if (surfaceSel) {
-        surfaceSel.innerHTML = `<option value="ALL">芝・ダートすべて</option>` +
+        const hasSurfaceOpt = state.selectedSurface === "ALL" || surfaces.includes(state.selectedSurface);
+        const extraSurfaceOpt = !hasSurfaceOpt
+          ? `<option value="${escapeHtmlAttr(state.selectedSurface)}" selected>${escapeHtmlText(state.selectedSurface)}</option>`
+          : "";
+        surfaceSel.innerHTML = `<option value="ALL">芝・ダートすべて</option>` + extraSurfaceOpt +
           surfaces.map(s => `<option value="${escapeHtmlAttr(s)}" ${s === state.selectedSurface ? "selected" : ""}>${escapeHtmlText(s)}</option>`).join("");
       }
 
       const distances = Array.from(distanceSet).sort((a, b) => Number(a) - Number(b));
-      if (state.selectedDistance !== "ALL" && !distanceSet.has(state.selectedDistance)) {
-        state.selectedDistance = "ALL";
-      }
       if (distanceSel) {
-        distanceSel.innerHTML = `<option value="ALL">全距離</option>` +
+        const hasDistOpt = state.selectedDistance === "ALL" || distances.includes(state.selectedDistance);
+        const extraDistOpt = !hasDistOpt
+          ? `<option value="${escapeHtmlAttr(state.selectedDistance)}" selected>${escapeHtmlText(state.selectedDistance)}m</option>`
+          : "";
+        distanceSel.innerHTML = `<option value="ALL">全距離</option>` + extraDistOpt +
           distances.map(d => `<option value="${escapeHtmlAttr(d)}" ${d === state.selectedDistance ? "selected" : ""}>${escapeHtmlText(d)}m</option>`).join("");
       }
 
@@ -1184,15 +1143,16 @@
         return;
       }
 
+      const targetCompact = compactKey(targetName);
       const filteredRows = [];
       for (let i = 0; i < state.records.length; i++) {
         const r = state.records[i];
         const pName = state.role === "trainer" ? r.trainer : r.jockey;
-        if (pName !== targetName) continue;
+        if (pName !== targetName && compactKey(pName) !== targetCompact) continue;
         if (state.selectedVenue !== "ALL" && r.venue !== state.selectedVenue) continue;
         if (state.selectedSurface !== "ALL" && r.surface !== state.selectedSurface) continue;
         if (state.selectedDistance !== "ALL" && r.distanceStr !== state.selectedDistance) continue;
-        if (!state.selectedSyubetuSet.has(r.syubetu)) continue;
+        if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(r.syubetu)) continue;
         filteredRows.push(r);
       }
 
@@ -1256,10 +1216,10 @@
           for (let i = 0; i < state.records.length; i++) {
             const r = state.records[i];
             const pName = state.role === "trainer" ? r.trainer : r.jockey;
-            if (pName !== targetName) continue;
+            if (pName !== targetName && compactKey(pName) !== targetCompact) continue;
             if (state.selectedSurface !== "ALL" && r.surface !== state.selectedSurface) continue;
             if (state.selectedDistance !== "ALL" && r.distanceStr !== state.selectedDistance) continue;
-            if (!state.selectedSyubetuSet.has(r.syubetu)) continue;
+            if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(r.syubetu)) continue;
             venueBaseRows.push(r);
           }
 
@@ -1348,9 +1308,6 @@
       }
     }
 
-    // =========================================================================
-    // 3. イベント登録・初期化
-    // =========================================================================
     function setupEvents() {
       const roleSel = document.getElementById("roleSelect");
       if (roleSel) {

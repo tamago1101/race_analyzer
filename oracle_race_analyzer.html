@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>出馬表ベース 血統・騎手×調教師・コース実績アナライザー</title>
   <style>
-    /* 外部CDNに依存しない自己完結型CSS（iPad Safari / Chrome・PC・オフライン共通） */
     html, body {
       margin: 0;
       padding: 0;
@@ -40,7 +39,6 @@
       }
     }
 
-    /* レイアウト・ユーティリティ */
     .hidden { display: none !important; }
     .min-h-screen { min-height: 100vh; }
     .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
@@ -223,7 +221,6 @@
       .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
 
-    /* 枠番色 */
     .waku-1 { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; }
     .waku-2 { background-color: #1e293b; color: #ffffff; }
     .waku-3 { background-color: #dc2626; color: #ffffff; }
@@ -235,7 +232,6 @@
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
-  <!-- ヘッダー -->
   <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
       <div>
@@ -248,7 +244,6 @@
         </h1>
       </div>
 
-      <!-- データ読込・同期・キャッシュ操作 -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <div style="position:relative;display:inline-flex;align-items:center;">
           <button id="shutubaLoadBtn" type="button" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black transition shadow-sm">
@@ -283,10 +278,8 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
-    <!-- ステータス通知バナー -->
     <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
-    <!-- GitHub通信確認バナー -->
     <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
       <div class="flex items-center gap-2 shrink-0">
@@ -295,7 +288,6 @@
       </div>
     </div>
 
-    <!-- 出馬表レース選択・集計条件フィルターパネル -->
     <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
         <div class="md:col-span-3">
@@ -314,7 +306,6 @@
         </div>
       </div>
 
-      <!-- 集計フィルター条件 -->
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-3 border-t border-slate-100">
         <div class="md:col-span-3">
           <label class="block text-xs font-bold text-slate-500 mb-1.5">集計期間（年度範囲：開始〜終了）</label>
@@ -353,7 +344,6 @@
         </div>
       </div>
 
-      <!-- 印フィルタ・並び替え・当該レース印クリア行 -->
       <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-2">
         <div class="md:col-span-3">
           <label for="markFilterSelect" class="block text-xs font-bold text-slate-500 mb-1.5">表示馬フィルタ</label>
@@ -386,7 +376,6 @@
         </div>
       </div>
 
-      <!-- 集計対象レース種別（syubetu）チェックボックス -->
       <div class="pt-3 border-t border-slate-100">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2">
@@ -402,10 +391,8 @@
       </div>
     </section>
 
-    <!-- 選択中レース情報ヘッダー -->
     <section id="selectedRaceHeaderCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
 
-    <!-- 印テキスト出力パネル -->
     <section id="exportPanel" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-400 space-y-3">
       <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm sm:text-base font-black text-slate-900">印・分析サマリー テキスト出力</h2>
@@ -417,7 +404,6 @@
       <textarea id="exportTextarea" rows="8" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none"></textarea>
     </section>
 
-    <!-- 出走馬一覧＆実績カード -->
     <section id="horseCardsContainer" class="space-y-4"></section>
   </main>
 
@@ -471,6 +457,9 @@
     const MARKS = ["", "◎", "○", "▲", "△1", "△2", "△3", "×", "☆"];
     const MARK_ORDER_MAP = new Map(MARKS.slice(1).map((m, i) => [m, i]));
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
+    const SHARED_ORACLE_STORE = "oracle_store";
+    const SHARED_ORACLE_KEY = "shared_oracle_dataset";
 
     function getMarkPriority(markStr) {
       const m = cleanStr(markStr);
@@ -1033,6 +1022,9 @@
           trainer: cleanStr(horse?.trainer || ""),
           horse_name: cleanStr(horse?.horse_name || ""),
           horse_no: Number(horse?.horse_no || 0) || 0,
+          venue: cleanStr(race?.venue || ""),
+          surface: cleanStr(race?.surface || ""),
+          distance: Number(race?.distance || 0) || 0,
           race: {
             shutuba_id: cleanStr(race?.shutuba_id || ""),
             date: cleanStr(race?.date || ""),
@@ -1311,24 +1303,47 @@
     const IDB_STORE = "state_store";
     const IDB_KEY = "analyzer_state";
 
-    function openAnalyzerDB() {
+    function openAnalyzerDB(dbName = IDB_NAME, storeName = IDB_STORE) {
       return new Promise((resolve, reject) => {
         if (!("indexedDB" in window) || !window.indexedDB) {
           reject(new Error("IndexedDB非対応"));
           return;
         }
-        const req = indexedDB.open(IDB_NAME, 1);
+        const req = indexedDB.open(dbName, 1);
         req.onupgradeneeded = e => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+          if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName);
         };
         req.onsuccess = e => resolve(e.target.result);
         req.onerror = e => reject(e.target?.error || new Error("DB open error"));
       });
     }
 
+    async function syncSharedOracleStore() {
+      try {
+        const db = await openAnalyzerDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
+        const rawRecs = Array.isArray(state.rawOracleData?.race_records)
+          ? state.rawOracleData.race_records
+          : (state.oracleIndex?.records || []);
+        await new Promise(resolve => {
+          const tx = db.transaction(SHARED_ORACLE_STORE, "readwrite");
+          tx.objectStore(SHARED_ORACLE_STORE).put({
+            fileName: state.oracleFileName,
+            savedAt: Date.now(),
+            isCustom: Boolean(state.isCustomOracle),
+            race_records: rawRecs,
+            horse_master: state.rawOracleData?.horse_master || [],
+            payouts: state.rawOracleData?.payouts || []
+          }, SHARED_ORACLE_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {}
+    }
+
     async function persistCurrentAnalyzerState() {
       try {
+        await syncSharedOracleStore();
         const db = await openAnalyzerDB();
         const payload = {
           savedAt: Date.now(),
@@ -1376,6 +1391,7 @@
           state.isCustomOracle = Boolean(cached.isCustomOracle);
           state.oracleFileName = cached.oracleFileName || "キャッシュ実績DB";
           state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
+          await syncSharedOracleStore();
         }
         if (cached.marksByRace && typeof cached.marksByRace === "object") {
           state.marksByRace = cached.marksByRace;
@@ -1398,6 +1414,15 @@
         await new Promise(resolve => {
           const tx = db.transaction(IDB_STORE, "readwrite");
           tx.objectStore(IDB_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {}
+      try {
+        const sdb = await openAnalyzerDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
+        await new Promise(resolve => {
+          const tx = sdb.transaction(SHARED_ORACLE_STORE, "readwrite");
+          tx.objectStore(SHARED_ORACLE_STORE).clear();
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
         });

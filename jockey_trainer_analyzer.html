@@ -483,6 +483,8 @@
       isCustomData: false,
       fileName: "未選択",
       records: [],
+      byJockey: new Map(),
+      byTrainer: new Map(),
       availableSyubetu: [],
       syubetuCounts: new Map(),
       selectedSyubetuSet: new Set(),
@@ -580,11 +582,24 @@
       return yr ? `${yr}0000` : "00000000";
     }
 
+    function pushPersonIndex(map, name, rec) {
+      const ck = compactKey(name);
+      if (!ck) return;
+      let arr = map.get(ck);
+      if (!arr) {
+        arr = [];
+        map.set(ck, arr);
+      }
+      arr.push(rec);
+    }
+
     async function normalizeOraclePayloadAsync(raw) {
       const rawRecords = findArrayByKeys(raw, ["race_records", "records", "race_data"]) || [];
       const syubetuCounts = new Map();
       const records = [];
-      const chunkSize = 5000;
+      const byJockey = new Map();
+      const byTrainer = new Map();
+      const chunkSize = 8000;
 
       for (let start = 0; start < rawRecords.length; start += chunkSize) {
         const end = Math.min(start + chunkSize, rawRecords.length);
@@ -609,7 +624,7 @@
 
           syubetuCounts.set(syubetu, (syubetuCounts.get(syubetu) || 0) + 1);
 
-          records.push({
+          const item = {
             race_id: normText(r.race_id ?? r.RACE_ID ?? r.RACENO ?? ""),
             year,
             date: normText(r.date ?? r.DATE ?? ""),
@@ -626,7 +641,11 @@
             jockey,
             trainer,
             finish_rank: finishRank
-          });
+          };
+
+          records.push(item);
+          pushPersonIndex(byJockey, jockey, item);
+          pushPersonIndex(byTrainer, trainer, item);
         }
         if (end < rawRecords.length) {
           await yieldToMainThread();
@@ -637,7 +656,7 @@
         return (syubetuCounts.get(b) || 0) - (syubetuCounts.get(a) || 0);
       });
 
-      return { records, availableSyubetu, syubetuCounts };
+      return { records, byJockey, byTrainer, availableSyubetu, syubetuCounts };
     }
 
     const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
@@ -713,14 +732,19 @@
       }
 
       const analyzerState = await readStoreValue(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
-      if (analyzerState?.rawOracleData) {
-        const norm = await normalizeOraclePayloadAsync(analyzerState.rawOracleData);
-        if (norm.records.length > 0) {
-          return {
-            normalized: norm,
-            isCustom: Boolean(analyzerState.isCustomOracle),
-            fileName: analyzerState.oracleFileName || "①読込済Oracle実績"
-          };
+      if (analyzerState) {
+        const src = Array.isArray(analyzerState.compactOracleRecords)
+          ? { race_records: analyzerState.compactOracleRecords }
+          : analyzerState.rawOracleData;
+        if (src) {
+          const norm = await normalizeOraclePayloadAsync(src);
+          if (norm.records.length > 0) {
+            return {
+              normalized: norm,
+              isCustom: Boolean(analyzerState.isCustomOracle),
+              fileName: analyzerState.oracleFileName || "①読込済Oracle実績"
+            };
+          }
         }
       }
 
@@ -853,6 +877,8 @@
 
     function applyNormalizedData(normalized, isCustom, fileName) {
       state.records = normalized.records;
+      state.byJockey = normalized.byJockey || new Map();
+      state.byTrainer = normalized.byTrainer || new Map();
       state.availableSyubetu = normalized.availableSyubetu;
       state.syubetuCounts = normalized.syubetuCounts;
       state.isCustomData = isCustom;
@@ -912,7 +938,17 @@
           if (!val) return;
           if (e.target.checked) state.selectedSyubetuSet.add(val);
           else state.selectedSyubetuSet.delete(val);
-          renderSyubetuCheckboxes();
+          if (statusEl) {
+            statusEl.textContent = `${state.selectedSyubetuSet.size} / ${state.availableSyubetu.length} クラスを選択中`;
+          }
+          const lbl = cb.closest(".syu-label");
+          if (lbl) {
+            lbl.className = `syubetu-label inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
+              cb.checked
+                ? "bg-amber-50 border-amber-400 text-slate-900"
+                : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
+            }`;
+          }
           renderStatsAndDetails();
         });
       });
@@ -1144,6 +1180,21 @@
         });
     }
 
+    function getPersonCandidateRows(targetName) {
+      const targetCompact = compactKey(targetName);
+      const map = state.role === "trainer" ? state.byTrainer : state.byJockey;
+      const direct = map.get(targetCompact);
+      if (Array.isArray(direct)) return direct;
+
+      const out = [];
+      for (let i = 0; i < state.records.length; i++) {
+        const r = state.records[i];
+        const pName = state.role === "trainer" ? r.trainer : r.jockey;
+        if (pName === targetName || compactKey(pName) === targetCompact) out.push(r);
+      }
+      return out;
+    }
+
     function renderStatsAndDetails() {
       const summaryCard = document.getElementById("summaryStatsCard");
       const breakdownContainer = document.getElementById("breakdownListContainer");
@@ -1154,23 +1205,16 @@
         return;
       }
 
-      const targetCompact = compactKey(targetName);
+      const personRows = getPersonCandidateRows(targetName);
       const filteredRows = [];
-      for (let i = 0; i < state.records.length; i++) {
-        const r = state.records[i];
-        const pName = state.role === "trainer" ? r.trainer : r.jockey;
-        if (pName !== targetName && compactKey(pName) !== targetCompact) continue;
+      for (let i = 0; i < personRows.length; i++) {
+        const r = personRows[i];
         if (state.selectedVenue !== "ALL" && r.venue !== state.selectedVenue) continue;
         if (state.selectedSurface !== "ALL" && r.surface !== state.selectedSurface) continue;
         if (state.selectedDistance !== "ALL" && r.distanceStr !== state.selectedDistance) continue;
         if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(r.syubetu)) continue;
         filteredRows.push(r);
       }
-
-      filteredRows.sort((a, b) => {
-        if (b.dateKey !== a.dateKey) return b.dateKey.localeCompare(a.dateKey);
-        return a.finish_rank - b.finish_rank;
-      });
 
       const stats = calcSummary(filteredRows);
       const roleLabel = state.role === "trainer" ? "調教師" : "騎手";
@@ -1224,10 +1268,8 @@
           courseGroupsSection.classList.remove("hidden");
 
           const venueBaseRows = [];
-          for (let i = 0; i < state.records.length; i++) {
-            const r = state.records[i];
-            const pName = state.role === "trainer" ? r.trainer : r.jockey;
-            if (pName !== targetName && compactKey(pName) !== targetCompact) continue;
+          for (let i = 0; i < personRows.length; i++) {
+            const r = personRows[i];
             if (state.selectedSurface !== "ALL" && r.surface !== state.selectedSurface) continue;
             if (state.selectedDistance !== "ALL" && r.distanceStr !== state.selectedDistance) continue;
             if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(r.syubetu)) continue;
@@ -1450,14 +1492,6 @@
       const sampleNorm = await normalizeOraclePayloadAsync(SAMPLE_ORACLE_JSON);
       applyNormalizedData(sampleNorm, false, "サンプルデータ");
 
-      if (handoffCtx.hasExplicitHandoff) {
-        const dLabel = handoffCtx.distance === "ALL" ? "全距離" : `${handoffCtx.distance}m`;
-        showBanner(
-          `引き継ぎ受信: ${handoffCtx.role === "trainer" ? "調教師" : "騎手"}「${handoffCtx.name || "-"}」 / ${handoffCtx.venue} / ${handoffCtx.surface} / ${dLabel}`,
-          "info"
-        );
-      }
-
       const sharedOrCached = await loadSharedOrCachedOracleData();
       if (sharedOrCached && sharedOrCached.normalized.records.length > 0) {
         applyNormalizedData(
@@ -1465,6 +1499,13 @@
           sharedOrCached.isCustom,
           sharedOrCached.fileName
         );
+        if (handoffCtx.hasExplicitHandoff) {
+          const dLabel = handoffCtx.distance === "ALL" ? "全距離" : `${handoffCtx.distance}m`;
+          showBanner(
+            `Oracle実績（${sharedOrCached.normalized.records.length.toLocaleString()}件）と引き継ぎ条件（${handoffCtx.role === "trainer" ? "調教師" : "騎手"}「${handoffCtx.name || "-"}」 / ${handoffCtx.venue} / ${handoffCtx.surface} / ${dLabel}）を反映しました。`,
+            "success"
+          );
+        }
         return;
       }
 

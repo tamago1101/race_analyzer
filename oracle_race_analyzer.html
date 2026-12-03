@@ -428,11 +428,11 @@
 
     const SAMPLE_ORACLE_DB = {
       race_records: [
-        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 1, sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", finish_rank: 1 },
-        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 2, sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", finish_rank: 2 },
-        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "3勝クラス", horse_no: 3, sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", finish_rank: 1 },
-        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 4, sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", finish_rank: 3 },
-        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", distance: 1600, syubetu: "新馬", horse_no: 5, sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", finish_rank: 4 }
+        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", finish_rank: 1 },
+        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 2, horse_name: "サンプルキング", sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", finish_rank: 2 },
+        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "3勝クラス", horse_no: 3, horse_name: "サンプルクイーン", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", finish_rank: 1 },
+        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 4, horse_name: "サンプルスター", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", finish_rank: 3 },
+        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", distance: 1600, syubetu: "新馬", horse_no: 5, horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", finish_rank: 4 }
       ],
       horse_master: [
         { horse_name: "ルヴァンスレーヴ", sire_lineage: "Roberto系", bms_lineage: "Halo系" },
@@ -469,7 +469,6 @@
 
     const state = {
       shutubaRaces: JSON.parse(JSON.stringify(SAMPLE_SHUTUBA_RACES)),
-      rawOracleData: SAMPLE_ORACLE_DB,
       oracleIndex: null,
       isCustomShutuba: false,
       isCustomOracle: false,
@@ -667,10 +666,21 @@
       };
     }
 
-    function buildOracleIndex(rawOracle) {
+    function addToIndexMap(map, key, rec) {
+      if (!key) return;
+      let arr = map.get(key);
+      if (!arr) {
+        arr = [];
+        map.set(key, arr);
+      }
+      arr.push(rec);
+    }
+
+    async function buildOracleIndexAsync(rawOracle) {
       const norm = normalizeOracleDB(rawOracle);
       const payoutMap = new Map();
-      for (const p of norm.payouts) {
+      for (let i = 0; i < norm.payouts.length; i++) {
+        const p = norm.payouts[i];
         if (!p || typeof p !== "object") continue;
         const rid = cleanStr(p.race_id ?? p.RACE_ID ?? p.RACENO ?? "");
         const hNo = Number(p.horse_no ?? p.HORSE_NO ?? p.UMABAN ?? 0) || 0;
@@ -689,7 +699,8 @@
       }
 
       const lineageMap = new Map();
-      for (const m of norm.master) {
+      for (let i = 0; i < norm.master.length; i++) {
+        const m = norm.master[i];
         if (!m || typeof m !== "object") continue;
         const name = cleanStr(m.horse_name ?? m.HORSE_NAME ?? m.UMANM ?? m.name ?? "");
         if (!name) continue;
@@ -705,50 +716,81 @@
       const records = [];
       const yearSet = new Set();
       const syubetuCounts = new Map();
+      const bySire = new Map();
+      const byBms = new Map();
+      const byJockey = new Map();
+      const byTrainer = new Map();
+      const byHorse = new Map();
 
-      for (const r of norm.records) {
-        if (!r || typeof r !== "object") continue;
-        const rid = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
-        let year = cleanStr(r.year ?? r.YEAR ?? "");
-        if (!/^\d{4}$/.test(year)) {
-          const ym = `${r.date || ""} ${rid}`.match(/(19\d{2}|20\d{2})/);
-          year = ym ? ym[1] : "";
+      const chunkSize = 8000;
+      for (let start = 0; start < norm.records.length; start += chunkSize) {
+        const end = Math.min(start + chunkSize, norm.records.length);
+        for (let i = start; i < end; i++) {
+          const r = norm.records[i];
+          if (!r || typeof r !== "object") continue;
+          const rid = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
+          let year = cleanStr(r.year ?? r.YEAR ?? "");
+          if (!/^\d{4}$/.test(year)) {
+            const ym = `${r.date || ""} ${rid}`.match(/(19\d{2}|20\d{2})/);
+            year = ym ? ym[1] : "";
+          }
+          if (year) yearSet.add(year);
+
+          const venue = cleanStr(r.venue ?? r.VENUE ?? r.KAISAI ?? "");
+          const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "");
+          const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+          const syubetu = cleanStr(r.syubetu ?? r.SYUBETU ?? r.jyouken ?? r.JYOUKEN ?? "") || "未分類";
+          const horseNo = Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0;
+          const horseName = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
+          const sire = cleanStr(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
+          const bms = cleanStr(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
+          const jockey = cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
+          const trainer = cleanStr(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
+          const rankRaw = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
+          const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
+
+          const pay = payoutMap.get(`${rid}_${horseNo}`) || { win: 0, place: 0 };
+          syubetuCounts.set(syubetu, (syubetuCounts.get(syubetu) || 0) + 1);
+
+          const horseNameKey = normKey(horseName);
+          const sireKey = normKey(sire);
+          const bmsKey = normKey(bms);
+          const jockeyKey = normKey(jockey);
+          const trainerKey = normKey(trainer);
+
+          const item = {
+            race_id: rid,
+            year,
+            venue,
+            surface,
+            distance,
+            syubetu,
+            horse_no: horseNo,
+            horse_name: horseName,
+            sire,
+            bms,
+            jockey,
+            trainer,
+            horseNameKey,
+            sireKey,
+            bmsKey,
+            jockeyKey,
+            trainerKey,
+            finishRank,
+            winPay: pay.win,
+            placePay: pay.place
+          };
+
+          records.push(item);
+          addToIndexMap(bySire, sireKey, item);
+          addToIndexMap(byBms, bmsKey, item);
+          addToIndexMap(byJockey, jockeyKey, item);
+          addToIndexMap(byTrainer, trainerKey, item);
+          addToIndexMap(byHorse, horseNameKey, item);
         }
-        if (year) yearSet.add(year);
-
-        const venue = cleanStr(r.venue ?? r.VENUE ?? r.KAISAI ?? "");
-        const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "");
-        const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
-        const syubetu = cleanStr(r.syubetu ?? r.SYUBETU ?? r.jyouken ?? r.JYOUKEN ?? "") || "未分類";
-        const horseNo = Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0;
-        const horseName = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
-        const sire = cleanStr(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
-        const bms = cleanStr(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
-        const jockey = cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
-        const trainer = cleanStr(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
-        const rankRaw = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
-        const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
-
-        const pay = payoutMap.get(`${rid}_${horseNo}`) || { win: 0, place: 0 };
-        syubetuCounts.set(syubetu, (syubetuCounts.get(syubetu) || 0) + 1);
-
-        records.push({
-          race_id: rid,
-          year,
-          venue,
-          surface,
-          distance,
-          syubetu,
-          horse_no: horseNo,
-          horseNameKey: normKey(horseName),
-          sireKey: normKey(sire),
-          bmsKey: normKey(bms),
-          jockeyKey: normKey(jockey),
-          trainerKey: normKey(trainer),
-          finishRank,
-          winPay: pay.win,
-          placePay: pay.place
-        });
+        if (end < norm.records.length) {
+          await yieldToMainThread();
+        }
       }
 
       const availableYears = Array.from(yearSet).sort((a, b) => a.localeCompare(b));
@@ -756,7 +798,18 @@
         return (syubetuCounts.get(b) || 0) - (syubetuCounts.get(a) || 0);
       });
 
-      return { records, lineageMap, availableYears, availableSyubetu, syubetuCounts };
+      return {
+        records,
+        lineageMap,
+        availableYears,
+        availableSyubetu,
+        syubetuCounts,
+        bySire,
+        byBms,
+        byJockey,
+        byTrainer,
+        byHorse
+      };
     }
 
     function getLineageBadgeText(horseName) {
@@ -834,10 +887,14 @@
       const targetDist = Number(race.distance || 0);
       const all = state.oracleIndex?.records || [];
 
-      return all.filter(r => {
-        if (!isYearAndSyubetuMatched(r)) return false;
-        return r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist;
-      });
+      const out = [];
+      for (let i = 0; i < all.length; i++) {
+        const r = all[i];
+        if (r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist && isYearAndSyubetuMatched(r)) {
+          out.push(r);
+        }
+      }
+      return out;
     }
 
     function getComboOracleRecords(race) {
@@ -849,25 +906,26 @@
       const dMax = state.distMax;
       const all = state.oracleIndex?.records || [];
 
-      return all.filter(r => {
-        if (!isYearMatched(r)) return false;
-        if (r.surface !== targetSurface) return false;
-
-        if (scope === "exact") return r.venue === targetVenue && r.distance === targetDist;
-        if (scope === "surface_dist") return r.distance === targetDist;
-        if (scope === "venue_surface") {
-          if (r.venue !== targetVenue) return false;
-          if (dMin !== null && r.distance < dMin) return false;
-          if (dMax !== null && r.distance > dMax) return false;
-          return true;
+      const out = [];
+      for (let i = 0; i < all.length; i++) {
+        const r = all[i];
+        if (!isYearMatched(r) || r.surface !== targetSurface) continue;
+        if (scope === "exact") {
+          if (r.venue === targetVenue && r.distance === targetDist) out.push(r);
+        } else if (scope === "surface_dist") {
+          if (r.distance === targetDist) out.push(r);
+        } else if (scope === "venue_surface") {
+          if (r.venue !== targetVenue) continue;
+          if (dMin !== null && r.distance < dMin) continue;
+          if (dMax !== null && r.distance > dMax) continue;
+          out.push(r);
+        } else if (scope === "surface_only") {
+          if (dMin !== null && r.distance < dMin) continue;
+          if (dMax !== null && r.distance > dMax) continue;
+          out.push(r);
         }
-        if (scope === "surface_only") {
-          if (dMin !== null && r.distance < dMin) return false;
-          if (dMax !== null && r.distance > dMax) return false;
-          return true;
-        }
-        return false;
-      });
+      }
+      return out;
     }
 
     function getComboScopeCourseTitle(race) {
@@ -889,7 +947,7 @@
       let first = 0, second = 0, third = 0, other = 0, starts = 0, winPaySum = 0, placePaySum = 0;
       for (let i = 0; i < records.length; i++) {
         const r = records[i];
-        if (!predicate(r)) continue;
+        if (predicate && !predicate(r)) continue;
         starts += 1;
         if (r.finishRank === 1) first += 1;
         else if (r.finishRank === 2) second += 1;
@@ -928,10 +986,21 @@
       maxSel.value = state.distMax !== null && Number.isFinite(state.distMax) ? String(state.distMax) : "";
     }
 
-    function populateSyubetuCheckboxes() {
-      const container = document.getElementById("syubetuCheckboxContainer");
+    function updateSyubetuBadgeOnly() {
+      const list = state.oracleIndex?.availableSyubetu || [];
       const badge = document.getElementById("syubetuSelectedBadge");
       const toggleAllCb = document.getElementById("syubetuToggleAllCb");
+      const isAll = list.length > 0 && state.selectedSyubetuSet.size === list.length;
+      if (toggleAllCb) toggleAllCb.checked = isAll;
+      if (badge) {
+        badge.textContent = isAll
+          ? `全選択中（${list.length}種別）`
+          : `${state.selectedSyubetuSet.size} / ${list.length}種別を選択中`;
+      }
+    }
+
+    function populateSyubetuCheckboxes() {
+      const container = document.getElementById("syubetuCheckboxContainer");
       if (!container) return;
 
       const list = state.oracleIndex?.availableSyubetu || [];
@@ -939,6 +1008,7 @@
 
       if (list.length === 0) {
         container.innerHTML = `<span class="text-xs text-slate-400">種別データなし</span>`;
+        updateSyubetuBadgeOnly();
         return;
       }
 
@@ -952,7 +1022,7 @@
         const cnt = counts.get(syu) || 0;
         const safeId = `syu_chk_${encodeURIComponent(syu)}`;
         return `
-          <label for="${safeId}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
+          <label for="${safeId}" class="syu-label inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
             checked
               ? "bg-emerald-50 border-emerald-300 text-emerald-900"
               : "bg-slate-50 border-slate-200 text-slate-500"
@@ -973,21 +1043,27 @@
             state.selectedSyubetuSet.delete(syu);
             if (state.selectedSyubetuSet.size === 0) {
               const shinba = list.find(s => s.includes("新馬"));
-              state.selectedSyubetuSet.add(shinba || list[0]);
+              const fallback = shinba || list[0];
+              state.selectedSyubetuSet.add(fallback);
+              const fbCb = container.querySelector(`.syu-item-cb[data-syu="${CSS.escape(fallback)}"]`);
+              if (fbCb) fbCb.checked = true;
             }
           }
-          populateSyubetuCheckboxes();
+          const lbl = cb.closest(".syu-label");
+          if (lbl) {
+            const isNowChecked = cb.checked;
+            lbl.className = `syu-label inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
+              isNowChecked
+                ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                : "bg-slate-50 border-slate-200 text-slate-500"
+            }`;
+          }
+          updateSyubetuBadgeOnly();
           renderAnalyzer();
         });
       });
 
-      const isAll = state.selectedSyubetuSet.size === list.length;
-      if (toggleAllCb) toggleAllCb.checked = isAll;
-      if (badge) {
-        badge.textContent = isAll
-          ? `全選択中（${list.length}種別）`
-          : `${state.selectedSyubetuSet.size} / ${list.length}種別を選択中`;
-      }
+      updateSyubetuBadgeOnly();
     }
 
     function getRaceMarksMap(shutubaId) {
@@ -1149,7 +1225,7 @@
       const targetVenue = cleanStr(race.venue);
       const targetSurface = cleanStr(race.surface);
       const targetDist = Number(race.distance || 0);
-      const allOracleRecs = state.oracleIndex?.records || [];
+      const idxObj = state.oracleIndex;
 
       const enrichedHorses = horsesToShow.map(h => {
         const sKey = normKey(h.sire);
@@ -1158,16 +1234,24 @@
         const tKey = normKey(h.trainer);
         const horseKey = normKey(h.horse_name);
 
+        const jockeyCandidates = (jKey && idxObj?.byJockey?.get(jKey)) || [];
+        const trainerCandidates = (tKey && idxObj?.byTrainer?.get(tKey)) || [];
+        const horseCandidates = (horseKey && idxObj?.byHorse?.get(horseKey)) || [];
+
+        const comboCandidates = jockeyCandidates.length <= trainerCandidates.length ? jockeyCandidates : trainerCandidates;
+        const otherComboKey = jockeyCandidates.length <= trainerCandidates.length ? tKey : jKey;
+        const otherComboField = jockeyCandidates.length <= trainerCandidates.length ? "trainerKey" : "jockeyKey";
+
         return {
           h,
           currentMark: raceMarks[h.horse_no] || "",
           sireStats: calcStatsForMatcher(sireBmsRecords, r => sKey && r.sireKey === sKey),
           bmsStats: calcStatsForMatcher(sireBmsRecords, r => bKey && r.bmsKey === bKey),
           comboStats: calcStatsForMatcher(comboRecords, r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey),
-          jockeyExactStats: calcStatsForMatcher(allOracleRecs, r => isYearMatched(r) && jKey && r.jockeyKey === jKey && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist),
-          trainerExactStats: calcStatsForMatcher(allOracleRecs, r => isYearMatched(r) && tKey && r.trainerKey === tKey && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist),
-          selfExactStats: calcStatsForMatcher(allOracleRecs, r => isYearMatched(r) && horseKey && r.horseNameKey === horseKey && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist),
-          selfVenueSurfaceStats: calcStatsForMatcher(allOracleRecs, r => isYearMatched(r) && horseKey && r.horseNameKey === horseKey && r.venue === targetVenue && r.surface === targetSurface)
+          jockeyExactStats: calcStatsForMatcher(jockeyCandidates, r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist),
+          trainerExactStats: calcStatsForMatcher(trainerCandidates, r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist),
+          selfExactStats: calcStatsForMatcher(horseCandidates, r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist),
+          selfVenueSurfaceStats: calcStatsForMatcher(horseCandidates, r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface)
         };
       });
 
@@ -1282,7 +1366,7 @@
           const hNo = Number(link.getAttribute("data-horse-no") || 0);
           const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || null;
           writePersonHandoffPayload(role, personName, race, horseObj);
-          persistCurrentAnalyzerState().catch(() => {});
+          syncSharedOracleStore().catch(() => {});
         };
         link.addEventListener("pointerdown", onPrepareHandoff, { passive: true });
         link.addEventListener("mousedown", onPrepareHandoff);
@@ -1297,7 +1381,7 @@
           const map = getRaceMarksMap(race.shutuba_id);
           map[hNo] = map[hNo] === mark ? "" : mark;
           renderAnalyzer();
-          persistCurrentAnalyzerState().catch(() => {});
+          persistMarksOnly().catch(() => {});
         });
       });
     }
@@ -1322,22 +1406,61 @@
       });
     }
 
+    function buildCompactSharedRecords(records) {
+      return (records || []).map(r => ({
+        race_id: r.race_id || "",
+        year: r.year || "",
+        venue: r.venue || "",
+        surface: r.surface || "",
+        distance: r.distance || 0,
+        syubetu: r.syubetu || "未分類",
+        horse_no: r.horse_no || 0,
+        horse_name: r.horse_name || "",
+        sire: r.sire || "",
+        bms: r.bms || "",
+        jockey: r.jockey || "",
+        trainer: r.trainer || "",
+        finish_rank: r.finishRank ?? r.finish_rank ?? 99
+      }));
+    }
+
     async function syncSharedOracleStore() {
       try {
         const db = await openAnalyzerDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
-        const rawRecs = Array.isArray(state.rawOracleData?.race_records)
-          ? state.rawOracleData.race_records
-          : (state.oracleIndex?.records || []);
+        const compactRecs = buildCompactSharedRecords(state.oracleIndex?.records || []);
         await new Promise(resolve => {
           const tx = db.transaction(SHARED_ORACLE_STORE, "readwrite");
           tx.objectStore(SHARED_ORACLE_STORE).put({
             fileName: state.oracleFileName,
             savedAt: Date.now(),
             isCustom: Boolean(state.isCustomOracle),
-            race_records: rawRecs,
-            horse_master: state.rawOracleData?.horse_master || [],
-            payouts: state.rawOracleData?.payouts || []
+            race_records: compactRecs,
+            horse_master: [],
+            payouts: []
           }, SHARED_ORACLE_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function persistMarksOnly() {
+      try {
+        const db = await openAnalyzerDB();
+        const existing = await new Promise(resolve => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+          req.onsuccess = () => resolve(req.result || {});
+          req.onerror = () => resolve({});
+        });
+        existing.marksByRace = state.marksByRace;
+        existing.savedAt = Date.now();
+        await new Promise(resolve => {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).put(existing, IDB_KEY);
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
         });
@@ -1346,24 +1469,26 @@
 
     async function persistCurrentAnalyzerState() {
       try {
-        await syncSharedOracleStore();
+        const sharedOk = await syncSharedOracleStore();
         const db = await openAnalyzerDB();
+        const compactRecs = buildCompactSharedRecords(state.oracleIndex?.records || []);
         const payload = {
           savedAt: Date.now(),
           shutubaRaces: state.shutubaRaces,
-          rawOracleData: state.rawOracleData,
+          compactOracleRecords: compactRecs,
           isCustomShutuba: state.isCustomShutuba,
           isCustomOracle: state.isCustomOracle,
           shutubaFileName: state.shutubaFileName,
           oracleFileName: state.oracleFileName,
           marksByRace: state.marksByRace
         };
-        return await new Promise(resolve => {
+        const localOk = await new Promise(resolve => {
           const tx = db.transaction(IDB_STORE, "readwrite");
           tx.objectStore(IDB_STORE).put(payload, IDB_KEY);
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
         });
+        return sharedOk || localOk;
       } catch (_) {
         return false;
       }
@@ -1388,9 +1513,13 @@
             state.selectedShutubaId = state.shutubaRaces[0].shutuba_id;
           }
         }
-        if (cached.rawOracleData) {
-          state.rawOracleData = cached.rawOracleData;
-          state.oracleIndex = buildOracleIndex(cached.rawOracleData);
+
+        const oracleSource = Array.isArray(cached.compactOracleRecords)
+          ? { race_records: cached.compactOracleRecords }
+          : cached.rawOracleData;
+
+        if (oracleSource) {
+          state.oracleIndex = await buildOracleIndexAsync(oracleSource);
           state.isCustomOracle = Boolean(cached.isCustomOracle);
           state.oracleFileName = cached.oracleFileName || "キャッシュ実績DB";
           state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
@@ -1511,9 +1640,8 @@
             showBanner(`Oracle実績JSON「${file.name}」を読み込み中...`, "info");
             await yieldToMainThread();
             const txt = await readFileAsTextSafe(file);
-            const norm = normalizeOracleDB(parseJsonText(txt));
-            state.rawOracleData = norm;
-            state.oracleIndex = buildOracleIndex(norm);
+            const parsed = parseJsonText(txt);
+            state.oracleIndex = await buildOracleIndexAsync(parsed);
             state.isCustomOracle = true;
             state.oracleFileName = file.name;
             state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
@@ -1629,7 +1757,7 @@
         if (!race) return;
         state.marksByRace[race.shutuba_id] = {};
         renderAnalyzer();
-        persistCurrentAnalyzerState().catch(() => {});
+        persistMarksOnly().catch(() => {});
         showBanner(`「${race.venue}${race.race_no}R ${race.race_name}」の印をすべてクリアしました。`, "info");
       });
 
@@ -1687,8 +1815,7 @@
         e.stopPropagation();
         await clearAllCachedData();
         state.shutubaRaces = JSON.parse(JSON.stringify(SAMPLE_SHUTUBA_RACES));
-        state.rawOracleData = SAMPLE_ORACLE_DB;
-        state.oracleIndex = buildOracleIndex(SAMPLE_ORACLE_DB);
+        state.oracleIndex = await buildOracleIndexAsync(SAMPLE_ORACLE_DB);
         state.isCustomShutuba = false;
         state.isCustomOracle = false;
         state.shutubaFileName = "サンプル出馬表";
@@ -1856,8 +1983,7 @@
           if (loadedFileCount > 0 && (mergedRecords.length > 0 || mergedMaster.length > 0 || mergedPayouts.length > 0)) {
             const combinedOracle = { race_records: mergedRecords, horse_master: mergedMaster, payouts: mergedPayouts };
             const prevSyubetu = new Set(state.selectedSyubetuSet);
-            state.rawOracleData = combinedOracle;
-            state.oracleIndex = buildOracleIndex(combinedOracle);
+            state.oracleIndex = await buildOracleIndexAsync(combinedOracle);
             state.isCustomOracle = true;
             state.oracleFileName = `GitHub分割読込(${loadedFileCount}ファイル)`;
 
@@ -1893,10 +2019,10 @@
       }
     }
 
-    function initApp() {
+    async function initApp() {
       try {
         registerOfflineServiceWorker();
-        state.oracleIndex = buildOracleIndex(SAMPLE_ORACLE_DB);
+        state.oracleIndex = await buildOracleIndexAsync(SAMPLE_ORACLE_DB);
         state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
         setupUIListeners();
         populateShutubaFilters();
@@ -1907,27 +2033,22 @@
         updateSourceBadge();
         renderAnalyzer();
 
-        restoreAnalyzerStateFromCache().then(restored => {
-          const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
-          syncDistanceInputsFromRace(curRace);
-          renderAnalyzer();
-          if (navigator.onLine === false) {
-            showBanner(
-              restored
-                ? "オフライン環境のため、保存済みキャッシュからデータを復元しました。"
-                : "オフライン環境です。利用可能なキャッシュデータを確認してください。",
-              "info"
-            );
-          }
-        }).catch(() => {});
+        const restored = await restoreAnalyzerStateFromCache();
+        const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
+        syncDistanceInputsFromRace(curRace);
+        renderAnalyzer();
+        if (navigator.onLine === false) {
+          showBanner(
+            restored
+              ? "オフライン環境のため、保存済みキャッシュからデータを復元しました。"
+              : "オフライン環境です。利用可能なキャッシュデータを確認してください。",
+            "info"
+          );
+        }
       } catch (err) {
         showBanner(`初期化エラー: ${err?.message || err}`, "error");
       }
     }
-
-    window.addEventListener("pageshow", () => {
-      restoreAnalyzerStateFromCache().catch(() => {});
-    });
 
     if (document.readyState === "loading") {
       window.addEventListener("DOMContentLoaded", initApp);

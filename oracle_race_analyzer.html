@@ -1045,6 +1045,7 @@
           }
         };
         const serialized = JSON.stringify(payload);
+        try { window.name = serialized; } catch (_) {}
         try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
         try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
       } catch (_) {}
@@ -1244,12 +1245,12 @@
 
                   <div class="text-xs font-bold text-slate-600">
                     ${h.jockey
-                      ? `<a href="${buildPersonDetailUrl("jockey", h.jockey, race, { pairName: h.trainer, horseName: h.horse_name })}" data-person-role="jockey" data-person-name="${h.jockey}" data-horse-no="${h.horse_no}" target="_blank" rel="noopener noreferrer" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.jockey}</a>`
+                      ? `<a href="${buildPersonDetailUrl("jockey", h.jockey, race, { pairName: h.trainer, horseName: h.horse_name })}" data-person-role="jockey" data-person-name="${h.jockey}" data-horse-no="${h.horse_no}" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.jockey}</a>`
                       : `<span>-</span>`
                     }
                     <span class="text-slate-400 mx-1">×</span>
                     ${h.trainer
-                      ? `<a href="${buildPersonDetailUrl("trainer", h.trainer, race, { pairName: h.jockey, horseName: h.horse_name })}" data-person-role="trainer" data-person-name="${h.trainer}" data-horse-no="${h.horse_no}" target="_blank" rel="noopener noreferrer" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.trainer}</a>`
+                      ? `<a href="${buildPersonDetailUrl("trainer", h.trainer, race, { pairName: h.jockey, horseName: h.horse_name })}" data-person-role="trainer" data-person-name="${h.trainer}" data-horse-no="${h.horse_no}" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.trainer}</a>`
                       : `<span>-</span>`
                     }
                   </div>
@@ -1284,6 +1285,8 @@
           persistCurrentAnalyzerState().catch(() => {});
         };
         link.addEventListener("pointerdown", onPrepareHandoff, { passive: true });
+        link.addEventListener("mousedown", onPrepareHandoff);
+        link.addEventListener("touchstart", onPrepareHandoff, { passive: true });
         link.addEventListener("click", onPrepareHandoff);
       });
 

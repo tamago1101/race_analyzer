@@ -279,7 +279,7 @@
         <button id="syncGitHubBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
           GitHub最新取得
         </button>
-        <a href="./oracle_race_analyzer_3.html" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+        <a href="./oracle_race_analyzer.html" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
           レース分析へ戻る
         </a>
       </div>
@@ -427,18 +427,25 @@
 
     function readHandoffContext() {
       let stored = null;
+      const candidates = [];
+      try {
+        if (window.name && window.name.trim().startsWith("{")) {
+          candidates.push(JSON.parse(window.name));
+        }
+      } catch (_) {}
       for (const store of [window.sessionStorage, window.localStorage]) {
         try {
           const raw = store?.getItem(HANDOFF_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") {
-              if (!stored || Number(parsed.updatedAt || 0) >= Number(stored.updatedAt || 0)) {
-                stored = parsed;
-              }
-            }
+            if (parsed && typeof parsed === "object") candidates.push(parsed);
           }
         } catch (_) {}
+      }
+      for (const c of candidates) {
+        if (!stored || Number(c.updatedAt || 0) >= Number(stored.updatedAt || 0)) {
+          stored = c;
+        }
       }
 
       const params = new URLSearchParams(window.location.search);
@@ -447,23 +454,27 @@
       const storedRole = stored?.role === "trainer" ? "trainer" : "jockey";
       const role = hasUrlRole ? urlRole : (stored?.role ? storedRole : "jockey");
 
-      const name = normText(params.get("name") || stored?.name || "");
-      const venue = normText(params.get("venue") || stored?.venue || stored?.race?.venue || "ALL") || "ALL";
-      const surface = normText(params.get("surface") || stored?.surface || stored?.race?.surface || "ALL") || "ALL";
+      const urlName = normText(params.get("name") || "");
+      const name = urlName || normText(stored?.name || "");
 
-      const rawDist = normText(
-        params.get("distance") ||
+      const urlVenue = normText(params.get("venue") || "");
+      const venue = urlVenue || normText(stored?.venue || stored?.race?.venue || "ALL") || "ALL";
+
+      const urlSurface = normText(params.get("surface") || "");
+      const surface = urlSurface || normText(stored?.surface || stored?.race?.surface || "ALL") || "ALL";
+
+      const urlDist = normText(params.get("distance") || "");
+      const rawDist = urlDist ||
         (stored?.distance ? String(stored.distance) : "") ||
         (stored?.race?.distance ? String(stored.race.distance) : "") ||
-        "ALL"
-      );
+        "ALL";
       const distDigits = rawDist.replace(/[^0-9]/g, "");
       const distance = (!rawDist || rawDist.toUpperCase() === "ALL" || !distDigits) ? "ALL" : distDigits;
 
       const syubetuRaw = params.get("syubetu") || (Array.isArray(stored?.filters?.syubetu) ? stored.filters.syubetu.join(",") : "");
       const syubetuList = syubetuRaw.split(",").map(s => normText(s)).filter(Boolean);
 
-      return { role, name, venue, surface, distance, syubetuList };
+      return { role, name, venue, surface, distance, syubetuList, hasExplicitHandoff: Boolean(urlName || stored?.name || urlVenue || urlDist) };
     }
 
     const handoffCtx = readHandoffContext();
@@ -1036,7 +1047,7 @@
           const fuzzy = sortedPersons.find(([name]) => compactKey(name) === targetCompact);
           if (fuzzy) {
             state.selectedPerson = fuzzy[0];
-          } else if (sortedPersons.length > 0 && !state.isCustomData) {
+          } else if (sortedPersons.length > 0 && !state.isCustomData && !handoffCtx.name) {
             state.selectedPerson = sortedPersons[0][0];
           }
         }
@@ -1438,6 +1449,14 @@
       setupEvents();
       const sampleNorm = await normalizeOraclePayloadAsync(SAMPLE_ORACLE_JSON);
       applyNormalizedData(sampleNorm, false, "サンプルデータ");
+
+      if (handoffCtx.hasExplicitHandoff) {
+        const dLabel = handoffCtx.distance === "ALL" ? "全距離" : `${handoffCtx.distance}m`;
+        showBanner(
+          `引き継ぎ受信: ${handoffCtx.role === "trainer" ? "調教師" : "騎手"}「${handoffCtx.name || "-"}」 / ${handoffCtx.venue} / ${handoffCtx.surface} / ${dLabel}`,
+          "info"
+        );
+      }
 
       const sharedOrCached = await loadSharedOrCachedOracleData();
       if (sharedOrCached && sharedOrCached.normalized.records.length > 0) {

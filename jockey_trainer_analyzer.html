@@ -298,7 +298,7 @@
         <button id="syncGitHubBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
           GitHub最新取得
         </button>
-        <a href="./race_result_analyzer.html" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+        <a href="./oracle_race_analyzer.html" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
           レース分析へ戻る
         </a>
       </div>
@@ -313,6 +313,14 @@
     <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
         <!-- 区分（騎手 / 調教師） -->
+        <div class="md:col-span-2">
+          <label for="roleSelect" class="block text-xs font-bold text-slate-500 mb-1.5">区分</label>
+          <select id="roleSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="jockey">騎手</option>
+            <option value="trainer">調教師</option>
+          </select>
+        </div>
+
         <!-- 騎手名・調教師名選択（サジェスト入力＋候補選択） -->
         <div class="md:col-span-4" style="position:relative;">
           <label for="personSearchInput" class="block text-xs font-bold text-slate-500 mb-1.5">騎手名 / 調教師名（サジェスト検索・選択）</label>
@@ -330,19 +338,19 @@
         <!-- 開催（東京、京都など） -->
         <div class="md:col-span-2">
           <label for="venueSelect" class="block text-xs font-bold text-slate-500 mb-1.5">開催（競馬場）</label>
-          <select id="venueSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="venueSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
 
         <!-- 芝・ダート -->
         <div class="md:col-span-2">
           <label for="surfaceSelect" class="block text-xs font-bold text-slate-500 mb-1.5">芝・ダート</label>
-          <select id="surfaceSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="surfaceSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
 
         <!-- 距離 -->
         <div class="md:col-span-2">
           <label for="distanceSelect" class="block text-xs font-bold text-slate-500 mb-1.5">距離</label>
-          <select id="distanceSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+          <select id="distanceSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
       </div>
 
@@ -493,7 +501,9 @@
     const initialNameParam = (urlParams.get("name") || "").trim();
     const initialVenueParam = (urlParams.get("venue") || "ALL").trim() || "ALL";
     const initialSurfaceParam = (urlParams.get("surface") || "ALL").trim() || "ALL";
-    const initialDistanceParam = (urlParams.get("distance") || "ALL").trim() || "ALL";
+    const rawDistParam = (urlParams.get("distance") || "ALL").trim();
+    const cleanDistDigits = rawDistParam.replace(/[^0-9]/g, "");
+    const initialDistanceParam = (!rawDistParam || rawDistParam.toUpperCase() === "ALL" || !cleanDistDigits) ? "ALL" : cleanDistDigits;
     const initialSyubetuParam = (urlParams.get("syubetu") || "")
       .split(",")
       .map(s => s.trim())
@@ -521,6 +531,21 @@
 
     function normText(v) {
       return String(v ?? "").replace(/\u3000/g, " ").trim();
+    }
+
+    function escapeHtmlAttr(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function escapeHtmlText(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
     }
 
     function parseJsonText(raw) {
@@ -650,24 +675,32 @@
     }
 
     // =========================================================================
-    // 1. IndexedDB 共有キャッシュ＆GitHub分割JSON読込（race_result_analyzerと同一DB）
+    // 1. 共通IndexedDB・既存キャッシュ・Wi-Fi確認付きGitHub取得
     // =========================================================================
+    const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
+    const SHARED_ORACLE_STORE = "oracle_store";
+    const SHARED_ORACLE_KEY = "shared_oracle_dataset";
+
+    const ANALYZER_DB_NAME = "OracleRaceAnalyzerDB_v1";
+    const ANALYZER_STORE = "state_store";
+    const ANALYZER_KEY = "analyzer_state";
+
     const IDB_NAME = "KeibaRacePedigreeViewerDB_v1";
     const IDB_STORE = "kv_store";
     const IDB_KEY_ORACLE = "oracle_payload";
     const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
 
-    function openAppDB() {
+    function openDB(dbName, storeName) {
       return new Promise((resolve, reject) => {
         if (!window.indexedDB) {
           reject(new Error("IndexedDB非対応"));
           return;
         }
-        const req = indexedDB.open(IDB_NAME, 1);
+        const req = indexedDB.open(dbName, 1);
         req.onupgradeneeded = e => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) {
-            db.createObjectStore(IDB_STORE);
+          if (!db.objectStoreNames.contains(storeName)) {
+            db.createObjectStore(storeName);
           }
         };
         req.onsuccess = e => resolve(e.target.result);
@@ -675,38 +708,114 @@
       });
     }
 
-    async function loadCacheFromIDB(key) {
+    async function readStoreValue(dbName, storeName, key) {
       try {
-        const db = await openAppDB();
-        return await new Promise((resolve, reject) => {
-          const tx = db.transaction(IDB_STORE, "readonly");
-          const req = tx.objectStore(IDB_STORE).get(key);
+        const db = await openDB(dbName, storeName);
+        return await new Promise(resolve => {
+          const tx = db.transaction(storeName, "readonly");
+          const req = tx.objectStore(storeName).get(key);
           req.onsuccess = () => resolve(req.result || null);
-          req.onerror = e => reject(e.target.error);
+          req.onerror = () => resolve(null);
         });
       } catch (_) {
         return null;
       }
     }
 
-    async function saveCacheToIDB(key, fileName) {
+    async function writeStoreValue(dbName, storeName, key, val) {
       try {
-        const compactValue = {
-          fileName: fileName || "Oracle実績JSON",
-          savedAt: Date.now(),
-          records: state.records,
-          master: []
-        };
-        const db = await openAppDB();
-        return await new Promise((resolve, reject) => {
-          const tx = db.transaction(IDB_STORE, "readwrite");
-          tx.objectStore(IDB_STORE).put(compactValue, key);
+        const db = await openDB(dbName, storeName);
+        return await new Promise(resolve => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).put(val, key);
           tx.oncomplete = () => resolve(true);
-          tx.onerror = e => reject(e.target.error);
+          tx.onerror = () => resolve(false);
         });
       } catch (_) {
         return false;
       }
+    }
+
+    async function loadSharedOrCachedOracleData() {
+      const shared = await readStoreValue(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE, SHARED_ORACLE_KEY);
+      if (shared) {
+        const norm = await normalizeOraclePayloadAsync(shared);
+        if (norm.records.length > 0) {
+          return {
+            normalized: norm,
+            isCustom: shared.isCustom !== undefined ? Boolean(shared.isCustom) : true,
+            fileName: shared.fileName || "共有Oracle実績データ"
+          };
+        }
+      }
+
+      const analyzerState = await readStoreValue(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
+      if (analyzerState?.rawOracleData) {
+        const norm = await normalizeOraclePayloadAsync(analyzerState.rawOracleData);
+        if (norm.records.length > 0) {
+          return {
+            normalized: norm,
+            isCustom: Boolean(analyzerState.isCustomOracle),
+            fileName: analyzerState.oracleFileName || "①読込済Oracle実績"
+          };
+        }
+      }
+
+      const selfCached = await readStoreValue(IDB_NAME, IDB_STORE, IDB_KEY_ORACLE);
+      if (selfCached) {
+        const norm = await normalizeOraclePayloadAsync(selfCached);
+        if (norm.records.length > 0) {
+          return {
+            normalized: norm,
+            isCustom: true,
+            fileName: selfCached.fileName || "保存済みOracle実績"
+          };
+        }
+      }
+
+      return null;
+    }
+
+    async function saveCacheToIDB(key, fileName) {
+      const compactValue = {
+        fileName: fileName || "Oracle実績JSON",
+        savedAt: Date.now(),
+        records: state.records,
+        master: []
+      };
+      await writeStoreValue(IDB_NAME, IDB_STORE, key, compactValue);
+      await writeStoreValue(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE, SHARED_ORACLE_KEY, {
+        fileName: compactValue.fileName,
+        savedAt: compactValue.savedAt,
+        isCustom: state.isCustomData,
+        race_records: state.records,
+        horse_master: [],
+        payouts: []
+      });
+    }
+
+    function checkNonWifiAndConfirm() {
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!conn) return true;
+
+      const connType = String(conn.type || "").toLowerCase();
+      const effectiveType = String(conn.effectiveType || "").toLowerCase();
+      const saveData = Boolean(conn.saveData);
+
+      if (connType && connType !== "wifi" && connType !== "unknown") {
+        return window.confirm(
+          `現在Wi-Fi以外の通信（${connType}）が検出されています。GitHubから最新データを取得しますか？`
+        );
+      }
+
+      if (saveData || (effectiveType && effectiveType !== "4g")) {
+        const detail = saveData ? "データセーバー有効" : `回線種別: ${effectiveType}`;
+        return window.confirm(
+          `Wi-Fi以外または低速回線（${detail}）の可能性があります。GitHubから最新データを取得しますか？`
+        );
+      }
+
+      return true;
     }
 
     async function fetchGitHubJson(relativePath, forceRefresh = false) {
@@ -726,12 +835,22 @@
 
     async function syncFromGitHubManifest(forceRefresh = false) {
       if (window.location.protocol === "file:") return false;
+      if (forceRefresh && !checkNonWifiAndConfirm()) {
+        showBanner("Wi-Fi確認によりGitHub最新取得をキャンセルしました。", "info");
+        return false;
+      }
+
       try {
         if (forceRefresh) {
           showBanner("GitHub上のOracle実績データ（oracle_manifest.json）を取得中です...", "info");
         }
         const manifest = await fetchGitHubJson(GITHUB_MANIFEST_URL, forceRefresh);
-        if (!manifest || typeof manifest !== "object") return false;
+        if (!manifest || typeof manifest !== "object") {
+          if (forceRefresh) {
+            showBanner("oracle_manifest.json が見つかりませんでした。", "error");
+          }
+          return false;
+        }
 
         const oracleFiles = Array.isArray(manifest.oracle_files) ? manifest.oracle_files : [];
         if (oracleFiles.length === 0) return false;
@@ -756,6 +875,9 @@
           await saveCacheToIDB(IDB_KEY_ORACLE, label);
           showBanner(`Oracle実績「${normalized.records.length.toLocaleString()}件」を読み込みました。`, "success");
           return true;
+        }
+        if (forceRefresh) {
+          showBanner("取得できるOracle実績データがありませんでした。", "info");
         }
         return false;
       } catch (err) {
@@ -817,8 +939,8 @@
               ? "bg-amber-50 border-amber-400 text-slate-900"
               : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100"
           }">
-            <input type="checkbox" data-syubetu="${syu.replace(/"/g, "&quot;")}" ${checked ? "checked" : ""} class="syubetu-cb w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500" />
-            <span>${syu}</span>
+            <input type="checkbox" data-syubetu="${escapeHtmlAttr(syu)}" ${checked ? "checked" : ""} class="syubetu-cb w-3.5 h-3.5 rounded text-amber-600 focus:ring-amber-500" />
+            <span>${escapeHtmlText(syu)}</span>
             <span class="text-[11px] text-slate-400">(${cnt.toLocaleString()})</span>
           </label>
         `;
@@ -834,85 +956,6 @@
           renderStatsAndDetails();
         });
       });
-    }
-
-    function syncSelectorsAndRender() {
-      const roleSel = document.getElementById("roleSelect");
-      const personSel = document.getElementById("personSelect");
-      const venueSel = document.getElementById("venueSelect");
-      const surfaceSel = document.getElementById("surfaceSelect");
-      const distanceSel = document.getElementById("distanceSelect");
-
-      if (roleSel) roleSel.value = state.role;
-
-      // 人物一覧（出走数降順）
-      const personCounts = new Map();
-      const venueSet = new Set();
-      const surfaceSet = new Set();
-      const distanceSet = new Set();
-
-      for (let i = 0; i < state.records.length; i++) {
-        const r = state.records[i];
-        const pName = state.role === "trainer" ? r.trainer : r.jockey;
-        if (pName) personCounts.set(pName, (personCounts.get(pName) || 0) + 1);
-        if (r.venue) venueSet.add(r.venue);
-        if (r.surface) surfaceSet.add(r.surface);
-        if (r.distanceStr) distanceSet.add(r.distanceStr);
-      }
-
-      const sortedPersons = Array.from(personCounts.entries()).sort((a, b) => {
-        if (b[1] !== a[1]) return b[1] - a[1];
-        return a[0].localeCompare(b[0], "ja");
-      });
-
-      if (state.selectedPerson && !personCounts.has(state.selectedPerson) && sortedPersons.length > 0) {
-        // URL指定名が完全一致しない場合、空白除去一致を探索
-        const targetNorm = state.selectedPerson.replace(/\s+/g, "");
-        const fuzzy = sortedPersons.find(([name]) => name.replace(/\s+/g, "") === targetNorm);
-        if (fuzzy) {
-          state.selectedPerson = fuzzy[0];
-        } else {
-          state.selectedPerson = sortedPersons[0][0];
-        }
-      } else if (!state.selectedPerson && sortedPersons.length > 0) {
-        state.selectedPerson = sortedPersons[0][0];
-      }
-
-      if (personSel) {
-        personSel.innerHTML = sortedPersons.map(([name, cnt]) => {
-          return `<option value="${name.replace(/"/g, "&quot;")}" ${name === state.selectedPerson ? "selected" : ""}>${name}（全${cnt.toLocaleString()}走）</option>`;
-        }).join("");
-      }
-
-      const venues = Array.from(venueSet).sort((a, b) => a.localeCompare(b, "ja"));
-      if (state.selectedVenue !== "ALL" && !venueSet.has(state.selectedVenue)) {
-        state.selectedVenue = "ALL";
-      }
-      if (venueSel) {
-        venueSel.innerHTML = `<option value="ALL">全開催場 (${venues.length})</option>` +
-          venues.map(v => `<option value="${v.replace(/"/g, "&quot;")}" ${v === state.selectedVenue ? "selected" : ""}>${v}</option>`).join("");
-      }
-
-      const surfaces = Array.from(surfaceSet).sort((a, b) => a.localeCompare(b, "ja"));
-      if (state.selectedSurface !== "ALL" && !surfaceSet.has(state.selectedSurface)) {
-        state.selectedSurface = "ALL";
-      }
-      if (surfaceSel) {
-        surfaceSel.innerHTML = `<option value="ALL">芝・ダートすべて</option>` +
-          surfaces.map(s => `<option value="${s.replace(/"/g, "&quot;")}" ${s === state.selectedSurface ? "selected" : ""}>${s}</option>`).join("");
-      }
-
-      const distances = Array.from(distanceSet).sort((a, b) => Number(a) - Number(b));
-      if (state.selectedDistance !== "ALL" && !distanceSet.has(state.selectedDistance)) {
-        state.selectedDistance = "ALL";
-      }
-      if (distanceSel) {
-        distanceSel.innerHTML = `<option value="ALL">全距離</option>` +
-          distances.map(d => `<option value="${d}" ${d === state.selectedDistance ? "selected" : ""}>${d}m</option>`).join("");
-      }
-
-      renderSyubetuCheckboxes();
-      renderStatsAndDetails();
     }
 
     function calcSummary(rows) {
@@ -987,10 +1030,10 @@
       box.innerHTML = candidates.map(([name, cnt]) => {
         const isSel = name === state.selectedPerson;
         return `
-          <button type="button" data-person-name="${name.replace(/"/g, "&quot;")}" class="suggest-item w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${
+          <button type="button" data-person-name="${escapeHtmlAttr(name)}" class="suggest-item w-full px-3.5 py-2 text-left flex items-center justify-between text-xs transition ${
             isSel ? "bg-amber-50 font-black text-slate-950" : "hover:bg-slate-100 font-bold text-slate-800"
           }">
-            <span class="truncate">${name}</span>
+            <span class="truncate">${escapeHtmlText(name)}</span>
             <span class="text-[11px] text-slate-500 shrink-0 ml-2">${cnt.toLocaleString()}走</span>
           </button>
         `;
@@ -1024,7 +1067,6 @@
 
       if (roleSel) roleSel.value = state.role;
 
-      // 人物一覧（出走数降順）
       const personCounts = new Map();
       const venueSet = new Set();
       const surfaceSet = new Set();
@@ -1046,7 +1088,6 @@
       state.sortedPersonsCache = sortedPersons;
 
       if (state.selectedPerson && !personCounts.has(state.selectedPerson) && sortedPersons.length > 0) {
-        // URL指定名が完全一致しない場合、空白除去一致を探索
         const targetNorm = state.selectedPerson.replace(/\s+/g, "");
         const fuzzy = sortedPersons.find(([name]) => name.replace(/\s+/g, "") === targetNorm);
         if (fuzzy) {
@@ -1060,7 +1101,7 @@
 
       if (personSel) {
         personSel.innerHTML = sortedPersons.map(([name, cnt]) => {
-          return `<option value="${name.replace(/"/g, "&quot;")}" ${name === state.selectedPerson ? "selected" : ""}>${name}（全${cnt.toLocaleString()}走）</option>`;
+          return `<option value="${escapeHtmlAttr(name)}" ${name === state.selectedPerson ? "selected" : ""}>${escapeHtmlText(name)}（全${cnt.toLocaleString()}走）</option>`;
         }).join("");
       }
       if (personSearchInp) {
@@ -1070,20 +1111,24 @@
 
       const venues = Array.from(venueSet).sort((a, b) => a.localeCompare(b, "ja"));
       if (state.selectedVenue !== "ALL" && !venueSet.has(state.selectedVenue)) {
-        state.selectedVenue = "ALL";
+        const vNorm = state.selectedVenue.replace(/\s+/g, "");
+        const vFuzzy = venues.find(v => v.replace(/\s+/g, "") === vNorm);
+        state.selectedVenue = vFuzzy || "ALL";
       }
       if (venueSel) {
         venueSel.innerHTML = `<option value="ALL">全開催場 (${venues.length})</option>` +
-          venues.map(v => `<option value="${v.replace(/"/g, "&quot;")}" ${v === state.selectedVenue ? "selected" : ""}>${v}</option>`).join("");
+          venues.map(v => `<option value="${escapeHtmlAttr(v)}" ${v === state.selectedVenue ? "selected" : ""}>${escapeHtmlText(v)}</option>`).join("");
       }
 
       const surfaces = Array.from(surfaceSet).sort((a, b) => a.localeCompare(b, "ja"));
       if (state.selectedSurface !== "ALL" && !surfaceSet.has(state.selectedSurface)) {
-        state.selectedSurface = "ALL";
+        const sNorm = state.selectedSurface.replace(/\s+/g, "");
+        const sFuzzy = surfaces.find(s => s.replace(/\s+/g, "") === sNorm || s.includes(sNorm));
+        state.selectedSurface = sFuzzy || "ALL";
       }
       if (surfaceSel) {
         surfaceSel.innerHTML = `<option value="ALL">芝・ダートすべて</option>` +
-          surfaces.map(s => `<option value="${s.replace(/"/g, "&quot;")}" ${s === state.selectedSurface ? "selected" : ""}>${s}</option>`).join("");
+          surfaces.map(s => `<option value="${escapeHtmlAttr(s)}" ${s === state.selectedSurface ? "selected" : ""}>${escapeHtmlText(s)}</option>`).join("");
       }
 
       const distances = Array.from(distanceSet).sort((a, b) => Number(a) - Number(b));
@@ -1092,7 +1137,7 @@
       }
       if (distanceSel) {
         distanceSel.innerHTML = `<option value="ALL">全距離</option>` +
-          distances.map(d => `<option value="${d}" ${d === state.selectedDistance ? "selected" : ""}>${d}m</option>`).join("");
+          distances.map(d => `<option value="${escapeHtmlAttr(d)}" ${d === state.selectedDistance ? "selected" : ""}>${escapeHtmlText(d)}m</option>`).join("");
       }
 
       renderSyubetuCheckboxes();
@@ -1167,9 +1212,9 @@
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div class="min-w-0 flex-1 space-y-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${roleLabel}: ${targetName}</span>
-                <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">${venueTxt}</span>
-                <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">${surfaceTxt} / ${distTxt}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${escapeHtmlText(roleLabel)}: ${escapeHtmlText(targetName)}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">${escapeHtmlText(venueTxt)}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">${escapeHtmlText(surfaceTxt)} / ${escapeHtmlText(distTxt)}</span>
               </div>
               <div class="max-w-md">
                 ${buildFinishBarHtml(stats.first, stats.second, stats.third, stats.other, stats.starts)}
@@ -1197,7 +1242,6 @@
         `;
       }
 
-      // 開催場別（コース＋現在フィルタ条件）の成績一覧描画
       const courseGroupsSection = document.getElementById("courseGroupsSection");
       const courseGroupsContainer = document.getElementById("courseGroupsContainer");
       const courseGroupsTitle = document.getElementById("courseGroupsTitle");
@@ -1205,11 +1249,9 @@
       const courseGroupsCountBadge = document.getElementById("courseGroupsCountBadge");
 
       if (courseGroupsSection && courseGroupsContainer) {
-        // 開催場フィルタが「全開催場（ALL）」のときに、該当する各開催場（東京・京都・阪神など）の成績を並べて表示
         if (state.selectedVenue === "ALL") {
           courseGroupsSection.classList.remove("hidden");
 
-          // 現在の芝ダート・距離・クラス条件に合うレコード（開催場のみ未絞込）を抽出し、開催場ごとに集計
           const venueBaseRows = [];
           for (let i = 0; i < state.records.length; i++) {
             const r = state.records[i];
@@ -1239,10 +1281,10 @@
             courseGroupsContainer.innerHTML = venueSummaryList.map(vItem => {
               const courseBadge = `${vItem.key} ${surfaceTxt}${state.selectedDistance !== "ALL" ? state.selectedDistance + "m" : ""}`;
               return `
-                <button type="button" data-select-venue="${vItem.key.replace(/"/g, "&quot;")}" class="venue-jump-card text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-amber-50/70 hover:border-amber-400 transition space-y-2">
+                <button type="button" data-select-venue="${escapeHtmlAttr(vItem.key)}" class="venue-jump-card text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-amber-50/70 hover:border-amber-400 transition space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-sm font-black text-slate-900">${vItem.key}</span>
-                    <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-700">${courseBadge}</span>
+                    <span class="text-sm font-black text-slate-900">${escapeHtmlText(vItem.key)}</span>
+                    <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-bold text-slate-700">${escapeHtmlText(courseBadge)}</span>
                   </div>
                   ${buildFinishBarHtml(vItem.first, vItem.second, vItem.third, vItem.other, vItem.starts)}
                   <div class="pt-1.5 border-t border-slate-200/80 flex items-center justify-between text-[11px] font-bold">
@@ -1271,7 +1313,6 @@
         }
       }
 
-      // 内訳ランキング（画像風帯グラフ付き）
       if (breakdownContainer) {
         let bdItems = [];
         if (state.activeBreakdownTab === "venue") {
@@ -1292,7 +1333,7 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="w-5 h-5 rounded-md bg-slate-800 text-white text-[11px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
-                  <span class="text-sm font-black text-slate-900 truncate">${it.key}</span>
+                  <span class="text-sm font-black text-slate-900 truncate">${escapeHtmlText(it.key)}</span>
                 </div>
                 <span class="text-xs font-black text-amber-700 shrink-0">3着内 ${it.top3}回</span>
               </div>
@@ -1441,17 +1482,16 @@
       const sampleNorm = await normalizeOraclePayloadAsync(SAMPLE_ORACLE_JSON);
       applyNormalizedData(sampleNorm, false, "サンプルデータ");
 
-      // まず親ページと共有している IndexedDB キャッシュから高速復元
-      const cached = await loadCacheFromIDB(IDB_KEY_ORACLE);
-      if (cached) {
-        const cachedNorm = await normalizeOraclePayloadAsync(cached);
-        if (cachedNorm.records.length > 0) {
-          applyNormalizedData(cachedNorm, true, cached.fileName || "保存済みOracle実績");
-          return;
-        }
+      const sharedOrCached = await loadSharedOrCachedOracleData();
+      if (sharedOrCached && sharedOrCached.normalized.records.length > 0) {
+        applyNormalizedData(
+          sharedOrCached.normalized,
+          sharedOrCached.isCustom,
+          sharedOrCached.fileName
+        );
+        return;
       }
 
-      // キャッシュが無い場合は同一階層上の oracle_manifest.json から自動取得
       if (window.location.protocol !== "file:" && navigator.onLine !== false) {
         await syncFromGitHubManifest(false);
       }

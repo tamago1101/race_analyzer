@@ -427,10 +427,22 @@
         surface: "芝",
         distance: 1600,
         horses: [
-          { waku: 1, horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三" },
-          { waku: 2, horse_no: 2, horse_name: "サンプルキング", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也" },
-          { waku: 3, horse_no: 3, horse_name: "サンプルクイーン", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正" },
-          { waku: 4, horse_no: 4, horse_name: "サンプルスター", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫" }
+          {
+            waku: 1, horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三",
+            past_races: [{ slot: "p1", corner_list: [3, 3, 2, 2], max: 16, dist: 1600 }]
+          },
+          {
+            waku: 2, horse_no: 2, horse_name: "サンプルキング", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也",
+            past_races: [{ slot: "p1", corner_list: [1, 1, 1, 1], max: 14, dist: 1600 }]
+          },
+          {
+            waku: 3, horse_no: 3, horse_name: "サンプルクイーン", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正",
+            past_races: [{ slot: "p1", corner_list: [7, 7, 6, 5], max: 16, dist: 1800 }]
+          },
+          {
+            waku: 4, horse_no: 4, horse_name: "サンプルスター", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫",
+            past_races: [{ slot: "p1", corner_list: [12, 12, 11, 10], max: 16, dist: 1600 }]
+          }
         ]
       }
     ];
@@ -519,6 +531,14 @@
 
     function yieldToMainThread() {
       return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    function extractPastRacesField(obj) {
+      if (!obj || typeof obj !== "object") return [];
+      const rawPast = Array.isArray(obj.past_races)
+        ? obj.past_races
+        : (Array.isArray(obj.past) ? obj.past : (Array.isArray(obj.history) ? obj.history : []));
+      return rawPast;
     }
 
     function syncShutubaRacesToTenkaiStorage() {
@@ -639,7 +659,8 @@
             sire: cleanStr(row.sire ?? row.SIRE ?? row.SIRENM ?? ""),
             bms: cleanStr(row.bms ?? row.BMS ?? row.BROODMARE ?? ""),
             jockey: cleanStr(row.jockey ?? row.JOCKEY ?? row.KISYUNM ?? ""),
-            trainer: cleanStr(row.trainer ?? row.TRAINER ?? row.TRAINERNM ?? "")
+            trainer: cleanStr(row.trainer ?? row.TRAINER ?? row.TRAINERNM ?? ""),
+            past_races: extractPastRacesField(row)
           });
         });
         return Array.from(grouped.values()).filter(r => r.horses.length > 0);
@@ -662,7 +683,8 @@
           sire: cleanStr(h.sire ?? h.SIRE ?? h.SIRENM ?? ""),
           bms: cleanStr(h.bms ?? h.BMS ?? h.BROODMARE ?? ""),
           jockey: cleanStr(h.jockey ?? h.JOCKEY ?? h.KISYUNM ?? ""),
-          trainer: cleanStr(h.trainer ?? h.TRAINER ?? h.TRAINERNM ?? "")
+          trainer: cleanStr(h.trainer ?? h.TRAINER ?? h.TRAINERNM ?? ""),
+          past_races: extractPastRacesField(h)
         }));
 
         return {
@@ -1638,6 +1660,13 @@
         openTenkaiBtn.addEventListener("click", syncShutubaRacesToTenkaiStorage);
       }
 
+      window.addEventListener("pageshow", syncShutubaRacesToTenkaiStorage);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          syncShutubaRacesToTenkaiStorage();
+        }
+      });
+
       const shutubaLoadBtn = document.getElementById("shutubaLoadBtn");
       const shutubaInput = document.getElementById("shutubaFileInput");
       if (shutubaLoadBtn && shutubaInput) {
@@ -2084,15 +2113,10 @@
         renderAnalyzer();
 
         const restored = await restoreAnalyzerStateFromCache();
-        window.addEventListener("pageshow", syncShutubaRacesToTenkaiStorage);
-        document.addEventListener("visibilitychange", () => {
-          if (document.visibilityState === "hidden") {
-            syncShutubaRacesToTenkaiStorage();
-          }
-        });
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
         syncDistanceInputsFromRace(curRace);
         renderAnalyzer();
+        syncShutubaRacesToTenkaiStorage();
         if (navigator.onLine === false) {
           showBanner(
             restored

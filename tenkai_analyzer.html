@@ -26,12 +26,13 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      overflow-x: hidden;
     }
 
     header {
       background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
       border-bottom: 1px solid var(--border);
-      padding: 14px 20px;
+      padding: 12px 16px;
       display: flex;
       flex-wrap: wrap;
       gap: 10px;
@@ -41,15 +42,16 @@
 
     header h1 {
       margin: 0;
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       letter-spacing: 0.03em;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .badge {
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       background: rgba(56, 189, 248, 0.15);
       color: var(--accent);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -69,9 +71,10 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 0.84rem;
+      padding: 7px 10px;
+      font-size: 0.82rem;
       cursor: pointer;
+      max-width: 100%;
     }
 
     button.primary {
@@ -90,19 +93,19 @@
     button:hover { filter: brightness(1.08); }
 
     .container {
-      max-width: 1440px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 18px;
+      padding: 14px;
       display: grid;
       grid-template-columns: 1fr;
-      gap: 18px;
+      gap: 16px;
     }
 
     .container.with-sidebar {
-      grid-template-columns: 310px 1fr;
+      grid-template-columns: 300px 1fr;
     }
 
-    @media (max-width: 980px) {
+    @media (max-width: 900px) {
       .container.with-sidebar { grid-template-columns: 1fr; }
     }
 
@@ -112,14 +115,16 @@
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      min-width: 0;
     }
 
     .card-header-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 12px;
       border-bottom: 1px solid var(--border);
       padding-bottom: 8px;
@@ -127,19 +132,48 @@
 
     .card h2 {
       margin: 0;
-      font-size: 1rem;
+      font-size: 0.98rem;
       color: var(--accent);
     }
 
+    .race-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .race-filter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .filter-field label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .filter-field select {
+      width: 100%;
+    }
+
     .param-group {
-      margin-bottom: 13px;
+      margin-bottom: 12px;
     }
 
     .param-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-bottom: 4px;
     }
@@ -155,7 +189,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       padding: 6px 0;
     }
 
@@ -164,45 +198,45 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 12px;
     }
 
     .race-title {
-      font-size: 1.18rem;
+      font-size: 1.12rem;
       font-weight: 700;
     }
 
     .race-meta-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
     }
 
     .pill {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      padding: 4px 10px;
+      padding: 3px 10px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
 
     .favorable-box {
       background: rgba(34, 197, 94, 0.12);
       border: 1px solid rgba(34, 197, 94, 0.35);
       border-radius: 10px;
-      padding: 10px 14px;
+      padding: 10px 12px;
       margin-bottom: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      font-size: 0.88rem;
+      gap: 6px;
+      font-size: 0.84rem;
     }
 
     .track-stage {
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
       background: repeating-linear-gradient(
         90deg,
         var(--turf-1) 0px,
@@ -212,7 +246,6 @@
       );
       border: 2px solid rgba(255, 255, 255, 0.22);
       position: relative;
-      overflow-x: auto;
     }
 
     .track-stage.dirt {
@@ -227,53 +260,60 @@
 
     .rotation-banner {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      gap: 6px;
+      font-size: 0.78rem;
       font-weight: 700;
       color: #f8fafc;
-      background: rgba(15, 23, 42, 0.62);
+      background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 8px;
-      padding: 6px 12px;
+      padding: 6px 10px;
       margin-bottom: 12px;
     }
 
-    /* 横向き展開図：4つの隊列ゾーンを横並びにする */
-    .horizontal-formation {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(220px, 1fr));
-      gap: 12px;
-      min-width: 920px;
-      align-items: stretch;
+    /* 縦型展開図：上から先頭→先行→中団→後方 */
+    .vertical-formation {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .pace-col {
-      background: rgba(15, 23, 42, 0.58);
+    .pace-band {
+      background: rgba(15, 23, 42, 0.60);
       backdrop-filter: blur(4px);
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      padding: 8px 10px;
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
     }
 
-    .pace-col-header {
-      font-size: 0.8rem;
+    @media (max-width: 520px) {
+      .pace-band {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+    }
+
+    .pace-tag {
+      font-size: 0.76rem;
       font-weight: 700;
-      padding: 5px 8px;
+      padding: 4px 8px;
       border-radius: 6px;
       text-align: center;
       background: rgba(255, 255, 255, 0.14);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     }
 
     .sub-rows {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      flex: 1;
+      min-width: 0;
     }
 
     .lane-row {
@@ -281,12 +321,16 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      min-height: 44px;
-      padding: 4px;
+      min-height: 42px;
+      padding: 2px 4px;
       border-bottom: 1px dashed rgba(255, 255, 255, 0.14);
     }
 
-    .lane-row.right-aligned {
+    /* 左回り：左詰め / 右回り：右詰め */
+    .lane-row.align-left {
+      justify-content: flex-start;
+    }
+    .lane-row.align-right {
       justify-content: flex-end;
     }
 
@@ -300,8 +344,8 @@
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.28);
       border-radius: 9px;
-      padding: 5px 9px;
-      font-size: 0.82rem;
+      padding: 5px 8px;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.12s ease, box-shadow 0.12s ease;
@@ -313,14 +357,15 @@
     }
 
     .waku-badge {
-      width: 22px;
-      height: 22px;
+      width: 21px;
+      height: 21px;
       border-radius: 5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 800;
+      flex-shrink: 0;
     }
     .w1 { background: #ffffff; color: #111827; border: 1px solid #cbd5e1; }
     .w2 { background: #1e293b; color: #ffffff; border: 1px solid #64748b; }
@@ -332,20 +377,25 @@
     .w8 { background: #ec4899; color: #ffffff; }
 
     .score-mini {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       color: var(--muted);
       font-weight: 500;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
       margin-top: 8px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
+      min-width: 560px;
     }
 
     th, td {
-      padding: 8px 10px;
+      padding: 7px 9px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
@@ -353,18 +403,18 @@
     th { color: var(--muted); font-weight: 600; }
 
     .detail-box {
-      margin-top: 14px;
-      padding: 12px;
+      margin-top: 12px;
+      padding: 10px;
       border-radius: 10px;
       background: var(--panel-2);
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       color: var(--muted);
     }
 
     .hint-text {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
-      margin-top: 4px;
+      margin-top: 3px;
     }
   </style>
 </head>
@@ -377,12 +427,11 @@
     <div class="controls-bar">
       <button id="toggleParamBtn" type="button">パラメータ表示</button>
       <button id="toggleTableBtn" type="button">馬名一覧表示</button>
-      <label style="font-size:0.82rem; color:var(--muted);">JSON読込:
+      <label style="font-size:0.8rem; color:var(--muted);">JSON読込:
         <input type="file" id="jsonFileInput" accept=".json,application/json" />
       </label>
       <button id="loadDefaultBtn" type="button">input_data/shutuba.json</button>
       <button id="loadSampleBtn" type="button" class="primary">サンプル表示</button>
-      <select id="raceSelect"></select>
     </div>
   </header>
 
@@ -435,12 +484,28 @@
       </div>
 
       <div class="detail-box" id="selectedHorseDetail">
-        馬チップをクリックすると、過去4走の内訳が表示されます。
+        馬チップをタップすると、過去4走の内訳が表示されます。
       </div>
     </aside>
 
     <!-- 右メイン -->
     <main class="card">
+      <!-- 日付・開催・レースの3段階フィルタ -->
+      <div class="race-filter-grid">
+        <div class="filter-field">
+          <label for="dateFilterSelect">開催日</label>
+          <select id="dateFilterSelect"></select>
+        </div>
+        <div class="filter-field">
+          <label for="venueFilterSelect">開催（場）</label>
+          <select id="venueFilterSelect"></select>
+        </div>
+        <div class="filter-field">
+          <label for="raceSelect">レース</label>
+          <select id="raceSelect"></select>
+        </div>
+      </div>
+
       <div class="race-header-box">
         <div>
           <div class="race-title" id="raceTitle">レース未選択</div>
@@ -457,9 +522,9 @@
       <div class="track-stage" id="trackStage">
         <div class="rotation-banner" id="rotationBanner">
           <span id="rotationLabel">回り：-</span>
-          <span id="laneOrderHint">方向：-</span>
+          <span id="laneOrderHint">配置：-</span>
         </div>
-        <div class="horizontal-formation" id="formationGrid"></div>
+        <div class="vertical-formation" id="formationGrid"></div>
       </div>
 
       <!-- 馬名一覧：初期設定は非表示 -->
@@ -467,19 +532,21 @@
         <div class="card-header-row">
           <h2>出走馬スコア一覧</h2>
         </div>
-        <table>
-          <thead>
-            <tr>
-              <th>馬番</th>
-              <th>馬名</th>
-              <th>想定脚質</th>
-              <th>基礎位置率</th>
-              <th>補正後スコア</th>
-              <th>過去4走（1角/頭数/距離）</th>
-            </tr>
-          </thead>
-          <tbody id="horseTableBody"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>馬番</th>
+                <th>馬名</th>
+                <th>想定脚質</th>
+                <th>基礎位置率</th>
+                <th>補正後スコア</th>
+                <th>過去4走（1角/頭数/距離）</th>
+              </tr>
+            </thead>
+            <tbody id="horseTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </main>
   </div>
@@ -498,6 +565,13 @@
 
     const LEFT_TURN_VENUES = new Set(["東京", "中京", "新潟"]);
     const TENKAI_SHARED_SHUTUBA_KEY = "tenkai_shared_shutuba_races_v1";
+    const FALLBACK_LS_KEYS = [
+      TENKAI_SHARED_SHUTUBA_KEY,
+      "jra_shared_shutuba_data",
+      "oracle_race_analyzer_shutuba_json",
+      "shutuba_json_data",
+      "shutuba_data"
+    ];
     const ORACLE_IDB_NAME = "OracleRaceAnalyzerDB_v1";
     const ORACLE_IDB_STORE = "state_store";
     const ORACLE_IDB_KEY = "analyzer_state";
@@ -511,16 +585,14 @@
           surface: "芝",
           distance: 2500,
           race_no: 11,
-          race_name: "5回中山1日 11R（サンプル）",
+          race_name: "5回中山1日 11R（サンプル・右回り）",
           horses: [
             {
               waku: 1, horse_no: 1, horse_name: "ゴールデンスナップ",
               sire: "ゴールドシップ", bms: "タニノギムレット", jockey: "浜中 俊", trainer: "田中 克典",
               past_races: [
                 { slot: "p1", corner_list: [10, 11, 8, 12], max: 14, dist: 2600 },
-                { slot: "p2", corner_list: [4, 4, 4, 3], max: 12, dist: 2400 },
-                { slot: "p3", corner_list: [], max: 12, dist: 2600 },
-                { slot: "p4", corner_list: [], max: 18, dist: 2400 }
+                { slot: "p2", corner_list: [4, 4, 4, 3], max: 12, dist: 2400 }
               ]
             },
             {
@@ -535,16 +607,14 @@
               waku: 4, horse_no: 7, horse_name: "サトノ好位馬",
               sire: "エピファネイア", bms: "ディープインパクト", jockey: "戸崎 圭太", trainer: "国枝 栄",
               past_races: [
-                { slot: "p1", corner_list: [5, 5, 4, 4], max: 15, dist: 2000 },
-                { slot: "p2", corner_list: [4, 4, 5, 5], max: 16, dist: 2200 }
+                { slot: "p1", corner_list: [5, 5, 4, 4], max: 15, dist: 2000 }
               ]
             },
             {
               waku: 5, horse_no: 9, horse_name: "コスモ逃げ切り",
               sire: "スクリーンヒーロー", bms: "キングカメハメハ", jockey: "横山 武史", trainer: "菊沢 隆徳",
               past_races: [
-                { slot: "p1", corner_list: [1, 1, 1, 1], max: 14, dist: 1800 },
-                { slot: "p2", corner_list: [2, 2, 1, 2], max: 12, dist: 2000 }
+                { slot: "p1", corner_list: [1, 1, 1, 1], max: 14, dist: 1800 }
               ]
             },
             {
@@ -562,13 +632,41 @@
               ]
             }
           ]
+        },
+        {
+          shutuba_id: "20261205_東京_11",
+          date: "2026-12-05",
+          venue: "東京",
+          surface: "芝",
+          distance: 1600,
+          race_no: 11,
+          race_name: "5回東京1日 11R（サンプル・左回り）",
+          horses: [
+            {
+              waku: 2, horse_no: 3, horse_name: "東京スピード",
+              sire: "ロードカナロア", bms: "ダイワメジャー", jockey: "C.ルメール", trainer: "木村 哲也",
+              past_races: [{ slot: "p1", corner_list: [2, 2, 2, 1], max: 16, dist: 1600 }]
+            },
+            {
+              waku: 5, horse_no: 10, horse_name: "府中マイラー",
+              sire: "エピファネイア", bms: "キングカメハメハ", jockey: "川田 将雅", trainer: "中内田 充正",
+              past_races: [{ slot: "p1", corner_list: [6, 6, 5, 5], max: 18, dist: 1600 }]
+            },
+            {
+              waku: 8, horse_no: 17, horse_name: "外差し一閃",
+              sire: "モーリス", bms: "ハーツクライ", jockey: "戸崎 圭太", trainer: "国枝 栄",
+              past_races: [{ slot: "p1", corner_list: [13, 13, 12, 10], max: 18, dist: 1800 }]
+            }
+          ]
         }
       ]
     };
 
     let state = {
       races: [],
-      selectedRaceIdx: 0,
+      selectedDate: "ALL",
+      selectedVenue: "ALL",
+      selectedShutubaId: "",
       selectedHorseNo: null,
       showParams: false,
       showTable: false
@@ -696,7 +794,7 @@
       };
     }
 
-    function buildHorizontalFormation(computedHorses, params, leftTurn) {
+    function buildVerticalFormation(computedHorses, params, leftTurn) {
       const sorted = [...computedHorses].sort((a, b) => {
         if (Math.abs(a.finalScore - b.finalScore) > 0.015) {
           return a.finalScore - b.finalScore;
@@ -704,21 +802,20 @@
         return a.horse_no - b.horse_no;
       });
 
-      // 論理順：先頭 → 先行・好位 → 中団 → 後方・追込
-      const logicalBands = [
-        { key: "lead", label: "先頭（逃げ）", min: 0.00, max: 0.22, horses: [] },
+      const bands = [
+        { key: "lead", label: "逃げ・先頭", min: 0.00, max: 0.22, horses: [] },
         { key: "front", label: "先行・好位", min: 0.22, max: 0.42, horses: [] },
         { key: "mid", label: "中団", min: 0.42, max: 0.68, horses: [] },
         { key: "back", label: "後方・追込", min: 0.68, max: 1.01, horses: [] }
       ];
 
       for (const h of sorted) {
-        const target = logicalBands.find(b => h.finalScore >= b.min && h.finalScore < b.max) || logicalBands[logicalBands.length - 1];
+        const target = bands.find(b => h.finalScore >= b.min && h.finalScore < b.max) || bands[bands.length - 1];
         target.horses.push(h);
       }
 
-      const builtBands = logicalBands.map(band => {
-        // 左回り：馬番昇順（内→外）、右回り：右寄せ表示のために外（馬番大）→ 内（馬番小）の順で並べる
+      return bands.map(band => {
+        // 左回り：馬番昇順（左詰め）、右回り：馬番降順（右詰め）
         const ordered = [...band.horses].sort((a, b) =>
           leftTurn ? (a.horse_no - b.horse_no) : (b.horse_no - a.horse_no)
         );
@@ -747,10 +844,45 @@
 
         return { ...band, rows };
       });
+    }
 
-      // 左回り：左から [先頭, 先行, 中団, 後方]
-      // 右回り：右側に先頭が来るよう [後方, 中団, 先行, 先頭]
-      return leftTurn ? builtBands : [...builtBands].reverse();
+    function populateRaceFilterDropdowns() {
+      const dateSel = document.getElementById("dateFilterSelect");
+      const venueSel = document.getElementById("venueFilterSelect");
+      const raceSel = document.getElementById("raceSelect");
+      const allRaces = state.races || [];
+
+      const dates = Array.from(new Set(allRaces.map(r => String(r.date || "").trim()).filter(Boolean)))
+        .sort((a, b) => b.localeCompare(a));
+      if (state.selectedDate !== "ALL" && !dates.includes(state.selectedDate)) {
+        state.selectedDate = "ALL";
+      }
+      dateSel.innerHTML = `<option value="ALL">すべての開催日 (${dates.length})</option>` +
+        dates.map(d => `<option value="${d}" ${d === state.selectedDate ? "selected" : ""}>${d}</option>`).join("");
+
+      const byDate = allRaces.filter(r => state.selectedDate === "ALL" || String(r.date || "").trim() === state.selectedDate);
+      const venues = Array.from(new Set(byDate.map(r => String(r.venue || "").trim()).filter(Boolean)));
+      if (state.selectedVenue !== "ALL" && !venues.includes(state.selectedVenue)) {
+        state.selectedVenue = "ALL";
+      }
+      venueSel.innerHTML = `<option value="ALL">すべての開催場 (${venues.length})</option>` +
+        venues.map(v => `<option value="${v}" ${v === state.selectedVenue ? "selected" : ""}>${v}</option>`).join("");
+
+      const filteredRaces = byDate.filter(r => state.selectedVenue === "ALL" || String(r.venue || "").trim() === state.selectedVenue);
+      if (filteredRaces.length > 0 && !filteredRaces.some(r => String(r.shutuba_id) === String(state.selectedShutubaId))) {
+        state.selectedShutubaId = filteredRaces[0].shutuba_id;
+      }
+
+      raceSel.innerHTML = filteredRaces.map(r => {
+        const label = `${r.venue || ""} ${r.race_no || ""}R ${r.race_name || ""}（${r.surface || ""}${r.distance || 0}m）`;
+        return `<option value="${r.shutuba_id}" ${String(r.shutuba_id) === String(state.selectedShutubaId) ? "selected" : ""}>${label}</option>`;
+      }).join("");
+    }
+
+    function getCurrentRace() {
+      if (!state.races.length) return null;
+      const found = state.races.find(r => String(r.shutuba_id) === String(state.selectedShutubaId));
+      return found || state.races[0];
     }
 
     function updateVisibilityUI() {
@@ -778,7 +910,7 @@
         document.getElementById(id + "Val").textContent = document.getElementById(id).value;
       });
 
-      const race = state.races[state.selectedRaceIdx];
+      const race = getCurrentRace();
       if (!race) return;
 
       const horsesRaw = getRaceHorses(race);
@@ -786,7 +918,7 @@
       document.getElementById("rotationLabel").textContent =
         `${race.venue || "競馬場"}：${leftTurn ? "左回り" : "右回り"}`;
       document.getElementById("laneOrderHint").textContent =
-        leftTurn ? "先頭＝左側（左→右へ進行）" : "先頭＝右側（右→左へ進行）";
+        leftTurn ? "隊列配置：左詰め" : "隊列配置：右詰め";
 
       document.getElementById("raceTitle").textContent =
         `${race.venue || ""} ${race.race_no || ""}R ${race.race_name || ""}`.trim();
@@ -795,14 +927,14 @@
 
       const pills = [
         `${race.surface || "芝"}${race.distance || 0}m`,
-        leftTurn ? "左回り" : "右回り",
+        leftTurn ? "左回り（左詰め）" : "右回り（右詰め）",
         `${horsesRaw.length}頭立て`
       ];
       document.getElementById("racePills").innerHTML =
         pills.map(p => `<span class="pill">${p}</span>`).join("");
 
       const computed = horsesRaw.map(e => computeHorsePosition(e, params));
-      const formation = buildHorizontalFormation(computed, params, leftTurn);
+      const formation = buildVerticalFormation(computed, params, leftTurn);
 
       const favorable = [...computed]
         .filter(h => h.finalScore <= 0.52)
@@ -822,7 +954,7 @@
       const stage = document.getElementById("trackStage");
       stage.classList.toggle("dirt", (race.surface || "").includes("ダート"));
 
-      const alignClass = leftTurn ? "" : "right-aligned";
+      const alignClass = leftTurn ? "align-left" : "align-right";
       document.getElementById("formationGrid").innerHTML = formation.map(band => {
         const rowsHtml = band.rows.length
           ? band.rows.map(rowHorses => `
@@ -836,11 +968,11 @@
                 `).join("")}
               </div>
             `).join("")
-          : `<div class="lane-row ${alignClass}"><span style="color:rgba(255,255,255,0.55); font-size:0.8rem;">（該当馬なし）</span></div>`;
+          : `<div class="lane-row ${alignClass}"><span style="color:rgba(255,255,255,0.55); font-size:0.78rem;">（該当馬なし）</span></div>`;
 
         return `
-          <div class="pace-col">
-            <div class="pace-col-header">${band.label}</div>
+          <div class="pace-band">
+            <div class="pace-tag">${band.label}</div>
             <div class="sub-rows">${rowsHtml}</div>
           </div>
         `;
@@ -873,7 +1005,7 @@
 
     function selectHorse(horseNo) {
       state.selectedHorseNo = horseNo;
-      const race = state.races[state.selectedRaceIdx];
+      const race = getCurrentRace();
       if (!race) return;
       const computed = getRaceHorses(race).map(e => computeHorsePosition(e, getParams()));
       const found = computed.find(x => x.horse_no === horseNo);
@@ -897,37 +1029,42 @@
     function loadRacesPayload(data, sourceLabel = "JSON", preferredShutubaId = "") {
       const list = Array.isArray(data?.shutuba_races) ? data.shutuba_races : (Array.isArray(data) ? data : []);
       if (!list.length) {
-        alert("shutuba_races が見つかりませんでした。");
+        alert("出馬表レースデータが見つかりませんでした。");
         return;
       }
       state.races = list;
-      const foundIdx = preferredShutubaId ? list.findIndex(r => r.shutuba_id === preferredShutubaId) : -1;
-      state.selectedRaceIdx = foundIdx >= 0 ? foundIdx : 0;
+      state.selectedDate = "ALL";
+      state.selectedVenue = "ALL";
+      state.selectedShutubaId = preferredShutubaId && list.some(r => String(r.shutuba_id) === String(preferredShutubaId))
+        ? preferredShutubaId
+        : list[0].shutuba_id;
       state.selectedHorseNo = null;
       document.getElementById("dataSourceBadge").textContent = sourceLabel;
 
-      const select = document.getElementById("raceSelect");
-      select.innerHTML = list.map((r, i) =>
-        `<option value="${i}" ${i === state.selectedRaceIdx ? "selected" : ""}>${r.date || ""} ${r.venue || ""} ${r.race_no || ""}R ${r.race_name || ""}</option>`
-      ).join("");
-
+      populateRaceFilterDropdowns();
       render();
     }
 
-    function tryLoadFromLocalStorage() {
-      try {
-        const raw = localStorage.getItem(TENKAI_SHARED_SHUTUBA_KEY);
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed?.shutuba_races) && parsed.shutuba_races.length > 0) {
-          loadRacesPayload(
-            parsed,
-            `oracle連携: ${parsed.fileName || "出馬表"}`,
-            parsed.selectedShutubaId || ""
-          );
-          return true;
-        }
-      } catch (_) {}
+    function tryLoadFromStorage() {
+      for (const key of FALLBACK_LS_KEYS) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed?.shutuba_races) && parsed.shutuba_races.length > 0) {
+            loadRacesPayload(
+              parsed,
+              `oracle連携: ${parsed.fileName || "出馬表"}`,
+              parsed.selectedShutubaId || ""
+            );
+            return true;
+          }
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            loadRacesPayload({ shutuba_races: parsed }, "oracle連携");
+            return true;
+          }
+        } catch (_) {}
+      }
       return false;
     }
 
@@ -983,8 +1120,23 @@
       render();
     });
 
+    document.getElementById("dateFilterSelect").addEventListener("change", (e) => {
+      state.selectedDate = e.target.value || "ALL";
+      state.selectedVenue = "ALL";
+      state.selectedHorseNo = null;
+      populateRaceFilterDropdowns();
+      render();
+    });
+
+    document.getElementById("venueFilterSelect").addEventListener("change", (e) => {
+      state.selectedVenue = e.target.value || "ALL";
+      state.selectedHorseNo = null;
+      populateRaceFilterDropdowns();
+      render();
+    });
+
     document.getElementById("raceSelect").addEventListener("change", (e) => {
-      state.selectedRaceIdx = parseInt(e.target.value, 10) || 0;
+      state.selectedShutubaId = e.target.value || "";
       state.selectedHorseNo = null;
       render();
     });
@@ -1024,7 +1176,7 @@
 
     (async () => {
       applyParamsToUI(DEFAULT_PARAMS);
-      if (tryLoadFromLocalStorage()) return;
+      if (tryLoadFromStorage()) return;
       if (await tryLoadFromOracleIndexedDB()) return;
       loadRacesPayload(SAMPLE_DATA, "サンプルデータ");
     })();

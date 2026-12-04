@@ -2084,6 +2084,12 @@
         renderAnalyzer();
 
         const restored = await restoreAnalyzerStateFromCache();
+        window.addEventListener("pageshow", syncShutubaRacesToTenkaiStorage);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") {
+            syncShutubaRacesToTenkaiStorage();
+          }
+        });
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
         syncDistanceInputsFromRace(curRace);
         renderAnalyzer();

@@ -54,6 +54,7 @@
     .bg-white { background-color: #ffffff; }
     .bg-amber-50 { background-color: #fffbeb; }
     .bg-amber-100 { background-color: #fef3c7; }
+    .bg-amber-300 { background-color: #fcd34d; }
     .bg-amber-400 { background-color: #fbbf24; }
     .bg-amber-500 { background-color: #f59e0b; }
     .bg-emerald-50 { background-color: #ecfdf5; }
@@ -189,6 +190,7 @@
     .hover\:bg-slate-100:hover { background-color: #f1f5f9; }
     .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
     .hover\:bg-slate-700:hover { background-color: #334155; }
+    .hover\:bg-amber-300:hover { background-color: #fcd34d; }
     .hover\:bg-amber-400:hover { background-color: #fbbf24; }
     .hover\:bg-emerald-500:hover { background-color: #10b981; }
     .hover\:bg-sky-500:hover { background-color: #0ea5e9; }
@@ -270,9 +272,16 @@
         <button id="clearCacheBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
           キャッシュ削除
         </button>
+
         <button id="resetSampleBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
           サンプルに戻す
         </button>
+
+        <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="_blank" rel="noopener noreferrer"
+           class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition shadow-sm inline-flex items-center gap-1"
+           style="text-decoration:none;">
+          展開予想図 ↗
+        </a>
       </div>
     </div>
   </header>
@@ -457,6 +466,7 @@
     const MARKS = ["", "◎", "○", "▲", "△1", "△2", "△3", "×", "☆"];
     const MARK_ORDER_MAP = new Map(MARKS.slice(1).map((m, i) => [m, i]));
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const TENKAI_SHARED_SHUTUBA_KEY = "tenkai_shared_shutuba_races_v1";
     const LOCAL_ORACLE_FALLBACK_KEY = "keiba_shared_oracle_ls_v1";
     const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
     const SHARED_ORACLE_STORE = "oracle_store";
@@ -509,6 +519,18 @@
 
     function yieldToMainThread() {
       return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    function syncShutubaRacesToTenkaiStorage() {
+      try {
+        const payload = {
+          savedAt: Date.now(),
+          fileName: state.shutubaFileName || "出馬表データ",
+          selectedShutubaId: state.selectedShutubaId || "",
+          shutuba_races: state.shutubaRaces || []
+        };
+        localStorage.setItem(TENKAI_SHARED_SHUTUBA_KEY, JSON.stringify(payload));
+      } catch (_) {}
     }
 
     function readFileAsTextSafe(file) {
@@ -1182,6 +1204,7 @@
     }
 
     function renderAnalyzer() {
+      syncShutubaRacesToTenkaiStorage();
       const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId);
       const headerCard = document.getElementById("selectedRaceHeaderCard");
       const container = document.getElementById("horseCardsContainer");
@@ -1486,6 +1509,7 @@
     }
 
     async function persistCurrentAnalyzerState() {
+      syncShutubaRacesToTenkaiStorage();
       const sharedOk = await syncSharedOracleStore();
       try {
         const db = await openAnalyzerDB();
@@ -1560,6 +1584,7 @@
 
     async function clearAllCachedData() {
       try { localStorage.removeItem(LOCAL_ORACLE_FALLBACK_KEY); } catch (_) {}
+      try { localStorage.removeItem(TENKAI_SHARED_SHUTUBA_KEY); } catch (_) {}
       try {
         const db = await openAnalyzerDB();
         await new Promise(resolve => {
@@ -1607,6 +1632,12 @@
     }
 
     function setupUIListeners() {
+      const openTenkaiBtn = document.getElementById("openTenkaiTabBtn");
+      if (openTenkaiBtn) {
+        openTenkaiBtn.addEventListener("pointerdown", syncShutubaRacesToTenkaiStorage, { passive: true });
+        openTenkaiBtn.addEventListener("click", syncShutubaRacesToTenkaiStorage);
+      }
+
       const shutubaLoadBtn = document.getElementById("shutubaLoadBtn");
       const shutubaInput = document.getElementById("shutubaFileInput");
       if (shutubaLoadBtn && shutubaInput) {

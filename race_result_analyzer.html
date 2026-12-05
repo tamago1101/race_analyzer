@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>レース名別 血統・系統分析ビューア（過去3着以内＆全出走集計）</title>
+  <title>レース名別 血統・系統分析</title>
   <style>
+    :root {
+      --top-bar-h: 96px;
+      --bottom-bar-h: 118px;
+    }
     /* 外部CDNやGoogleサイト埋め込み環境に依存しない自己完結型CSS（iPad Safari / Chrome・PC共通） */
     html, body {
       margin: 0;
@@ -21,7 +25,7 @@
     *, *::before, *::after {
       box-sizing: border-box;
     }
-    header, main, section, article, div {
+    header, main, section, article, div, footer {
       max-width: 100%;
     }
     select, input, button, label {
@@ -229,7 +233,7 @@
     }
     @media (min-width: 1024px) {
       .lg\:sticky { position: sticky; }
-      .lg\:top-20 { top: 5rem; }
+      .lg\:top-20 { top: calc(var(--top-bar-h) + 12px); }
       .lg\:flex-row { flex-direction: row; }
       .lg\:items-center { align-items: center; }
       .lg\:items-start { align-items: flex-start; }
@@ -238,47 +242,110 @@
       .lg\:col-span-5 { grid-column: span 5 / span 5; }
       .lg\:col-span-7 { grid-column: span 7 / span 7; }
     }
+
+    /* 画面上部固定ヘッダ & 画面下部固定バー */
+    .fixed-top-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .fixed-bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border-top: 2px solid #cbd5e1;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    main.app-main {
+      padding-top: calc(var(--top-bar-h) + 16px);
+      padding-bottom: calc(var(--bottom-bar-h) + 24px);
+      transition: padding-top 0.16s ease, padding-bottom 0.16s ease;
+    }
+
+    .bar-toggle-btn {
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .bar-toggle-btn-dark {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .bar-toggle-btn-dark:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .bar-toggle-btn-dark.is-off {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: rgba(251, 191, 36, 0.8);
+      color: #fef08a;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
-  <!-- ヘッダー -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-400 text-slate-950">RACE PEDIGREE VIEWER</span>
+  <!-- 画面上部固定ヘッダー -->
+  <header id="topFixedHeader" class="fixed-top-header">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <h1 class="text-base sm:text-xl font-black tracking-tight text-white">
+            レース名別 血統・系統分析
+          </h1>
           <span id="dataBadge" class="text-xs font-bold text-slate-300">サンプルデータ表示中</span>
         </div>
-        <h1 class="text-base sm:text-xl font-black tracking-tight mt-0.5">
-          レース名別 過去3着以内＆血統・系統集計ビューア
-        </h1>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 常時表示：母父系表示チェックボックス -->
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer select-none transition">
+            <input type="checkbox" id="showBmsLineageToggle" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
+            <span>母父系（BRSIRELINEA）を表示</span>
+          </label>
+
+          <!-- 上部コントロール群の表示切替ボタン -->
+          <button id="toggleTopControlsBtn" type="button" aria-expanded="true" aria-controls="topControlsBar"
+                  class="bar-toggle-btn bar-toggle-btn-dark">
+            上部メニュー: 表示中
+          </button>
+        </div>
       </div>
 
-      <!-- コントロール・ファイル読込 -->
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold cursor-pointer select-none transition">
-          <input type="checkbox" id="showBmsLineageToggle" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
-          <span>母父系（BRSIRELINEA）を表示</span>
-        </label>
-        <label class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer transition shadow-sm">
-          Oracle実績JSON読込
+      <!-- 表示切替対象：JSON読み込み、GitHub取得、キャッシュ削除、サンプルもどす -->
+      <div id="topControlsBar" class="flex flex-wrap items-center gap-2 text-xs pt-0.5">
+        <label class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer transition shadow-sm">
+          過去実績読込
           <input type="file" id="oracleJsonInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </label>
         <span id="loadedFileName" class="text-slate-300 max-w-[180px] truncate">未選択</span>
-        <button id="syncGitHubBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
+        <button id="syncGitHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
           GitHub最新取得
         </button>
-        <button id="clearCacheBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
+        <button id="clearCacheBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
           キャッシュ削除
         </button>
-        <button id="resetSampleBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+        <button id="resetSampleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
           サンプルに戻す
         </button>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
+  <main class="app-main max-w-7xl mx-auto px-4 space-y-5">
     <!-- 通知バナー -->
     <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
@@ -291,83 +358,19 @@
       </div>
     </div>
 
-    <!-- 絞り込みパネル -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-        <!-- レース名検索 -->
-        <div class="md:col-span-3">
-          <label for="raceSearchInput" class="block text-xs font-bold text-slate-500 mb-1.5">
-            レース名キーワード検索
-          </label>
-          <input
-            type="text"
-            id="raceSearchInput"
-            placeholder="例: ジャパンカップ, 有馬, 天皇賞..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
-          />
-        </div>
-
-        <!-- 正規化レース名選択 -->
-        <div class="md:col-span-5">
-          <label for="raceSelect" class="block text-xs font-bold text-slate-500 mb-1.5">
-            レース名選択（冠名・回次を自動正規化 / デフォルト最新）
-          </label>
-          <select
-            id="raceSelect"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
-          ></select>
-        </div>
-
-        <!-- 開催場フィルター -->
-        <div class="md:col-span-2">
-          <label for="venueSelect" class="block text-xs font-bold text-slate-500 mb-1.5">
-            開催場（代替開催の切替）
-          </label>
-          <select
-            id="venueSelect"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
-          ></select>
-        </div>
-
-        <!-- コース・距離フィルター -->
-        <div class="md:col-span-2">
-          <label for="courseSelect" class="block text-xs font-bold text-slate-500 mb-1.5">
-            馬場・距離（距離変更の切替）
-          </label>
-          <select
-            id="courseSelect"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
-          ></select>
-        </div>
-      </div>
-
-      <!-- 種別（syubetu）フィルター -->
-      <div class="pt-3 border-t border-slate-100">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-black text-slate-700">対象種別（syubetu）</span>
-            <span id="syubetuStatusText" class="text-xs font-bold text-amber-700">オープン系を選択中</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <button id="selectOpenOnlyBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold transition">
-              オープンのみに戻す
-            </button>
-            <button id="selectAllSyubetuBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
-              すべて選択
-            </button>
-            <button id="clearAllSyubetuBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">
-              すべて解除
-            </button>
-          </div>
-        </div>
-        <div id="syubetuCheckboxList" class="flex flex-wrap gap-2"></div>
-      </div>
+    <!-- 対象種別（syubetu）機能維持・常時非表示領域 -->
+    <section id="syubetuFilterSection" class="hidden" aria-hidden="true">
+      <span id="syubetuStatusText" class="hidden"></span>
+      <button id="selectOpenOnlyBtn" type="button" class="hidden"></button>
+      <button id="selectAllSyubetuBtn" type="button" class="hidden"></button>
+      <button id="clearAllSyubetuBtn" type="button" class="hidden"></button>
+      <div id="syubetuCheckboxList" class="hidden"></div>
     </section>
 
     <!-- 選択中レース概要サマリー -->
     <section id="raceHeaderSummary" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
 
-    <!-- メインコンテンツ：左＝過去3着以内一覧 / 右＝5種集計ランキング -->
+    <!-- メインコンテンツ：左＝過去3着以内一覧 / 右＝集計ランキング -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- 左：過去3着以内の結果一覧 -->
       <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
@@ -412,6 +415,70 @@
       </div>
     </section>
   </main>
+
+  <!-- 画面下部固定バー：レース名検索、レース名、開催場、距離（表示切替対応） -->
+  <footer id="bottomFixedBar" class="fixed-bottom-bar">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">RACE FILTER</span>
+          <span class="text-xs sm:text-sm font-black text-slate-900">レース絞り込み</span>
+        </div>
+        <button id="toggleBottomFilterBtn" type="button" aria-expanded="true" aria-controls="bottomFilterControls"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition">
+          非表示にする
+        </button>
+      </div>
+
+      <div id="bottomFilterControls" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <!-- レース名検索 -->
+        <div class="md:col-span-3">
+          <label for="raceSearchInput" class="block text-xs font-bold text-slate-500 mb-1">
+            レース名キーワード検索
+          </label>
+          <input
+            type="text"
+            id="raceSearchInput"
+            placeholder="例: ジャパンカップ, 有馬, 天皇賞..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          />
+        </div>
+
+        <!-- 正規化レース名選択 -->
+        <div class="md:col-span-5">
+          <label for="raceSelect" class="block text-xs font-bold text-slate-500 mb-1">
+            レース名選択（冠名・回次を自動正規化 / デフォルト最新）
+          </label>
+          <select
+            id="raceSelect"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          ></select>
+        </div>
+
+        <!-- 開催場フィルター -->
+        <div class="md:col-span-2">
+          <label for="venueSelect" class="block text-xs font-bold text-slate-500 mb-1">
+            開催場（代替開催の切替）
+          </label>
+          <select
+            id="venueSelect"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          ></select>
+        </div>
+
+        <!-- コース・距離フィルター -->
+        <div class="md:col-span-2">
+          <label for="courseSelect" class="block text-xs font-bold text-slate-500 mb-1">
+            馬場・距離（距離変更の切替）
+          </label>
+          <select
+            id="courseSelect"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+          ></select>
+        </div>
+      </div>
+    </div>
+  </footer>
 
   <script>
     // =========================================================================
@@ -857,7 +924,6 @@
         return { rows: [], label: "" };
       }
 
-      // 選択中レース内で最も直近（dateKey最大）の開催場・馬場距離を基準にする
       let latestRec = raceRows[0];
       for (let i = 1; i < raceRows.length; i++) {
         if (raceRows[i].dateKey > latestRec.dateKey) {
@@ -1391,7 +1457,6 @@
           return false;
         }
 
-        // 注意: ここでは oracle_files のみ読み込み、shutuba_file は一切読み込まない
         const oracleFiles = Array.isArray(manifest.oracle_files) ? manifest.oracle_files : [];
         if (oracleFiles.length === 0) {
           if (forceRefresh) {
@@ -1531,7 +1596,41 @@
       syncRaceSelectorsAndRender(true);
     }
 
+    function syncFixedBarOffsets() {
+      const topEl = document.getElementById("topFixedHeader");
+      const bottomEl = document.getElementById("bottomFixedBar");
+      const topH = topEl ? Math.max(46, Math.round(topEl.getBoundingClientRect().height)) : 96;
+      const bottomH = bottomEl ? Math.max(36, Math.round(bottomEl.getBoundingClientRect().height)) : 118;
+      document.documentElement.style.setProperty("--top-bar-h", `${topH}px`);
+      document.documentElement.style.setProperty("--bottom-bar-h", `${bottomH}px`);
+    }
+
     function setupEvents() {
+      const toggleTopControlsBtn = document.getElementById("toggleTopControlsBtn");
+      const topControlsBar = document.getElementById("topControlsBar");
+      toggleTopControlsBtn?.addEventListener("click", () => {
+        if (!topControlsBar || !toggleTopControlsBtn) return;
+        const willHide = !topControlsBar.classList.contains("hidden");
+        topControlsBar.classList.toggle("hidden", willHide);
+        toggleTopControlsBtn.textContent = willHide ? "上部メニュー: 非表示" : "上部メニュー: 表示中";
+        toggleTopControlsBtn.classList.toggle("is-off", willHide);
+        toggleTopControlsBtn.setAttribute("aria-expanded", willHide ? "false" : "true");
+        syncFixedBarOffsets();
+      });
+
+      const toggleBottomFilterBtn = document.getElementById("toggleBottomFilterBtn");
+      const bottomFilterControls = document.getElementById("bottomFilterControls");
+      toggleBottomFilterBtn?.addEventListener("click", () => {
+        if (!bottomFilterControls || !toggleBottomFilterBtn) return;
+        const willHide = !bottomFilterControls.classList.contains("hidden");
+        bottomFilterControls.classList.toggle("hidden", willHide);
+        toggleBottomFilterBtn.textContent = willHide ? "表示する" : "非表示にする";
+        toggleBottomFilterBtn.setAttribute("aria-expanded", willHide ? "false" : "true");
+        syncFixedBarOffsets();
+      });
+
+      window.addEventListener("resize", syncFixedBarOffsets);
+
       const searchInput = document.getElementById("raceSearchInput");
       if (searchInput) {
         searchInput.addEventListener("input", e => {
@@ -1701,12 +1800,14 @@
         setupEvents();
         const normalized = normalizeOraclePayload(SAMPLE_ORACLE_JSON);
         applyNormalizedData(normalized, false, "未選択");
+        syncFixedBarOffsets();
 
         const cached = await loadCacheFromIDB(IDB_KEY_ORACLE);
         if (cached) {
           const cachedNorm = await normalizeOraclePayloadAsync(cached);
           if (cachedNorm.records.length > 0) {
             applyNormalizedData(cachedNorm, true, cached.fileName || "保存済みOracle実績");
+            syncFixedBarOffsets();
             showBanner(`保存済みのOracle実績（${cachedNorm.records.length.toLocaleString()}件）を復元しました。`, "info");
           }
         }

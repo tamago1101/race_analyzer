@@ -228,10 +228,29 @@
       padding: 10px 12px;
       margin-bottom: 14px;
       display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.84rem;
+    }
+
+    .favorable-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dist-summary {
+      font-size: 0.75rem;
+      color: #bbf7d0;
+    }
+
+    .favorable-chips {
+      display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      font-size: 0.84rem;
     }
 
     .track-stage {
@@ -510,8 +529,13 @@
       </div>
 
       <div class="favorable-box" id="favorableBox">
-        <strong>展開有利候補：</strong>
-        <span style="color:var(--muted);">データ読込後に表示されます</span>
+        <div class="favorable-top-row">
+          <strong>展開有利候補（分布ベース）：</strong>
+          <span class="dist-summary" id="distSummaryText">データ読込後に表示されます</span>
+        </div>
+        <div class="favorable-chips" id="favorableChips">
+          <span style="color:var(--muted);">データ読込後に表示されます</span>
+        </div>
       </div>
 
       <div class="track-stage" id="trackStage">
@@ -835,6 +859,61 @@
       };
     }
 
+    // 0(前寄り)〜1(後ろ寄り)の分布から展開の傾きと有利候補を算出
+    function evaluateDistributionFavorable(computedHorses, params) {
+      const n = computedHorses.length;
+      if (!n) {
+        return {
+          summaryText: "出走馬なし",
+          candidates: []
+        };
+      }
+
+      const frontHorses = computedHorses.filter(h => h.finalScore <= 0.25);
+      const midHorses = computedHorses.filter(h => h.finalScore > 0.25 && h.finalScore < 0.72);
+      const rearHorses = computedHorses.filter(h => h.finalScore >= 0.72);
+
+      const frontRatio = frontHorses.length / n;
+      const rearRatio = rearHorses.length / n;
+      const earlyPressure = computedHorses.reduce((acc, h) => {
+        return acc + (h.finalScore < 0.35 ? (0.35 - h.finalScore) : 0);
+      }, 0) / n;
+
+      // 前寄り分布が多いほど idealScore を後ろ寄り（差し・好位差し側）へシフト
+      const rawIdeal = 0.20 + frontRatio * 0.95 + earlyPressure * 0.60;
+      const idealScore = Math.min(0.65, Math.max(0.18, rawIdeal));
+
+      let tiltLabel = "バランス型";
+      if (frontRatio >= 0.28 || earlyPressure >= 0.05) {
+        tiltLabel = "前寄り多数（差し・好位差し警戒）";
+      } else if (frontRatio <= 0.10 && rearRatio >= 0.30) {
+        tiltLabel = "後ろ寄り多数（前目・好位が楽）";
+      } else if (frontRatio <= 0.12) {
+        tiltLabel = "前少なめ（前〜好位が楽）";
+      }
+
+      const scored = computedHorses.map(h => {
+        const nearbyCount = computedHorses.reduce((cnt, other) => {
+          if (other.horse_no === h.horse_no) return cnt;
+          return cnt + (Math.abs(other.finalScore - h.finalScore) <= params.clusterBand ? 1 : 0);
+        }, 0);
+        const distFromIdeal = Math.abs(h.finalScore - idealScore);
+        const crowdPenalty = nearbyCount * 0.03;
+        const favCost = distFromIdeal + crowdPenalty;
+        return { ...h, nearbyCount, favCost };
+      });
+
+      const candidates = scored
+        .sort((a, b) => (a.favCost - b.favCost) || (a.horse_no - b.horse_no))
+        .slice(0, 5);
+
+      const summaryText =
+        `前寄り(≤0.25): ${frontHorses.length}頭 / 中団域: ${midHorses.length}頭 / 後方(≥0.72): ${rearHorses.length}頭 ／ ` +
+        `${tiltLabel}（狙い目目安 ${idealScore.toFixed(2)}）`;
+
+      return { summaryText, candidates };
+    }
+
     function buildVerticalFormation(computedHorses, params, leftTurn) {
       const sorted = [...computedHorses].sort((a, b) => {
         if (Math.abs(a.finalScore - b.finalScore) > 0.015) {
@@ -975,21 +1054,17 @@
 
       const computed = horsesRaw.map(e => computeHorsePosition(e, params));
       const formation = buildVerticalFormation(computed, params, leftTurn);
+      const favEval = evaluateDistributionFavorable(computed, params);
 
-      const favorable = [...computed]
-        .filter(h => h.finalScore <= 0.52)
-        .sort((a, b) => (a.finalScore + a.horse_no * 0.004) - (b.finalScore + b.horse_no * 0.004))
-        .slice(0, 6);
-
-      document.getElementById("favorableBox").innerHTML =
-        `<strong>展開有利候補：</strong>` +
-        (favorable.length
-          ? favorable.map(h =>
-              `<span class="horse-chip" style="padding:3px 8px;" onclick="selectHorse(${h.horse_no})">
-                <span class="waku-badge w${h.wakuResolved}">${h.horse_no}</span>${h.horse_name}
-              </span>`
-            ).join("")
-          : `<span style="color:var(--muted);">該当馬なし</span>`);
+      document.getElementById("distSummaryText").textContent = favEval.summaryText;
+      document.getElementById("favorableChips").innerHTML = favEval.candidates.length
+        ? favEval.candidates.map(h =>
+            `<span class="horse-chip" style="padding:3px 8px;" onclick="selectHorse(${h.horse_no})" title="位置 ${h.finalScore.toFixed(2)} / 同帯周辺 ${h.nearbyCount}頭">
+              <span class="waku-badge w${h.wakuResolved}">${h.horse_no}</span>${h.horse_name}
+              <span class="score-mini">${h.finalScore.toFixed(2)}</span>
+            </span>`
+          ).join("")
+        : `<span style="color:var(--muted);">該当馬なし</span>`;
 
       const stage = document.getElementById("trackStage");
       stage.classList.toggle("dirt", (race.surface || "").includes("ダート"));

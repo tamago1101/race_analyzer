@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>出馬表ベース 血統・騎手×調教師・コース実績アナライザー</title>
   <style>
+    :root {
+      --top-bar-h: 98px;
+      --bottom-bar-h: 112px;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -20,7 +24,7 @@
     *, *::before, *::after {
       box-sizing: border-box;
     }
-    header, main, section, article, div {
+    header, main, section, article, div, aside, footer {
       max-width: 100%;
     }
     select, input, button, label, textarea {
@@ -63,7 +67,7 @@
     .bg-emerald-600 { background-color: #059669; }
     .bg-rose-50 { background-color: #fff1f2; }
     .bg-rose-600 { background-color: #e11d48; }
-    .bg-rose-700\/80 { background-color: rgba(190, 18, 60, 0.8); }
+    .bg-rose-700\/80 { background-color: rgba(190, 18, 60, 0.88); }
     .bg-sky-50 { background-color: #f0f9ff; }
     .bg-sky-600 { background-color: #0284c7; }
     .bg-indigo-50 { background-color: #eef2ff; }
@@ -115,10 +119,7 @@
     .rounded-2xl { border-radius: 16px; }
     .rounded-full { border-radius: 9999px; }
     .shadow-sm { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-    .shadow-md { box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.1); }
-    .sticky { position: sticky; }
-    .top-0 { top: 0; }
-    .z-30 { z-index: 30; }
+    .shadow-md { box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14); }
     .max-w-7xl { max-width: 80rem; }
     .w-full { width: 100%; }
     .w-3\.5 { width: 0.875rem; }
@@ -144,7 +145,7 @@
     .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
     .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
     .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
     .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
     .p-3 { padding: 0.75rem; }
     .p-3\.5 { padding: 0.875rem; }
@@ -180,13 +181,14 @@
     .text-xs { font-size: 12px; line-height: 16px; }
     .text-sm { font-size: 14px; line-height: 20px; }
     .text-base { font-size: 16px; line-height: 24px; }
+    .text-lg { font-size: 18px; line-height: 26px; }
     .text-xl { font-size: 20px; line-height: 28px; }
     .font-bold { font-weight: 700; }
     .font-black { font-weight: 900; }
     .tracking-tight { letter-spacing: -0.025em; }
     .cursor-pointer { cursor: pointer; }
     .select-none { -webkit-user-select: none; user-select: none; }
-    .transition { transition: all 0.15s ease; }
+    .transition { transition: all 0.18s ease; }
     .hover\:bg-slate-100:hover { background-color: #f1f5f9; }
     .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
     .hover\:bg-slate-700:hover { background-color: #334155; }
@@ -208,7 +210,6 @@
     }
     @media (min-width: 768px) {
       .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-      .md\:col-span-2 { grid-column: span 2 / span 2; }
       .md\:col-span-3 { grid-column: span 3 / span 3; }
       .md\:col-span-4 { grid-column: span 4 / span 4; }
       .md\:col-span-6 { grid-column: span 6 / span 6; }
@@ -231,103 +232,251 @@
     .waku-6 { background-color: #16a34a; color: #ffffff; }
     .waku-7 { background-color: #f97316; color: #ffffff; }
     .waku-8 { background-color: #f472b6; color: #0f172a; }
+
+    .hamburger-lines {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      width: 15px;
+      height: 15px;
+      color: #ffffff;
+    }
+    .hamburger-lines span {
+      display: block;
+      width: 100%;
+      height: 2px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+    }
+
+    .filter-drawer-trigger {
+      background-color: #2563eb;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+    .filter-drawer-trigger:hover {
+      background-color: #1d4ed8;
+      color: #ffffff;
+    }
+
+    .pinned-quick-btn {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 5px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .pinned-tenkai-btn {
+      background-color: #fbbf24;
+      color: #0f172a;
+      border: 1px solid #f59e0b;
+      text-decoration: none;
+    }
+    .pinned-tenkai-btn:hover {
+      background-color: #fcd34d;
+    }
+    .pinned-export-btn {
+      background-color: #0284c7;
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+    }
+    .pinned-export-btn:hover {
+      background-color: #0369a1;
+    }
+    .pinned-clear-btn {
+      background-color: #be123c;
+      color: #ffffff;
+      border: 1px solid #fb7185;
+    }
+    .pinned-clear-btn:hover {
+      background-color: #9f1239;
+    }
+
+    /* 固定ヘッダ & 固定フッタ */
+    .fixed-top-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+    }
+
+    .fixed-bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 2px solid #cbd5e1;
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    main.app-main {
+      padding-top: calc(var(--top-bar-h) + 14px);
+      padding-bottom: calc(var(--bottom-bar-h) + 22px);
+      transition: padding-top 0.18s ease, padding-bottom 0.18s ease;
+    }
+
+    /* 左側からスライド表示される集計条件ドロワー */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 34;
+      background: rgba(15, 23, 42, 0.38);
+      backdrop-filter: blur(1px);
+    }
+    .left-filter-drawer {
+      position: fixed;
+      top: var(--top-bar-h);
+      left: 0;
+      bottom: var(--bottom-bar-h);
+      width: min(460px, 94vw);
+      z-index: 36;
+      background: #f8fafc;
+      border-right: 2px solid #cbd5e1;
+      box-shadow: 12px 0 32px rgba(15, 23, 42, 0.22);
+      overflow-y: auto;
+      padding: 16px;
+      transform: translateX(0);
+      transition: transform 0.2s ease, top 0.18s ease, bottom 0.18s ease;
+    }
+    .left-filter-drawer.drawer-closed {
+      transform: translateX(-104%);
+      pointer-events: none;
+    }
+
+    .toggle-chip-btn {
+      padding: 5px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .toggle-chip-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .toggle-chip-btn.is-off {
+      background: rgba(245, 158, 11, 0.24);
+      border-color: rgba(251, 191, 36, 0.75);
+      color: #fef08a;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded text-[11px] font-black bg-amber-400 text-slate-950">ORACLE RACE ANALYZER</span>
-          <span id="sourceBadge" class="text-xs font-bold text-slate-300">サンプルデータ表示中</span>
+  <header id="topFixedHeader" class="fixed-top-header">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <button id="toggleFilterMenuBtn" type="button" aria-expanded="false" aria-controls="leftFilterDrawer"
+                  class="filter-drawer-trigger px-3 py-1.5 rounded-xl font-black text-xs transition inline-flex items-center gap-1.5 shrink-0">
+            <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span style="color:#ffffff;">集計条件メニュー</span>
+          </button>
+
+          <span class="text-sm sm:text-base font-black tracking-tight text-white truncate">出馬表レース分析</span>
+          <span id="sourceBadge" class="text-[11px] font-bold text-slate-300 truncate">サンプルデータ表示中</span>
         </div>
-        <h1 class="text-base sm:text-xl font-black tracking-tight mt-0.5">
-          出馬表ベース 血統・騎手×調教師・コース実績アナライザー
-        </h1>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="_blank" rel="noopener noreferrer"
+             class="pinned-quick-btn pinned-tenkai-btn">
+            展開予想図起動
+          </a>
+
+          <button id="exportMarksBtn" type="button" class="pinned-quick-btn pinned-export-btn">
+            印テキスト出力
+          </button>
+
+          <button id="clearCurrentRaceMarksBtn" type="button" class="pinned-quick-btn pinned-clear-btn">
+            当該レースの印クリア
+          </button>
+
+          <button id="toggleUpperMenuBtn" type="button" aria-expanded="true" class="toggle-chip-btn">
+            上部メニュー: 表示中
+          </button>
+
+          <button id="toggleLowerMenuBtn" type="button" aria-expanded="true" class="toggle-chip-btn">
+            下部メニュー: 表示中
+          </button>
+        </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-xs">
+      <div id="upperMenuBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs pt-0.5">
         <div style="position:relative;display:inline-flex;align-items:center;">
-          <button id="shutubaLoadBtn" type="button" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black transition shadow-sm">
-            ①出馬表JSON読込
+          <button id="shutubaLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black transition shadow-sm">
+            ①出馬表読込
           </button>
           <input type="file" id="shutubaFileInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </div>
 
         <div style="position:relative;display:inline-flex;align-items:center;">
-          <button id="oracleLoadBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow-sm">
-            ②Oracle実績JSON読込
+          <button id="oracleLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow-sm">
+            ②過去実績読込
           </button>
           <input type="file" id="oracleFileInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </div>
 
-        <button id="exportMarksBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black transition shadow-sm">
-          印テキスト出力
-        </button>
-
-        <button id="syncGitHubBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
+        <button id="syncGitHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
           GitHub最新取得
         </button>
 
-        <button id="clearCacheBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
+        <button id="clearCacheBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
           キャッシュ削除
         </button>
 
-        <button id="resetSampleBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
-          サンプルに戻す
+        <button id="resetSampleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+          サンプル表示
         </button>
-
-        <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="_blank" rel="noopener noreferrer"
-           class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition shadow-sm inline-flex items-center gap-1"
-           style="text-decoration:none;">
-          展開予想図 ↗
-        </a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
-    <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
+  <div id="filterDrawerBackdrop" class="drawer-backdrop hidden"></div>
 
-    <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
-        <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
-      </div>
-    </div>
-
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-        <div class="md:col-span-3">
-          <label for="shutubaDateSelect" class="block text-xs font-bold text-slate-500 mb-1.5">開催日</label>
-          <select id="shutubaDateSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+  <aside id="leftFilterDrawer" class="left-filter-drawer drawer-closed" aria-label="集計条件メニュー">
+    <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-indigo-600 text-white text-[11px] font-black">FILTER</span>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">集計・表示フィルタ条件</h2>
         </div>
-
-        <div class="md:col-span-3">
-          <label for="shutubaVenueSelect" class="block text-xs font-bold text-slate-500 mb-1.5">開催（場）</label>
-          <select id="shutubaVenueSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
-        </div>
-
-        <div class="md:col-span-6">
-          <label for="shutubaRaceSelect" class="block text-xs font-bold text-slate-500 mb-1.5">分析する出馬表レースを選択</label>
-          <select id="shutubaRaceSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
-        </div>
+        <button id="closeFilterMenuBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+          閉じる ✕
+        </button>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-3 border-t border-slate-100">
-        <div class="md:col-span-3">
-          <label class="block text-xs font-bold text-slate-500 mb-1.5">集計期間（年度範囲：開始〜終了）</label>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">集計期間（年度範囲：開始〜終了）</label>
           <div class="flex items-center gap-1.5">
-            <select id="yearFromSelect" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            <select id="yearFromSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
             <span class="text-xs font-black text-slate-500 shrink-0">〜</span>
-            <select id="yearToSelect" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            <select id="yearToSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
           </div>
         </div>
 
-        <div class="md:col-span-3">
-          <label for="scopeFilterSelect" class="block text-xs font-bold text-slate-500 mb-1.5">集計コース範囲（騎手×調教師）</label>
-          <select id="scopeFilterSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+        <div>
+          <label for="scopeFilterSelect" class="block text-xs font-bold text-slate-600 mb-1">集計コース範囲（騎手×調教師）</label>
+          <select id="scopeFilterSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="venue_surface" selected>同場・同馬場（距離範囲適用）</option>
             <option value="exact">同場・同馬場・同距離</option>
             <option value="surface_only">全場・同馬場（距離範囲適用）</option>
@@ -335,35 +484,34 @@
           </select>
         </div>
 
-        <div class="md:col-span-3">
-          <label class="block text-xs font-bold text-slate-500 mb-1.5">距離範囲（100m刻み：騎手×調教師）</label>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">距離範囲（100m刻み：騎手×調教師）</label>
           <div class="flex items-center gap-1.5">
-            <select id="distMinSelect" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            <select id="distMinSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
             <span class="text-xs font-black text-slate-500 shrink-0">〜</span>
-            <select id="distMaxSelect" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+            <select id="distMaxSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
           </div>
         </div>
 
-        <div class="md:col-span-3">
-          <label for="metricModeSelect" class="block text-xs font-bold text-slate-500 mb-1.5">強調指標（率・回収率）</label>
-          <select id="metricModeSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+        <div>
+          <label for="metricModeSelect" class="block text-xs font-bold text-slate-600 mb-1">強調指標（率・回収率）</label>
+          <select id="metricModeSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="place">複勝率 ＆ 複勝回収率</option>
             <option value="win">勝率 ＆ 単勝回収率</option>
           </select>
         </div>
-      </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-2">
-        <div class="md:col-span-3">
-          <label for="markFilterSelect" class="block text-xs font-bold text-slate-500 mb-1.5">表示馬フィルタ</label>
-          <select id="markFilterSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+        <div>
+          <label for="markFilterSelect" class="block text-xs font-bold text-slate-600 mb-1">表示馬フィルタ</label>
+          <select id="markFilterSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="ALL">すべての出走馬を表示</option>
             <option value="MARKED">印あり馬のみ表示</option>
           </select>
         </div>
-        <div class="md:col-span-4">
-          <label for="horseSortSelect" class="block text-xs font-bold text-slate-500 mb-1.5">出走馬の並び替え</label>
-          <select id="horseSortSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
+
+        <div>
+          <label for="horseSortSelect" class="block text-xs font-bold text-slate-600 mb-1">出走馬の並び替え</label>
+          <select id="horseSortSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="horse_no">馬番順（デフォルト）</option>
             <option value="mark">① 印順（◎→○→▲→△…）</option>
             <option value="sire_place">② 父 複勝率順</option>
@@ -375,30 +523,37 @@
             <option value="trainer_exact_place">⑧ 調教師 当該コース 複勝率順</option>
           </select>
         </div>
-        <div class="md:col-span-2">
-          <button id="clearCurrentRaceMarksBtn" type="button" class="w-full px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-slate-100 border border-rose-200 text-rose-800 text-xs font-black transition">
-            当該レースの印クリア
-          </button>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-black text-slate-800">集計対象レース種別（syubetu）</div>
+            <span id="syubetuSelectedBadge" class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">全選択中</span>
+          </div>
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer select-none transition">
+            <input type="checkbox" id="syubetuToggleAllCb" class="w-3.5 h-3.5 rounded cursor-pointer" checked />
+            <span>全選択/解除</span>
+          </label>
         </div>
-        <div class="md:col-span-3 text-[11px] font-bold text-slate-500 flex items-center">
+        <div id="syubetuCheckboxContainer" class="flex flex-wrap gap-1.5"></div>
+        <div class="text-[11px] font-bold text-slate-500 pt-1">
           ※クラス別（syubetu）は「父」「母父」のみ適用し、その他はクラス不問で集計します。
         </div>
       </div>
+    </div>
+  </aside>
 
-      <div class="pt-3 border-t border-slate-100">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-black text-slate-700">集計対象レース種別（クラス / syubetu）</span>
-            <span id="syubetuSelectedBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800">全選択中</span>
-          </div>
-          <label class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer select-none transition">
-            <input type="checkbox" id="syubetuToggleAllCb" class="w-3.5 h-3.5 rounded cursor-pointer" checked />
-            <span>すべて選択 / 解除</span>
-          </label>
-        </div>
-        <div id="syubetuCheckboxContainer" class="flex flex-wrap gap-2"></div>
+  <main class="app-main max-w-7xl mx-auto px-4 space-y-5">
+    <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
+
+    <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
+        <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
       </div>
-    </section>
+    </div>
 
     <section id="selectedRaceHeaderCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
 
@@ -415,6 +570,38 @@
 
     <section id="horseCardsContainer" class="space-y-4"></section>
   </main>
+
+  <footer id="bottomFixedDock" class="fixed-bottom-dock">
+    <div id="bottomRaceSelectorBar" class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">RACE SELECT</span>
+          <span class="text-xs sm:text-sm font-black text-slate-900">出馬表レース選択メニュー</span>
+        </div>
+        <button id="toggleBottomRaceMenuBtn" type="button" aria-expanded="true" aria-controls="bottomRaceSelectorBody"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition">
+          非表示にする
+        </button>
+      </div>
+
+      <div id="bottomRaceSelectorBody" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+        <div class="md:col-span-3">
+          <label for="shutubaDateSelect" class="block text-[11px] font-bold text-slate-500 mb-0.5">開催日</label>
+          <select id="shutubaDateSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label for="shutubaVenueSelect" class="block text-[11px] font-bold text-slate-500 mb-0.5">開催（場）</label>
+          <select id="shutubaVenueSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+
+        <div class="md:col-span-6">
+          <label for="shutubaRaceSelect" class="block text-[11px] font-bold text-slate-500 mb-0.5">分析する出馬表レースを選択</label>
+          <select id="shutubaRaceSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
+        </div>
+      </div>
+    </div>
+  </footer>
 
   <script>
     const SAMPLE_SHUTUBA_RACES = [
@@ -1067,7 +1254,7 @@
         const cnt = counts.get(syu) || 0;
         const safeId = `syu_chk_${encodeURIComponent(syu)}`;
         return `
-          <label for="${safeId}" class="syu-label inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
+          <label for="${safeId}" class="syu-label inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
             checked
               ? "bg-emerald-50 border-emerald-300 text-emerald-900"
               : "bg-slate-50 border-slate-200 text-slate-500"
@@ -1097,7 +1284,7 @@
           const lbl = cb.closest(".syu-label");
           if (lbl) {
             const isNowChecked = cb.checked;
-            lbl.className = `syu-label inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
+            lbl.className = `syu-label inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-xs font-bold cursor-pointer select-none transition ${
               isNowChecked
                 ? "bg-emerald-50 border-emerald-300 text-emerald-900"
                 : "bg-slate-50 border-slate-200 text-slate-500"
@@ -1653,7 +1840,81 @@
       return blocks.length === 0 ? "（印がついている馬はありません）" : blocks.join("\n\n");
     }
 
+    function syncFixedBarOffsets() {
+      const headerEl = document.getElementById("topFixedHeader");
+      const footerEl = document.getElementById("bottomFixedDock");
+      const topH = headerEl ? Math.max(46, Math.round(headerEl.getBoundingClientRect().height)) : 98;
+      const bottomH = footerEl && !footerEl.classList.contains("hidden")
+        ? Math.max(0, Math.round(footerEl.getBoundingClientRect().height))
+        : 0;
+      document.documentElement.style.setProperty("--top-bar-h", `${topH}px`);
+      document.documentElement.style.setProperty("--bottom-bar-h", `${bottomH}px`);
+    }
+
     function setupUIListeners() {
+      const toggleFilterMenuBtn = document.getElementById("toggleFilterMenuBtn");
+      const closeFilterMenuBtn = document.getElementById("closeFilterMenuBtn");
+      const leftFilterDrawer = document.getElementById("leftFilterDrawer");
+      const filterDrawerBackdrop = document.getElementById("filterDrawerBackdrop");
+
+      function setFilterDrawerOpen(open) {
+        if (!leftFilterDrawer || !toggleFilterMenuBtn) return;
+        syncFixedBarOffsets();
+        leftFilterDrawer.classList.toggle("drawer-closed", !open);
+        filterDrawerBackdrop?.classList.toggle("hidden", !open);
+        toggleFilterMenuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
+      toggleFilterMenuBtn?.addEventListener("click", () => {
+        const isClosed = leftFilterDrawer?.classList.contains("drawer-closed");
+        setFilterDrawerOpen(Boolean(isClosed));
+      });
+
+      closeFilterMenuBtn?.addEventListener("click", () => {
+        setFilterDrawerOpen(false);
+      });
+
+      filterDrawerBackdrop?.addEventListener("click", () => {
+        setFilterDrawerOpen(false);
+      });
+
+      const toggleUpperMenuBtn = document.getElementById("toggleUpperMenuBtn");
+      const upperMenuBar = document.getElementById("upperMenuBar");
+      toggleUpperMenuBtn?.addEventListener("click", () => {
+        if (!upperMenuBar || !toggleUpperMenuBtn) return;
+        const willHide = !upperMenuBar.classList.contains("hidden");
+        upperMenuBar.classList.toggle("hidden", willHide);
+        toggleUpperMenuBtn.textContent = willHide ? "上部メニュー: 非表示" : "上部メニュー: 表示中";
+        toggleUpperMenuBtn.classList.toggle("is-off", willHide);
+        toggleUpperMenuBtn.setAttribute("aria-expanded", willHide ? "false" : "true");
+        syncFixedBarOffsets();
+      });
+
+      const toggleLowerMenuBtn = document.getElementById("toggleLowerMenuBtn");
+      const bottomFixedDock = document.getElementById("bottomFixedDock");
+      toggleLowerMenuBtn?.addEventListener("click", () => {
+        if (!bottomFixedDock || !toggleLowerMenuBtn) return;
+        const willHide = !bottomFixedDock.classList.contains("hidden");
+        bottomFixedDock.classList.toggle("hidden", willHide);
+        toggleLowerMenuBtn.textContent = willHide ? "下部メニュー: 非表示" : "下部メニュー: 表示中";
+        toggleLowerMenuBtn.classList.toggle("is-off", willHide);
+        toggleLowerMenuBtn.setAttribute("aria-expanded", willHide ? "false" : "true");
+        syncFixedBarOffsets();
+      });
+
+      const toggleBottomRaceMenuBtn = document.getElementById("toggleBottomRaceMenuBtn");
+      const bottomRaceSelectorBody = document.getElementById("bottomRaceSelectorBody");
+      toggleBottomRaceMenuBtn?.addEventListener("click", () => {
+        if (!bottomRaceSelectorBody || !toggleBottomRaceMenuBtn) return;
+        const willHide = !bottomRaceSelectorBody.classList.contains("hidden");
+        bottomRaceSelectorBody.classList.toggle("hidden", willHide);
+        toggleBottomRaceMenuBtn.textContent = willHide ? "表示する" : "非表示にする";
+        toggleBottomRaceMenuBtn.setAttribute("aria-expanded", willHide ? "false" : "true");
+        syncFixedBarOffsets();
+      });
+
+      window.addEventListener("resize", syncFixedBarOffsets);
+
       const openTenkaiBtn = document.getElementById("openTenkaiTabBtn");
       if (openTenkaiBtn) {
         openTenkaiBtn.addEventListener("pointerdown", syncShutubaRacesToTenkaiStorage, { passive: true });
@@ -1914,6 +2175,7 @@
         populateSyubetuCheckboxes();
         updateSourceBadge();
         renderAnalyzer();
+        syncFixedBarOffsets();
         showBanner("サンプルデータに戻しました。", "info");
       });
     }
@@ -2083,6 +2345,7 @@
           populateSyubetuCheckboxes();
           updateSourceBadge();
           renderAnalyzer();
+          syncFixedBarOffsets();
           const saved = await persistCurrentAnalyzerState();
           showBanner(
             `GitHub同期完了: 出馬表「${state.shutubaFileName}」・Oracle実績「${(state.oracleIndex?.records?.length || 0).toLocaleString()}件」${saved ? "（キャッシュ保存済）" : ""}`,
@@ -2116,6 +2379,7 @@
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
         syncDistanceInputsFromRace(curRace);
         renderAnalyzer();
+        syncFixedBarOffsets();
         syncShutubaRacesToTenkaiStorage();
         if (navigator.onLine === false) {
           showBanner(

@@ -300,7 +300,6 @@
       background-color: #9f1239;
     }
 
-    /* 固定ヘッダ & 固定フッタ */
     .fixed-top-header {
       position: fixed;
       top: 0;
@@ -331,7 +330,6 @@
       transition: padding-top 0.18s ease, padding-bottom 0.18s ease;
     }
 
-    /* 左側からスライド表示される集計条件ドロワー */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
@@ -670,6 +668,10 @@
     const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
     const SHARED_ORACLE_STORE = "oracle_store";
     const SHARED_ORACLE_KEY = "shared_oracle_dataset";
+    const IDB_NAME = "OracleRaceAnalyzerDB_v1";
+    const IDB_STORE = "state_store";
+    const IDB_KEY = "analyzer_state";
+    const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
 
     function getMarkPriority(markStr) {
       const m = cleanStr(markStr);
@@ -680,6 +682,7 @@
     const state = {
       shutubaRaces: JSON.parse(JSON.stringify(SAMPLE_SHUTUBA_RACES)),
       oracleIndex: null,
+      compactOracleCache: null,
       isCustomShutuba: false,
       isCustomOracle: false,
       shutubaFileName: "サンプル出馬表",
@@ -986,7 +989,7 @@
       const byTrainer = new Map();
       const byHorse = new Map();
 
-      const chunkSize = 8000;
+      const chunkSize = 12000;
       for (let start = 0; start < norm.records.length; start += chunkSize) {
         const end = Math.min(start + chunkSize, norm.records.length);
         for (let i = start; i < end; i++) {
@@ -1068,6 +1071,8 @@
         return (syubetuCounts.get(b) || 0) - (syubetuCounts.get(a) || 0);
       });
 
+      state.compactOracleCache = null;
+
       return {
         records,
         lineageMap,
@@ -1080,6 +1085,30 @@
         byTrainer,
         byHorse
       };
+    }
+
+    function getCompactOracleRecords() {
+      if (Array.isArray(state.compactOracleCache)) return state.compactOracleCache;
+      const records = state.oracleIndex?.records || [];
+      state.compactOracleCache = records.map(r => ({
+        race_id: r.race_id || "",
+        year: r.year || "",
+        venue: r.venue || "",
+        surface: r.surface || "",
+        baba: r.baba || "",
+        distance: r.distance || 0,
+        syubetu: r.syubetu || "未分類",
+        horse_no: r.horse_no || 0,
+        horse_name: r.horse_name || "",
+        sire: r.sire || "",
+        bms: r.bms || "",
+        jockey: r.jockey || "",
+        trainer: r.trainer || "",
+        time: r.time || "",
+        time_diff: r.time_diff || "",
+        finish_rank: r.finishRank ?? 99
+      }));
+      return state.compactOracleCache;
     }
 
     function getLineageBadgeText(horseName) {
@@ -1358,15 +1387,20 @@
       return `./jockey_trainer_analyzer.html?${params.toString()}`;
     }
 
-    function buildHorseHistoryUrl(horseName, race, horse) {
+    function buildHorseHistoryUrl(horseName) {
       const params = new URLSearchParams();
       params.set("horseName", cleanStr(horseName));
-      if (race?.venue) params.set("venue", cleanStr(race.venue));
-      if (race?.surface) params.set("surface", cleanStr(race.surface));
-      if (race?.distance) params.set("distance", String(Number(race.distance) || ""));
-      if (horse?.jockey) params.set("jockey", cleanStr(horse.jockey));
-      if (horse?.trainer) params.set("trainer", cleanStr(horse.trainer));
       return `./horse_history_analyzer.html?${params.toString()}`;
+    }
+
+    function saveHorseHandoffQuick(horseName) {
+      const hName = cleanStr(horseName);
+      if (!hName) return;
+      try {
+        const serialized = JSON.stringify({ updatedAt: Date.now(), horse_name: hName });
+        try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+        try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+      } catch (_) {}
     }
 
     function writePersonHandoffPayload(role, personName, race, horse) {
@@ -1375,36 +1409,9 @@
           updatedAt: Date.now(),
           role: cleanStr(role),
           name: cleanStr(personName),
-          jockey: cleanStr(horse?.jockey || ""),
-          trainer: cleanStr(horse?.trainer || ""),
-          horse_name: cleanStr(horse?.horse_name || ""),
-          horse_no: Number(horse?.horse_no || 0) || 0,
-          sire: cleanStr(horse?.sire || ""),
-          bms: cleanStr(horse?.bms || ""),
-          venue: cleanStr(race?.venue || ""),
-          surface: cleanStr(race?.surface || ""),
-          distance: Number(race?.distance || 0) || 0,
-          race: {
-            shutuba_id: cleanStr(race?.shutuba_id || ""),
-            date: cleanStr(race?.date || ""),
-            venue: cleanStr(race?.venue || ""),
-            race_no: Number(race?.race_no || 0) || 0,
-            race_name: cleanStr(race?.race_name || ""),
-            surface: cleanStr(race?.surface || ""),
-            distance: Number(race?.distance || 0) || 0
-          },
-          filters: {
-            yearFrom: state.yearFrom || "",
-            yearTo: state.yearTo || "",
-            selectedScope: state.selectedScope || "venue_surface",
-            distMin: state.distMin,
-            distMax: state.distMax,
-            metricMode: state.metricMode || "place",
-            syubetu: Array.from(state.selectedSyubetuSet || [])
-          }
+          horse_name: cleanStr(horse?.horse_name || personName || "")
         };
         const serialized = JSON.stringify(payload);
-        try { window.name = serialized; } catch (_) {}
         try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
         try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
       } catch (_) {}
@@ -1464,7 +1471,6 @@
     }
 
     function renderAnalyzer() {
-      syncShutubaRacesToTenkaiStorage();
       const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId);
       const headerCard = document.getElementById("selectedRaceHeaderCard");
       const container = document.getElementById("horseCardsContainer");
@@ -1589,7 +1595,7 @@
                 <div class="min-w-0 space-y-1.5">
                   <div class="flex flex-wrap items-center gap-2">
                     <h3 class="text-base font-black text-slate-900">${h.horse_name
-                      ? `<a href="${buildHorseHistoryUrl(h.horse_name, race, h)}" data-horse-name="${h.horse_name}" data-horse-no="${h.horse_no}" class="horse-history-link text-slate-900 hover:text-indigo-700 underline decoration-slate-300 hover:decoration-indigo-400 underline-offset-2 font-black">${h.horse_name}</a>`
+                      ? `<a href="${buildHorseHistoryUrl(h.horse_name)}" data-horse-name="${h.horse_name}" class="horse-history-link text-slate-900 hover:text-indigo-700 underline decoration-slate-300 hover:decoration-indigo-400 underline-offset-2 font-black">${h.horse_name}</a>`
                       : "-"
                     }</h3>
                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
@@ -1643,34 +1649,26 @@
       }).join("");
 
       container.querySelectorAll(".horse-history-link").forEach(link => {
-        const onPrepareHorseHistory = () => {
+        link.addEventListener("click", e => {
           const horseName = link.getAttribute("data-horse-name") || "";
-          const hNo = Number(link.getAttribute("data-horse-no") || 0);
-          const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || null;
-          writePersonHandoffPayload("horse", horseName, race, horseObj);
-          syncShutubaRacesToTenkaiStorage();
-          writeLocalStorageOracleFallback();
-          persistCurrentAnalyzerState().catch(() => {});
-        };
-        link.addEventListener("pointerdown", onPrepareHorseHistory, { passive: true });
-        link.addEventListener("mousedown", onPrepareHorseHistory);
-        link.addEventListener("touchstart", onPrepareHorseHistory, { passive: true });
-        link.addEventListener("click", onPrepareHorseHistory);
+          saveHorseHandoffQuick(horseName);
+          const targetUrl = buildHorseHistoryUrl(horseName);
+          link.setAttribute("href", targetUrl);
+          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+            e.preventDefault();
+            window.location.href = targetUrl;
+          }
+        });
       });
 
       container.querySelectorAll(".person-detail-link").forEach(link => {
-        const onPrepareHandoff = () => {
+        link.addEventListener("click", () => {
           const role = link.getAttribute("data-person-role") || "";
           const personName = link.getAttribute("data-person-name") || "";
           const hNo = Number(link.getAttribute("data-horse-no") || 0);
           const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || null;
           writePersonHandoffPayload(role, personName, race, horseObj);
-          writeLocalStorageOracleFallback();
-        };
-        link.addEventListener("pointerdown", onPrepareHandoff, { passive: true });
-        link.addEventListener("mousedown", onPrepareHandoff);
-        link.addEventListener("touchstart", onPrepareHandoff, { passive: true });
-        link.addEventListener("click", onPrepareHandoff);
+        });
       });
 
       container.querySelectorAll(".mark-btn").forEach(btn => {
@@ -1684,10 +1682,6 @@
         });
       });
     }
-
-    const IDB_NAME = "OracleRaceAnalyzerDB_v1";
-    const IDB_STORE = "state_store";
-    const IDB_KEY = "analyzer_state";
 
     function openAnalyzerDB(dbName = IDB_NAME, storeName = IDB_STORE) {
       return new Promise((resolve, reject) => {
@@ -1705,53 +1699,11 @@
       });
     }
 
-    function buildCompactSharedRecords(records) {
-      return (records || []).map(r => ({
-        race_id: r.race_id || "",
-        year: r.year || "",
-        venue: r.venue || "",
-        surface: r.surface || "",
-        baba: r.baba || "",
-        distance: r.distance || 0,
-        syubetu: r.syubetu || "未分類",
-        horse_no: r.horse_no || 0,
-        horse_name: r.horse_name || "",
-        sire: r.sire || "",
-        bms: r.bms || "",
-        jockey: r.jockey || "",
-        trainer: r.trainer || "",
-        time: extractTimeField(r),
-        time_diff: extractTimeDiffField(r),
-        finish_rank: r.finishRank ?? r.finish_rank ?? 99
-      }));
-    }
-
-    function writeLocalStorageOracleFallback() {
-      try {
-        const recs = state.oracleIndex?.records || [];
-        if (!recs.length) return false;
-        const compactRecs = buildCompactSharedRecords(recs);
-        const payload = JSON.stringify({
-          fileName: state.oracleFileName,
-          savedAt: Date.now(),
-          isCustom: Boolean(state.isCustomOracle),
-          race_records: compactRecs
-        });
-        if (payload.length > 4200000) return false;
-        localStorage.setItem(LOCAL_ORACLE_FALLBACK_KEY, payload);
-        return true;
-      } catch (_) {
-        try { localStorage.removeItem(LOCAL_ORACLE_FALLBACK_KEY); } catch (__) {}
-        return false;
-      }
-    }
-
     async function syncSharedOracleStore() {
-      const lsOk = writeLocalStorageOracleFallback();
       try {
         const db = await openAnalyzerDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
-        const compactRecs = buildCompactSharedRecords(state.oracleIndex?.records || []);
-        const idbOk = await new Promise(resolve => {
+        const compactRecs = getCompactOracleRecords();
+        return await new Promise(resolve => {
           const tx = db.transaction(SHARED_ORACLE_STORE, "readwrite");
           tx.objectStore(SHARED_ORACLE_STORE).put({
             fileName: state.oracleFileName,
@@ -1764,9 +1716,8 @@
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
         });
-        return idbOk || lsOk;
       } catch (_) {
-        return lsOk;
+        return false;
       }
     }
 
@@ -1792,10 +1743,10 @@
 
     async function persistCurrentAnalyzerState() {
       syncShutubaRacesToTenkaiStorage();
+      const compactRecs = getCompactOracleRecords();
       const sharedOk = await syncSharedOracleStore();
       try {
         const db = await openAnalyzerDB();
-        const compactRecs = buildCompactSharedRecords(state.oracleIndex?.records || []);
         const payload = {
           savedAt: Date.now(),
           shutubaRaces: state.shutubaRaces,
@@ -1843,11 +1794,17 @@
           : cached.rawOracleData;
 
         if (oracleSource) {
+          if (Array.isArray(cached.compactOracleRecords)) {
+            state.compactOracleCache = cached.compactOracleRecords;
+          }
           state.oracleIndex = await buildOracleIndexAsync(oracleSource);
+          if (Array.isArray(cached.compactOracleRecords)) {
+            state.compactOracleCache = cached.compactOracleRecords;
+          }
           state.isCustomOracle = Boolean(cached.isCustomOracle);
           state.oracleFileName = cached.oracleFileName || "キャッシュ実績DB";
           state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
-          await syncSharedOracleStore();
+          syncSharedOracleStore().catch(() => {});
         }
         if (cached.marksByRace && typeof cached.marksByRace === "object") {
           state.marksByRace = cached.marksByRace;
@@ -1990,16 +1947,8 @@
 
       const openTenkaiBtn = document.getElementById("openTenkaiTabBtn");
       if (openTenkaiBtn) {
-        openTenkaiBtn.addEventListener("pointerdown", syncShutubaRacesToTenkaiStorage, { passive: true });
         openTenkaiBtn.addEventListener("click", syncShutubaRacesToTenkaiStorage);
       }
-
-      window.addEventListener("pageshow", syncShutubaRacesToTenkaiStorage);
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") {
-          syncShutubaRacesToTenkaiStorage();
-        }
-      });
 
       const shutubaLoadBtn = document.getElementById("shutubaLoadBtn");
       const shutubaInput = document.getElementById("shutubaFileInput");
@@ -2063,8 +2012,7 @@
             updateSourceBadge();
             renderAnalyzer();
             const saved = await persistCurrentAnalyzerState();
-            const timeCount = (state.oracleIndex.records || []).filter(r => Boolean(r.time)).length;
-            showBanner(`Oracle実績JSON「${file.name}」を読み込みました（${state.oracleIndex.records.length.toLocaleString()}件・タイム有${timeCount.toLocaleString()}件${saved ? "・保存済" : ""}）。`, "success");
+            showBanner(`Oracle実績JSON「${file.name}」を読み込みました（${state.oracleIndex.records.length.toLocaleString()}件${saved ? "・保存済" : ""}）。`, "success");
           } catch (err) {
             showBanner(`Oracle実績JSON読込エラー: ${err?.message || err}`, "error");
           } finally {
@@ -2254,8 +2202,6 @@
       });
     }
 
-    const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
-
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
       return new Promise(resolve => {
         const banner = document.getElementById("networkConfirmBanner");
@@ -2294,19 +2240,6 @@
         return false;
       }
       return syncFromGitHubManifest(forceRefresh);
-    }
-
-    function registerOfflineServiceWorker() {
-      try {
-        if (
-          "serviceWorker" in navigator &&
-          (window.location.protocol === "https:" ||
-            window.location.hostname === "localhost" ||
-            window.location.hostname === "127.0.0.1")
-        ) {
-          navigator.serviceWorker.register("./sw.js").catch(() => {});
-        }
-      } catch (_) {}
     }
 
     async function fetchGitHubJson(relativePath, forceRefresh = false) {
@@ -2437,32 +2370,26 @@
 
     async function initApp() {
       try {
-        registerOfflineServiceWorker();
-        state.oracleIndex = await buildOracleIndexAsync(SAMPLE_ORACLE_DB);
-        state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
         setupUIListeners();
         populateShutubaFilters();
-        populateYearFilterSelect();
         const initRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
         syncDistanceInputsFromRace(initRace);
-        populateSyubetuCheckboxes();
         updateSourceBadge();
-        renderAnalyzer();
+        syncFixedBarOffsets();
 
         const restored = await restoreAnalyzerStateFromCache();
+        if (!restored) {
+          state.oracleIndex = await buildOracleIndexAsync(SAMPLE_ORACLE_DB);
+          state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
+          populateYearFilterSelect();
+          populateSyubetuCheckboxes();
+          updateSourceBadge();
+          renderAnalyzer();
+        }
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
         syncDistanceInputsFromRace(curRace);
         renderAnalyzer();
         syncFixedBarOffsets();
-        syncShutubaRacesToTenkaiStorage();
-        if (navigator.onLine === false) {
-          showBanner(
-            restored
-              ? "オフライン環境のため、保存済みキャッシュからデータを復元しました。"
-              : "オフライン環境です。利用可能なキャッシュデータを確認してください。",
-            "info"
-          );
-        }
       } catch (err) {
         showBanner(`初期化エラー: ${err?.message || err}`, "error");
       }

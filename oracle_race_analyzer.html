@@ -970,6 +970,7 @@
 
           const venue = cleanStr(r.venue ?? r.VENUE ?? r.KAISAI ?? "");
           const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "");
+          const baba = cleanStr(r.baba ?? r.BABA ?? r.track_condition ?? r.BABA_STATE ?? "");
           const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
           const syubetu = cleanStr(r.syubetu ?? r.SYUBETU ?? r.jyouken ?? r.JYOUKEN ?? "") || "未分類";
           const horseNo = Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0;
@@ -978,7 +979,9 @@
           const bms = cleanStr(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
           const jockey = cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
           const trainer = cleanStr(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
-          const rankRaw = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
+          const time = cleanStr(r.time ?? r.TIME ?? r.走破時計 ?? r.走破タイム ?? r.タイム ?? r.SOHATI ?? r.sohati ?? r.TIME_STR ?? r.time_str ?? "");
+          const timeDiff = cleanStr(r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? "");
+          const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
           const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
 
           const pay = payoutMap.get(`${rid}_${horseNo}`) || { win: 0, place: 0 };
@@ -995,6 +998,7 @@
             year,
             venue,
             surface,
+            baba,
             distance,
             syubetu,
             horse_no: horseNo,
@@ -1003,6 +1007,8 @@
             bms,
             jockey,
             trainer,
+            time,
+            time_diff: timeDiff,
             horseNameKey,
             sireKey,
             bmsKey,
@@ -1320,6 +1326,17 @@
       return `./jockey_trainer_analyzer.html?${params.toString()}`;
     }
 
+    function buildHorseHistoryUrl(horseName, race, horse) {
+      const params = new URLSearchParams();
+      params.set("horseName", cleanStr(horseName));
+      if (race?.venue) params.set("venue", cleanStr(race.venue));
+      if (race?.surface) params.set("surface", cleanStr(race.surface));
+      if (race?.distance) params.set("distance", String(Number(race.distance) || ""));
+      if (horse?.jockey) params.set("jockey", cleanStr(horse.jockey));
+      if (horse?.trainer) params.set("trainer", cleanStr(horse.trainer));
+      return `./horse_history_analyzer.html?${params.toString()}`;
+    }
+
     function writePersonHandoffPayload(role, personName, race, horse) {
       try {
         const payload = {
@@ -1330,6 +1347,8 @@
           trainer: cleanStr(horse?.trainer || ""),
           horse_name: cleanStr(horse?.horse_name || ""),
           horse_no: Number(horse?.horse_no || 0) || 0,
+          sire: cleanStr(horse?.sire || ""),
+          bms: cleanStr(horse?.bms || ""),
           venue: cleanStr(race?.venue || ""),
           surface: cleanStr(race?.surface || ""),
           distance: Number(race?.distance || 0) || 0,
@@ -1537,7 +1556,10 @@
 
                 <div class="min-w-0 space-y-1.5">
                   <div class="flex flex-wrap items-center gap-2">
-                    <h3 class="text-base font-black text-slate-900">${h.horse_name}</h3>
+                    <h3 class="text-base font-black text-slate-900">${h.horse_name
+                      ? `<a href="${buildHorseHistoryUrl(h.horse_name, race, h)}" data-horse-name="${h.horse_name}" data-horse-no="${h.horse_no}" class="horse-history-link text-slate-900 hover:text-indigo-700 underline decoration-slate-300 hover:decoration-indigo-400 underline-offset-2 font-black">${h.horse_name}</a>`
+                      : "-"
+                    }</h3>
                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
                       currentMark ? "bg-amber-400 text-slate-950 font-black" : "bg-slate-100 text-slate-500"
                     }">${currentMark || "印なし"}</span>
@@ -1587,6 +1609,22 @@
           </article>
         `;
       }).join("");
+
+      container.querySelectorAll(".horse-history-link").forEach(link => {
+        const onPrepareHorseHistory = () => {
+          const horseName = link.getAttribute("data-horse-name") || "";
+          const hNo = Number(link.getAttribute("data-horse-no") || 0);
+          const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || null;
+          writePersonHandoffPayload("horse", horseName, race, horseObj);
+          syncShutubaRacesToTenkaiStorage();
+          writeLocalStorageOracleFallback();
+          persistCurrentAnalyzerState().catch(() => {});
+        };
+        link.addEventListener("pointerdown", onPrepareHorseHistory, { passive: true });
+        link.addEventListener("mousedown", onPrepareHorseHistory);
+        link.addEventListener("touchstart", onPrepareHorseHistory, { passive: true });
+        link.addEventListener("click", onPrepareHorseHistory);
+      });
 
       container.querySelectorAll(".person-detail-link").forEach(link => {
         const onPrepareHandoff = () => {
@@ -1641,6 +1679,7 @@
         year: r.year || "",
         venue: r.venue || "",
         surface: r.surface || "",
+        baba: r.baba || "",
         distance: r.distance || 0,
         syubetu: r.syubetu || "未分類",
         horse_no: r.horse_no || 0,
@@ -1649,6 +1688,8 @@
         bms: r.bms || "",
         jockey: r.jockey || "",
         trainer: r.trainer || "",
+        time: r.time || "",
+        time_diff: r.time_diff || "",
         finish_rank: r.finishRank ?? r.finish_rank ?? 99
       }));
     }

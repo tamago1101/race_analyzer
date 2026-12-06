@@ -1,0 +1,1740 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>競走馬 過去出走履歴ビューア</title>
+  <style>
+    :root {
+      --top-bar-h: 64px;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #f8fafc;
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", "Inter", sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-overflow-scrolling: touch;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    header, main, section, article, div, footer {
+      max-width: 100%;
+    }
+    select, input, button, label, a {
+      font-family: inherit;
+      max-width: 100%;
+      touch-action: manipulation;
+    }
+    @media (pointer: coarse) {
+      select, input[type="text"], input[type="number"] {
+        font-size: 16px !important;
+      }
+      button, label {
+        min-height: 36px;
+      }
+    }
+
+    .hidden { display: none !important; }
+    .min-h-screen { min-height: 100vh; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .overflow-x-hidden { overflow-x: hidden; }
+    .overflow-x-auto { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .bg-slate-50 { background-color: #f8fafc; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .bg-slate-200 { background-color: #e2e8f0; }
+    .bg-slate-700 { background-color: #334155; }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-white { background-color: #ffffff; }
+    .bg-emerald-50 { background-color: #ecfdf5; }
+    .bg-rose-50 { background-color: #fff1f2; }
+    .bg-rose-600 { background-color: #e11d48; }
+    .bg-rose-700\/80 { background-color: rgba(190, 18, 60, 0.88); }
+    .bg-sky-50 { background-color: #f0f9ff; }
+    .bg-indigo-50 { background-color: #eef2ff; }
+    .bg-indigo-600 { background-color: #4f46e5; }
+    .text-white { color: #ffffff; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-700 { color: #334155; }
+    .text-slate-800 { color: #1e293b; }
+    .text-slate-900 { color: #0f172a; }
+    .text-indigo-700 { color: #4338ca; }
+    .text-emerald-900 { color: #064e3b; }
+    .text-rose-900 { color: #881337; }
+    .text-sky-900 { color: #0c4a6e; }
+    .border { border: 1px solid #e2e8f0; }
+    .border-t { border-top: 1px solid #e2e8f0; }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .border-slate-300 { border-color: #cbd5e1; }
+    .border-indigo-200 { border-color: #c7d2fe; }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-rose-200 { border-color: #fecdd3; }
+    .border-sky-200 { border-color: #bae6fd; }
+    .rounded-lg { border-radius: 8px; }
+    .rounded-xl { border-radius: 12px; }
+    .rounded-2xl { border-radius: 16px; }
+    .rounded-full { border-radius: 9999px; }
+    .shadow-sm { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .max-w-7xl { max-width: 80rem; }
+    .w-full { width: 100%; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .min-w-0 { min-width: 0; }
+    .shrink-0 { flex-shrink: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text-xs { font-size: 12px; line-height: 16px; }
+    .text-sm { font-size: 14px; line-height: 20px; }
+    .text-base { font-size: 16px; line-height: 24px; }
+    .text-lg { font-size: 18px; line-height: 26px; }
+    .text-xl { font-size: 20px; line-height: 28px; }
+    .font-bold { font-weight: 700; }
+    .font-black { font-weight: 900; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .cursor-pointer { cursor: pointer; }
+    .transition { transition: all 0.15s ease; }
+    .hover\:bg-slate-600:hover { background-color: #475569; }
+    .hover\:bg-indigo-500:hover { background-color: #6366f1; }
+    .hover\:bg-rose-600:hover { background-color: #e11d48; }
+
+    @media (min-width: 640px) {
+      .sm\:p-5 { padding: 1.25rem; }
+      .sm\:text-xl { font-size: 20px; line-height: 28px; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+    }
+
+    .fixed-top-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+    }
+
+    main.app-main {
+      padding-top: calc(var(--top-bar-h) + 16px);
+      padding-bottom: 40px;
+    }
+
+    .back-link-btn {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+
+    .horse-split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 768px) {
+      .horse-split-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .suggest-box {
+      position: relative;
+    }
+    .suggest-list {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 30;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+    }
+    .suggest-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid #f1f5f9;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .suggest-item:last-child {
+      border-bottom: 0;
+    }
+    .suggest-item:hover, .suggest-item.active {
+      background-color: #eef2ff;
+      color: #3730a3;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (min-width: 640px) {
+      .filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 1024px) {
+      .filter-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .agg-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (min-width: 768px) {
+      .agg-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .rank-1 {
+      color: #b91c1c;
+      background-color: #fee2e2;
+      border: 1px solid #fca5a5;
+    }
+    .rank-2 {
+      color: #92400e;
+      background-color: #fef3c7;
+      border: 1px solid #fcd34d;
+    }
+    .rank-3 {
+      color: #1d4ed8;
+      background-color: #dbeafe;
+      border: 1px solid #93c5fd;
+    }
+    .rank-other {
+      color: #0f172a;
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+    }
+
+    .history-table, .agg-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .history-table {
+      min-width: 900px;
+    }
+    .agg-table {
+      min-width: 280px;
+    }
+    .history-table th, .agg-table th {
+      background-color: #0f172a;
+      color: #ffffff;
+      font-weight: 800;
+      padding: 8px 10px;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 2px solid #334155;
+    }
+    .history-table td, .agg-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+      white-space: nowrap;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .history-table tbody tr:hover, .agg-table tbody tr:hover {
+      background-color: #f8fafc;
+    }
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 900;
+      min-width: 44px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+  <header id="topFixedHeader" class="fixed-top-header">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <a id="backToAnalyzerLink" href="./oracle_race_analyzer.html"
+           class="back-link-btn px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-black transition shrink-0">
+          ← 分析画面へ戻る
+        </a>
+        <span class="text-sm sm:text-base font-black tracking-tight text-white truncate">競走馬 過去出走履歴</span>
+        <span id="dataSourceBadge" class="text-[11px] font-bold text-slate-300 truncate">データ確認中...</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label style="position:relative;display:inline-flex;align-items:center;" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black cursor-pointer transition">
+          <span>過去実績JSON読込</span>
+          <input type="file" id="historyOracleInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
+        </label>
+        <button id="syncGitHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
+          GitHub最新取得
+        </button>
+        <button id="clearCacheBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
+          キャッシュ削除
+        </button>
+        <button id="reloadDataBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+          再読込
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main max-w-7xl mx-auto px-4 space-y-4">
+    <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
+
+    <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
+        <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
+      </div>
+    </div>
+
+    <section id="horseSummaryCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+      <div class="horse-split-grid">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="horseSearchInput" class="text-xs font-black text-slate-700">① 馬名検索（サジェスト）</label>
+            <button id="clearSearchBtn" type="button" class="px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold transition">
+              クリア
+            </button>
+          </div>
+          <div class="suggest-box">
+            <input
+              id="horseSearchInput"
+              type="text"
+              list="horseSuggestDatalist"
+              autocomplete="off"
+              placeholder="馬名を入力して候補を選択..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800"
+            />
+            <datalist id="horseSuggestDatalist"></datalist>
+            <div id="horseSuggestDropdown" class="suggest-list hidden"></div>
+          </div>
+          <div id="suggestHintText" class="text-[11px] font-bold text-slate-500">
+            
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="horseSelect" class="text-xs font-black text-indigo-700">② 正式馬名選択・表示</label>
+            <span id="availableHorseCountBadge" class="px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 text-[11px] font-black">0頭</span>
+          </div>
+          <select id="horseSelect" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm font-black text-slate-900"></select>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div>
+              
+              <strong id="targetHorseTitle" class="text-base sm:text-lg font-black text-slate-900">-</strong>
+            </div>
+            <div id="targetHorseMeta" class="flex flex-wrap items-center gap-1.5 text-xs font-black"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-black text-slate-900">絞り込みフィルタ</h2>
+        <button id="resetFiltersBtn" type="button" class="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black transition">
+          フィルタリセット
+        </button>
+      </div>
+
+      <div class="filter-grid">
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="text-xs font-black text-slate-700">距離範囲 (m)</div>
+          <div class="flex items-center gap-1.5">
+            <input id="minDistInput" type="number" step="100" min="0" placeholder="下限 (例:1200)"
+                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800" />
+            <span class="text-xs font-bold text-slate-500">〜</span>
+            <input id="maxDistInput" type="number" step="100" min="0" placeholder="上限 (例:2000)"
+                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800" />
+          </div>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <label for="venueFilterSelect" class="block text-xs font-black text-slate-700">競馬場</label>
+          <select id="venueFilterSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+            <option value="">すべて</option>
+          </select>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <label for="surfaceFilterSelect" class="block text-xs font-black text-slate-700">芝・ダート</label>
+          <select id="surfaceFilterSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+            <option value="">すべて</option>
+          </select>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <label for="babaFilterSelect" class="block text-xs font-black text-slate-700">馬場状態</label>
+          <select id="babaFilterSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+            <option value="">すべて</option>
+          </select>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <label for="distPresetSelect" class="block text-xs font-black text-slate-700">距離区分クイック指定</label>
+          <select id="distPresetSelect" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+            <option value="">指定なし</option>
+            <option value="0-1400">短距離 (〜1400m)</option>
+            <option value="1401-1800">マイル〜中距離 (1401〜1800m)</option>
+            <option value="1801-2200">中距離 (1801〜2200m)</option>
+            <option value="2201-9999">長距離 (2201m〜)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-black text-slate-900">条件別集計（1着-2着-3着-4着以下）</h2>
+        <span class="text-xs font-bold text-slate-500">現在の絞り込み条件を反映</span>
+      </div>
+
+      <div class="agg-grid">
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 text-xs font-black text-slate-800">競馬場ごと</div>
+          <div class="overflow-x-auto">
+            <table class="agg-table">
+              <thead>
+                <tr>
+                  <th>競馬場</th>
+                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>出走数</th>
+                </tr>
+              </thead>
+              <tbody id="aggVenueBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 text-xs font-black text-slate-800">距離ごと</div>
+          <div class="overflow-x-auto">
+            <table class="agg-table">
+              <thead>
+                <tr>
+                  <th>距離</th>
+                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>出走数</th>
+                </tr>
+              </thead>
+              <tbody id="aggDistanceBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 text-xs font-black text-slate-800">芝・ダートごと</div>
+          <div class="overflow-x-auto">
+            <table class="agg-table">
+              <thead>
+                <tr>
+                  <th>芝・ダート</th>
+                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>出走数</th>
+                </tr>
+              </thead>
+              <tbody id="aggSurfaceBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 text-xs font-black text-slate-800">馬場状態ごと</div>
+          <div class="overflow-x-auto">
+            <table class="agg-table">
+              <thead>
+                <tr>
+                  <th>馬場状態</th>
+                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>出走数</th>
+                </tr>
+              </thead>
+              <tbody id="aggBabaBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-black text-slate-900">過去出走履歴（新しい順）</h2>
+        <span id="historyCountBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-black">0走</span>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>年月日</th>
+              <th>開催場</th>
+              <th>芝・ダ</th>
+              <th>馬場</th>
+              <th>距離</th>
+              <th>レース名</th>
+              <th>馬番</th>
+              <th>着順</th>
+              <th>騎手</th>
+              <th>タイム</th>
+              <th>1着馬</th>
+              <th>タイム差</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+            <tr>
+              <td colspan="12" style="text-align:center;padding:24px;color:#64748b;">データを読み込んでいます...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const TENKAI_SHARED_SHUTUBA_KEY = "tenkai_shared_shutuba_races_v1";
+    const LOCAL_ORACLE_FALLBACK_KEY = "keiba_shared_oracle_ls_v1";
+    const ANALYZER_DB_NAME = "OracleRaceAnalyzerDB_v1";
+    const ANALYZER_STORE = "state_store";
+    const ANALYZER_KEY = "analyzer_state";
+    const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
+    const SHARED_ORACLE_STORE = "oracle_store";
+    const SHARED_ORACLE_KEY = "shared_oracle_dataset";
+    const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
+
+    const state = {
+      horseName: "",
+      shutubaRaces: [],
+      records: [],
+      sourceLabel: "未読込",
+      filters: {
+        minDist: null,
+        maxDist: null,
+        venue: "",
+        surface: "",
+        baba: ""
+      },
+      suggestIndex: -1
+    };
+
+    function syncTopHeaderOffset() {
+      const headerEl = document.getElementById("topFixedHeader");
+      if (!headerEl) return;
+      const h = Math.max(52, Math.round(headerEl.getBoundingClientRect().height));
+      document.documentElement.style.setProperty("--top-bar-h", `${h}px`);
+    }
+
+    function cleanStr(v) {
+      return String(v ?? "").replace(/\u3000/g, " ").trim();
+    }
+
+    function normKey(v) {
+      return cleanStr(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function parseJsonText(raw) {
+      const cleaned = String(raw || "").replace(/^\uFEFF/, "").trim();
+      let parsed = JSON.parse(cleaned);
+      if (typeof parsed === "string") {
+        parsed = JSON.parse(parsed);
+      }
+      return parsed;
+    }
+
+    function yieldToMainThread() {
+      return new Promise(resolve => setTimeout(resolve, 0));
+    }
+
+    function findArrayByKeys(obj, candidateKeys, depth = 0) {
+      if (!obj || typeof obj !== "object" || depth > 4) return null;
+      if (Array.isArray(obj)) return obj;
+      for (const k of candidateKeys) {
+        if (Array.isArray(obj[k])) return obj[k];
+      }
+      const lowerMap = new Map(Object.entries(obj).map(([k, v]) => [k.toLowerCase(), v]));
+      for (const k of candidateKeys) {
+        const v = lowerMap.get(k.toLowerCase());
+        if (Array.isArray(v)) return v;
+      }
+      for (const v of Object.values(obj)) {
+        if (v && typeof v === "object") {
+          const found = findArrayByKeys(v, candidateKeys, depth + 1);
+          if (Array.isArray(found)) return found;
+        }
+      }
+      return null;
+    }
+
+    function extractPastRacesField(obj) {
+      if (!obj || typeof obj !== "object") return [];
+      const rawPast = Array.isArray(obj.past_races)
+        ? obj.past_races
+        : (Array.isArray(obj.past) ? obj.past : (Array.isArray(obj.history) ? obj.history : []));
+      return rawPast;
+    }
+
+    function normalizeShutubaJSON(raw) {
+      const rawRaces = Array.isArray(raw)
+        ? raw
+        : (findArrayByKeys(raw, ["races", "shutuba", "shutuba_races", "data"]) || []);
+      if (!Array.isArray(rawRaces)) return [];
+
+      const isFlatHorseList = rawRaces.length > 0 && !Array.isArray(rawRaces[0]?.horses) && !Array.isArray(rawRaces[0]?.entries);
+      if (isFlatHorseList) {
+        const grouped = new Map();
+        rawRaces.forEach((row, idx) => {
+          if (!row || typeof row !== "object") return;
+          const date = cleanStr(row.date ?? row.DATE ?? row.kaisai_date ?? "開催日未定");
+          const venue = cleanStr(row.venue ?? row.VENUE ?? row.kaisai ?? row.KAISAI ?? "開催場未定");
+          const raceNo = Number(row.race_no ?? row.RACE_NO ?? row.NO ?? 0) || 0;
+          const raceName = cleanStr(row.race_name ?? row.RACE_NAME ?? row.RACENM ?? `${raceNo}R`);
+          const surface = cleanStr(row.surface ?? row.SURFACE ?? row.TRACK ?? "芝");
+          const distance = Number(String(row.distance ?? row.DISTANCE ?? row.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+          const id = cleanStr(row.shutuba_id ?? row.race_id ?? `${date}_${venue}_${raceNo}_${raceName}`);
+
+          if (!grouped.has(id)) {
+            grouped.set(id, {
+              shutuba_id: id || `race_${idx}`,
+              date,
+              venue,
+              race_no: raceNo,
+              race_name: raceName,
+              surface,
+              distance,
+              horses: []
+            });
+          }
+          grouped.get(id).horses.push({
+            waku: Number(row.waku ?? row.WAKU ?? row.wakuban ?? 0) || 0,
+            horse_no: Number(row.horse_no ?? row.HORSE_NO ?? row.UMABAN ?? (grouped.get(id).horses.length + 1)) || 1,
+            horse_name: cleanStr(row.horse_name ?? row.HORSE_NAME ?? row.UMANM ?? "馬名不明"),
+            sire: cleanStr(row.sire ?? row.SIRE ?? row.SIRENM ?? ""),
+            bms: cleanStr(row.bms ?? row.BMS ?? row.BROODMARE ?? ""),
+            jockey: cleanStr(row.jockey ?? row.JOCKEY ?? row.KISYUNM ?? ""),
+            trainer: cleanStr(row.trainer ?? row.TRAINER ?? row.TRAINERNM ?? ""),
+            past_races: extractPastRacesField(row)
+          });
+        });
+        return Array.from(grouped.values()).filter(r => r.horses.length > 0);
+      }
+
+      return rawRaces.map((r, idx) => {
+        const rawHorses = Array.isArray(r.horses) ? r.horses : (Array.isArray(r.entries) ? r.entries : []);
+        const date = cleanStr(r.date ?? r.DATE ?? r.kaisai_date ?? "開催日未定");
+        const venue = cleanStr(r.venue ?? r.VENUE ?? r.kaisai ?? r.KAISAI ?? "開催場未定");
+        const raceNo = Number(r.race_no ?? r.RACE_NO ?? r.NO ?? (idx + 1)) || (idx + 1);
+        const raceName = cleanStr(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? `${raceNo}R`);
+        const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "芝");
+        const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+        const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
+
+        const horses = rawHorses.map((h, hIdx) => ({
+          waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 0) || 0,
+          horse_no: Number(h.horse_no ?? h.HORSE_NO ?? h.UMABAN ?? (hIdx + 1)) || (hIdx + 1),
+          horse_name: cleanStr(h.horse_name ?? h.HORSE_NAME ?? h.UMANM ?? "馬名不明"),
+          sire: cleanStr(h.sire ?? h.SIRE ?? h.SIRENM ?? ""),
+          bms: cleanStr(h.bms ?? h.BMS ?? h.BROODMARE ?? ""),
+          jockey: cleanStr(h.jockey ?? h.JOCKEY ?? h.KISYUNM ?? ""),
+          trainer: cleanStr(h.trainer ?? h.TRAINER ?? h.TRAINERNM ?? ""),
+          past_races: extractPastRacesField(h)
+        }));
+
+        return {
+          shutuba_id: shutubaId,
+          date,
+          venue,
+          race_no: raceNo,
+          race_name: raceName,
+          surface,
+          distance,
+          horses
+        };
+      }).filter(r => r.horses.length > 0);
+    }
+
+    function normalizeOracleDB(raw) {
+      const records = findArrayByKeys(raw, ["race_records", "records", "race_data"]) || [];
+      const master = findArrayByKeys(raw, ["horse_master", "sire_master", "master"]) || [];
+      const payouts = findArrayByKeys(raw, ["payouts", "paytra", "haraimodoshi"]) || [];
+      return {
+        records: Array.isArray(records) ? records : [],
+        master: Array.isArray(master) ? master : [],
+        payouts: Array.isArray(payouts) ? payouts : []
+      };
+    }
+
+    function showBanner(msg, type = "info") {
+      const el = document.getElementById("statusBanner");
+      if (!el) return;
+      el.classList.remove(
+        "hidden",
+        "bg-emerald-50", "text-emerald-900", "border-emerald-200",
+        "bg-rose-50", "text-rose-900", "border-rose-200",
+        "bg-sky-50", "text-sky-900", "border-sky-200"
+      );
+      if (type === "error") {
+        el.classList.add("bg-rose-50", "text-rose-900", "border-rose-200");
+      } else if (type === "success") {
+        el.classList.add("bg-emerald-50", "text-emerald-900", "border-emerald-200");
+      } else {
+        el.classList.add("bg-sky-50", "text-sky-900", "border-sky-200");
+      }
+      el.textContent = msg;
+      syncTopHeaderOffset();
+    }
+
+    function openDB(dbName, storeName) {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window) || !window.indexedDB) {
+          reject(new Error("IndexedDB非対応"));
+          return;
+        }
+        const req = indexedDB.open(dbName, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(storeName)) {
+            db.createObjectStore(storeName);
+          }
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target?.error || new Error("IndexedDBオープン失敗"));
+      });
+    }
+
+    async function readIDBKey(dbName, storeName, key) {
+      try {
+        const db = await openDB(dbName, storeName);
+        return await new Promise(resolve => {
+          const tx = db.transaction(storeName, "readonly");
+          const req = tx.objectStore(storeName).get(key);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function buildCompactSharedRecords(records) {
+      return (records || []).map(r => ({
+        race_id: r.race_id || "",
+        year: r.year || "",
+        venue: r.venue || "",
+        surface: r.surface || "",
+        baba: r.baba || "",
+        distance: r.distance || 0,
+        syubetu: r.syubetu || "未分類",
+        horse_no: r.horse_no || 0,
+        horse_name: r.horse_name || "",
+        sire: r.sire || "",
+        bms: r.bms || "",
+        jockey: r.jockey || "",
+        trainer: r.trainer || "",
+        time: r.time || "",
+        time_diff: r.time_diff || r.rawTimeDiff || "",
+        finish_rank: r.finish_rank ?? r.finishRank ?? 99
+      }));
+    }
+
+    async function persistRecordsToCache(records, label) {
+      const compactRecs = buildCompactSharedRecords(records);
+      try {
+        const payloadStr = JSON.stringify({
+          fileName: label,
+          savedAt: Date.now(),
+          isCustom: true,
+          race_records: compactRecs
+        });
+        if (payloadStr.length <= 4200000) {
+          localStorage.setItem(LOCAL_ORACLE_FALLBACK_KEY, payloadStr);
+        }
+      } catch (_) {}
+
+      try {
+        const sdb = await openDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
+        await new Promise(resolve => {
+          const tx = sdb.transaction(SHARED_ORACLE_STORE, "readwrite");
+          tx.objectStore(SHARED_ORACLE_STORE).put({
+            fileName: label,
+            savedAt: Date.now(),
+            isCustom: true,
+            race_records: compactRecs,
+            horse_master: [],
+            payouts: []
+          }, SHARED_ORACLE_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {}
+
+      try {
+        const adb = await openDB(ANALYZER_DB_NAME, ANALYZER_STORE);
+        const existing = await new Promise(resolve => {
+          const tx = adb.transaction(ANALYZER_STORE, "readonly");
+          const req = tx.objectStore(ANALYZER_STORE).get(ANALYZER_KEY);
+          req.onsuccess = () => resolve(req.result || {});
+          req.onerror = () => resolve({});
+        });
+        existing.savedAt = Date.now();
+        existing.shutubaRaces = state.shutubaRaces || existing.shutubaRaces || [];
+        existing.compactOracleRecords = compactRecs;
+        existing.isCustomOracle = true;
+        existing.oracleFileName = label;
+        await new Promise(resolve => {
+          const tx = adb.transaction(ANALYZER_STORE, "readwrite");
+          tx.objectStore(ANALYZER_STORE).put(existing, ANALYZER_KEY);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {}
+    }
+
+    async function clearAllCachedData() {
+      try { localStorage.removeItem(LOCAL_ORACLE_FALLBACK_KEY); } catch (_) {}
+      try { localStorage.removeItem(TENKAI_SHARED_SHUTUBA_KEY); } catch (_) {}
+      try {
+        const db = await openDB(ANALYZER_DB_NAME, ANALYZER_STORE);
+        await new Promise(resolve => {
+          const tx = db.transaction(ANALYZER_STORE, "readwrite");
+          tx.objectStore(ANALYZER_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {}
+      try {
+        const sdb = await openDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
+        await new Promise(resolve => {
+          const tx = sdb.transaction(SHARED_ORACLE_STORE, "readwrite");
+          tx.objectStore(SHARED_ORACLE_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {}
+    }
+
+    function readHandoffPayload() {
+      const candidates = [];
+      try {
+        const q = new URLSearchParams(window.location.search);
+        const qHorse = cleanStr(q.get("horseName") || q.get("horse_name") || q.get("name") || "");
+        if (qHorse) candidates.push({ horse_name: qHorse });
+      } catch (_) {}
+
+      for (const getter of [
+        () => {
+          try { return window.name ? JSON.parse(window.name) : null; } catch (_) { return null; }
+        },
+        () => {
+          try {
+            const s = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
+            return s ? JSON.parse(s) : null;
+          } catch (_) { return null; }
+        },
+        () => {
+          try {
+            const s = localStorage.getItem(HANDOFF_STORAGE_KEY);
+            return s ? JSON.parse(s) : null;
+          } catch (_) { return null; }
+        }
+      ]) {
+        const p = getter();
+        if (p && typeof p === "object") candidates.push(p);
+      }
+
+      candidates.sort((a, b) => Number(b?.updatedAt || 0) - Number(a?.updatedAt || 0));
+      return candidates[0] || null;
+    }
+
+    function extractRaceDateFromRaceId(raceId) {
+      const s = cleanStr(raceId);
+      if (s.length >= 29) {
+        const yyyymmdd = s.slice(21, 29);
+        if (/^\d{8}$/.test(yyyymmdd)) {
+          return {
+            ymd: yyyymmdd,
+            formatted: `${yyyymmdd.slice(0, 4)}/${yyyymmdd.slice(4, 6)}/${yyyymmdd.slice(6, 8)}`
+          };
+        }
+      }
+      const m = s.match(/(19\d{2}|20\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])/);
+      if (m) {
+        return {
+          ymd: m[0],
+          formatted: `${m[1]}/${m[2]}/${m[3]}`
+        };
+      }
+      return { ymd: "00000000", formatted: "-" };
+    }
+
+    function parseTimeToSeconds(timeStr) {
+      const s = cleanStr(timeStr);
+      if (!s) return null;
+
+      const colonParts = s.split(":").map(x => x.trim()).filter(Boolean);
+      if (colonParts.length === 3) {
+        const mins = Number(colonParts[0]);
+        const secs = Number(colonParts[1]);
+        const fracRaw = colonParts[2].replace(/[^0-9]/g, "");
+        const frac = fracRaw ? Number(fracRaw) / Math.pow(10, fracRaw.length) : 0;
+        if (Number.isFinite(mins) && Number.isFinite(secs) && Number.isFinite(frac)) {
+          return mins * 60 + secs + frac;
+        }
+      }
+      if (colonParts.length === 2) {
+        const mins = Number(colonParts[0]);
+        const secs = Number(colonParts[1]);
+        if (Number.isFinite(mins) && Number.isFinite(secs)) {
+          return mins * 60 + secs;
+        }
+      }
+
+      const num = Number(s.replace(/[^0-9.]/g, ""));
+      return Number.isFinite(num) && num > 0 ? num : null;
+    }
+
+    function formatTimeDisplay(timeStr) {
+      const s = cleanStr(timeStr);
+      if (!s) return "-";
+      return s;
+    }
+
+    function formatTimeDiff(horseTimeStr, winnerTimeStr, finishRank) {
+      if (Number(finishRank) === 1) return "0.0";
+      const hSec = parseTimeToSeconds(horseTimeStr);
+      const wSec = parseTimeToSeconds(winnerTimeStr);
+      if (hSec === null || wSec === null) return "-";
+      const diff = Math.max(0, hSec - wSec);
+      if (!Number.isFinite(diff)) return "-";
+      return diff.toFixed(1);
+    }
+
+    function getRankBadgeClass(finishRank) {
+      const r = Number(finishRank);
+      if (r === 1) return "rank-1";
+      if (r === 2) return "rank-2";
+      if (r === 3) return "rank-3";
+      return "rank-other";
+    }
+
+    function formatRankLabel(finishRank) {
+      const r = Number(finishRank);
+      if (!Number.isFinite(r) || r <= 0 || r >= 99) return "着外";
+      return `${r}着`;
+    }
+
+    function normalizeRecords(rawArr) {
+      if (!Array.isArray(rawArr)) return [];
+      return rawArr.map(r => {
+        if (!r || typeof r !== "object") return null;
+        const raceId = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
+        const dateInfo = extractRaceDateFromRaceId(raceId);
+        const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
+        const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
+        const distNum = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+        const timeVal = cleanStr(
+          r.time ?? r.TIME ?? r.走破時計 ?? r.走破タイム ?? r.タイム ?? r.SOHATI ?? r.sohati ?? r.TIME_STR ?? r.time_str ?? ""
+        );
+        const rawDiffVal = cleanStr(
+          r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? ""
+        );
+        const babaVal = cleanStr(r.baba ?? r.BABA ?? r.track_condition ?? r.BABA_STATE ?? "");
+
+        return {
+          race_id: raceId,
+          ymd: dateInfo.ymd,
+          dateFormatted: dateInfo.formatted,
+          venue: cleanStr(r.venue ?? r.VENUE ?? r.KAISAI ?? ""),
+          surface: cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? ""),
+          baba: babaVal,
+          distance: distNum,
+          race_name: cleanStr(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? ""),
+          horse_no: Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0,
+          horse_name: cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? ""),
+          finish_rank: finishRank,
+          jockey: cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? ""),
+          time: timeVal,
+          rawTimeDiff: rawDiffVal
+        };
+      }).filter(Boolean);
+    }
+
+    async function loadAllData() {
+      const handoff = readHandoffPayload();
+      if (handoff) {
+        const hName = cleanStr(handoff.horse_name || handoff.horseName || "");
+        if (hName) state.horseName = hName;
+      }
+
+      try {
+        const tenkaiRaw = localStorage.getItem(TENKAI_SHARED_SHUTUBA_KEY);
+        if (tenkaiRaw) {
+          const parsed = JSON.parse(tenkaiRaw);
+          if (Array.isArray(parsed?.shutuba_races)) {
+            state.shutubaRaces = parsed.shutuba_races;
+          }
+        }
+      } catch (_) {}
+
+      const analyzerCache = await readIDBKey(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
+      if (analyzerCache) {
+        if (Array.isArray(analyzerCache.shutubaRaces) && analyzerCache.shutubaRaces.length > 0) {
+          state.shutubaRaces = analyzerCache.shutubaRaces;
+        }
+        if (Array.isArray(analyzerCache.compactOracleRecords) && analyzerCache.compactOracleRecords.length > 0) {
+          state.records = normalizeRecords(analyzerCache.compactOracleRecords);
+          state.sourceLabel = analyzerCache.oracleFileName || "分析画面キャッシュ";
+        }
+      }
+
+      if (state.records.length === 0) {
+        const sharedCache = await readIDBKey(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE, SHARED_ORACLE_KEY);
+        if (sharedCache && Array.isArray(sharedCache.race_records) && sharedCache.race_records.length > 0) {
+          state.records = normalizeRecords(sharedCache.race_records);
+          state.sourceLabel = sharedCache.fileName || "共有実績キャッシュ";
+        }
+      }
+
+      if (state.records.length === 0) {
+        try {
+          const lsRaw = localStorage.getItem(LOCAL_ORACLE_FALLBACK_KEY);
+          if (lsRaw) {
+            const parsedLs = JSON.parse(lsRaw);
+            if (Array.isArray(parsedLs?.race_records) && parsedLs.race_records.length > 0) {
+              state.records = normalizeRecords(parsedLs.race_records);
+              state.sourceLabel = parsedLs.fileName || "ローカル保存実績";
+            }
+          }
+        } catch (_) {}
+      }
+
+      populateHorseSelector();
+      populateFilterOptions();
+      renderHorseHistory();
+      if (state.records.length > 0 && state.records.every(r => !r.time)) {
+        showBanner("読込中の実績データに「タイム」項目が含まれていません。export_oracle_to_json.py の RACETRA SQL にタイム列（例: TRIM(TIME) AS \"time\"）を追加してJSONを再出力するか、タイム列を含むJSONを読み込んでください。", "info");
+      }
+      syncTopHeaderOffset();
+    }
+
+    function requestGitHubSyncConfirmation(isManualRefresh = true) {
+      return new Promise(resolve => {
+        const banner = document.getElementById("networkConfirmBanner");
+        const msgEl = document.getElementById("networkConfirmMessage");
+        const allowBtn = document.getElementById("networkConfirmAllowBtn");
+        const cancelBtn = document.getElementById("networkConfirmCancelBtn");
+        if (!banner || !allowBtn || !cancelBtn) {
+          resolve(window.confirm("GitHubから最新データを読み込みますか？"));
+          return;
+        }
+        if (msgEl) {
+          msgEl.textContent = isManualRefresh
+            ? "GitHubから最新データ（oracle_manifest.json / 出馬表 / Oracle実績）を読み込みますか？"
+            : "GitHubからデータを読み込みますか？キャンセルするとキャッシュまたは既存データを維持します。";
+        }
+        banner.classList.remove("hidden");
+        syncTopHeaderOffset();
+        const cleanup = result => {
+          banner.classList.add("hidden");
+          syncTopHeaderOffset();
+          allowBtn.removeEventListener("click", onAllow);
+          cancelBtn.removeEventListener("click", onCancel);
+          resolve(result);
+        };
+        const onAllow = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        allowBtn.addEventListener("click", onAllow);
+        cancelBtn.addEventListener("click", onCancel);
+      });
+    }
+
+    async function fetchGitHubJson(relativePath, forceRefresh = false) {
+      const cleanPath = cleanStr(relativePath);
+      if (!cleanPath) return null;
+      if (navigator.onLine === false && !forceRefresh) return null;
+      const targetUrl = forceRefresh
+        ? `${cleanPath}${cleanPath.includes("?") ? "&" : "?"}t=${Date.now()}`
+        : cleanPath;
+      try {
+        const res = await fetch(targetUrl, { cache: forceRefresh ? "reload" : "force-cache" });
+        if (!res.ok) return null;
+        return parseJsonText(await res.text());
+      } catch (_) {
+        try {
+          const fallbackRes = await fetch(cleanPath, { cache: "force-cache" });
+          if (!fallbackRes.ok) return null;
+          return parseJsonText(await fallbackRes.text());
+        } catch (__) {
+          return null;
+        }
+      }
+    }
+
+    async function syncFromGitHubManifest(forceRefresh = false) {
+      if (window.location.protocol === "file:") return false;
+      if (navigator.onLine === false) {
+        await loadAllData();
+        showBanner("オフライン中のため、保存済みキャッシュからデータを読み込みました。", "info");
+        return false;
+      }
+
+      try {
+        if (forceRefresh) showBanner("GitHub上の最新データ（oracle_manifest.json）を確認中です...", "info");
+        const manifest = await fetchGitHubJson(GITHUB_MANIFEST_URL, forceRefresh);
+        if (!manifest || typeof manifest !== "object") {
+          if (forceRefresh) showBanner("oracle_manifest.json が見つかりませんでした。配置パスまたは通信状態を確認してください。", "error");
+          return false;
+        }
+
+        let updatedAnything = false;
+        const shutubaFile = cleanStr(manifest.shutuba_file || "shutuba.json");
+        if (shutubaFile) {
+          const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh);
+          if (shutubaRaw) {
+            const normalizedShutuba = normalizeShutubaJSON(shutubaRaw);
+            if (normalizedShutuba.length > 0) {
+              state.shutubaRaces = normalizedShutuba;
+              try {
+                localStorage.setItem(TENKAI_SHARED_SHUTUBA_KEY, JSON.stringify({
+                  savedAt: Date.now(),
+                  fileName: shutubaFile,
+                  selectedShutubaId: normalizedShutuba[0].shutuba_id,
+                  shutuba_races: normalizedShutuba
+                }));
+              } catch (_) {}
+              updatedAnything = true;
+            }
+          }
+        }
+
+        const oracleFiles = Array.isArray(manifest.oracle_files) ? manifest.oracle_files : [];
+        if (oracleFiles.length > 0) {
+          const mergedRecords = [];
+          let loadedFileCount = 0;
+
+          for (let i = 0; i < oracleFiles.length; i++) {
+            const fname = cleanStr(oracleFiles[i]);
+            if (!fname) continue;
+            showBanner(`GitHubから実績データ取得中...（${i + 1}/${oracleFiles.length}: ${fname}）`, "info");
+            await yieldToMainThread();
+
+            const partRaw = await fetchGitHubJson(`./${fname.replace(/^\.\//, "")}`, forceRefresh);
+            if (!partRaw) continue;
+            const normPart = normalizeOracleDB(partRaw);
+            if (normPart.records.length > 0) mergedRecords.push(...normPart.records);
+            loadedFileCount += 1;
+          }
+
+          if (loadedFileCount > 0 && mergedRecords.length > 0) {
+            const label = `GitHub分割読込(${loadedFileCount}ファイル)`;
+            state.records = normalizeRecords(mergedRecords);
+            state.sourceLabel = label;
+            await persistRecordsToCache(state.records, label);
+            updatedAnything = true;
+          }
+        }
+
+        if (updatedAnything) {
+          populateHorseSelector();
+          populateFilterOptions();
+          renderHorseHistory();
+          showBanner(
+            `GitHub同期完了: 実績データ「${state.sourceLabel}」（${state.records.length.toLocaleString()}件）`,
+            "success"
+          );
+        } else if (forceRefresh) {
+          showBanner("新しいデータは見つかりませんでした（既存データを維持します）。", "info");
+        }
+        return updatedAnything;
+      } catch (err) {
+        if (forceRefresh) showBanner(`GitHub同期中にエラーが発生しました: ${err?.message || err}`, "error");
+        return false;
+      }
+    }
+
+    async function syncFromGitHubManifestWithNetworkCheck(forceRefresh = false) {
+      if (window.location.protocol === "file:") return false;
+      if (navigator.onLine === false) return syncFromGitHubManifest(forceRefresh);
+      const permitted = await requestGitHubSyncConfirmation(forceRefresh);
+      if (!permitted) {
+        showBanner("GitHubからのデータ読み込みをキャンセルしました（現在のデータを維持します）。", "info");
+        return false;
+      }
+      return syncFromGitHubManifest(forceRefresh);
+    }
+
+    function getAllAvailableHorseNames() {
+      const set = new Set();
+      for (const r of state.records) {
+        if (r.horse_name) set.add(r.horse_name);
+      }
+      for (const race of state.shutubaRaces) {
+        for (const h of (race.horses || [])) {
+          if (h.horse_name) set.add(cleanStr(h.horse_name));
+        }
+      }
+      if (state.horseName) set.add(state.horseName);
+      return Array.from(set).sort((a, b) => a.localeCompare(b, "ja"));
+    }
+
+    function populateHorseSelector() {
+      const sel = document.getElementById("horseSelect");
+      const datalist = document.getElementById("horseSuggestDatalist");
+      const countBadge = document.getElementById("availableHorseCountBadge");
+      const allNames = getAllAvailableHorseNames();
+
+      if (countBadge) {
+        countBadge.textContent = `${allNames.length.toLocaleString()}頭`;
+      }
+      if (datalist) {
+        datalist.innerHTML = allNames.slice(0, 1000).map(n => `<option value="${n}"></option>`).join("");
+      }
+
+      if (!state.horseName && allNames.length > 0) {
+        state.horseName = allNames[0];
+      }
+
+      if (sel) {
+        sel.innerHTML = allNames.map(n => `<option value="${n}" ${n === state.horseName ? "selected" : ""}>${n}</option>`).join("");
+      }
+    }
+
+    function renderSuggestDropdown(queryText) {
+      const dropdown = document.getElementById("horseSuggestDropdown");
+      if (!dropdown) return;
+      const q = cleanStr(queryText);
+      if (!q) {
+        dropdown.classList.add("hidden");
+        dropdown.innerHTML = "";
+        state.suggestIndex = -1;
+        return;
+      }
+
+      const qNorm = normKey(q);
+      const allNames = getAllAvailableHorseNames();
+      const matched = allNames
+        .filter(n => normKey(n).includes(qNorm) || n.includes(q))
+        .slice(0, 30);
+
+      if (!matched.length) {
+        dropdown.classList.remove("hidden");
+        dropdown.innerHTML = `<div class="p-2.5 text-xs font-bold text-slate-500">一致する馬名がありません</div>`;
+        state.suggestIndex = -1;
+        return;
+      }
+
+      state.suggestIndex = 0;
+      dropdown.classList.remove("hidden");
+      dropdown.innerHTML = matched.map((name, idx) => `
+        <button type="button" data-horse="${name}" class="suggest-item ${idx === 0 ? "active" : ""}">
+          <span>${name}</span>
+          <span class="text-[11px] text-slate-400">選択</span>
+        </button>
+      `).join("");
+
+      dropdown.querySelectorAll(".suggest-item").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const picked = cleanStr(btn.getAttribute("data-horse") || "");
+          if (picked) {
+            selectOfficialHorse(picked, true);
+          }
+        });
+      });
+    }
+
+    function selectOfficialHorse(name, hideDropdown = false) {
+      const cleaned = cleanStr(name);
+      if (!cleaned) return;
+      state.horseName = cleaned;
+      const sel = document.getElementById("horseSelect");
+      if (sel) {
+        if (!Array.from(sel.options).some(o => o.value === cleaned)) {
+          const opt = document.createElement("option");
+          opt.value = cleaned;
+          opt.textContent = cleaned;
+          sel.prepend(opt);
+        }
+        sel.value = cleaned;
+      }
+      const searchInput = document.getElementById("horseSearchInput");
+      if (searchInput && hideDropdown) {
+        searchInput.value = cleaned;
+      }
+      if (hideDropdown) {
+        const dropdown = document.getElementById("horseSuggestDropdown");
+        if (dropdown) dropdown.classList.add("hidden");
+      }
+      renderHorseHistory();
+    }
+
+    function populateFilterOptions() {
+      const venues = new Set();
+      const surfaces = new Set();
+      const babas = new Set();
+
+      for (const r of state.records) {
+        if (r.venue) venues.add(r.venue);
+        if (r.surface) surfaces.add(r.surface);
+        if (r.baba) babas.add(r.baba);
+      }
+
+      const venueSel = document.getElementById("venueFilterSelect");
+      if (venueSel) {
+        const cur = state.filters.venue;
+        venueSel.innerHTML = `<option value="">すべて</option>` + Array.from(venues)
+          .sort((a, b) => a.localeCompare(b, "ja"))
+          .map(v => `<option value="${v}" ${v === cur ? "selected" : ""}>${v}</option>`).join("");
+      }
+
+      const surfaceSel = document.getElementById("surfaceFilterSelect");
+      if (surfaceSel) {
+        const cur = state.filters.surface;
+        surfaceSel.innerHTML = `<option value="">すべて</option>` + Array.from(surfaces)
+          .sort((a, b) => a.localeCompare(b, "ja"))
+          .map(s => `<option value="${s}" ${s === cur ? "selected" : ""}>${s}</option>`).join("");
+      }
+
+      const babaOrder = ["良", "稍重", "重", "不良"];
+      const babaSel = document.getElementById("babaFilterSelect");
+      if (babaSel) {
+        const cur = state.filters.baba;
+        const sortedBabas = Array.from(babas).sort((a, b) => {
+          const ia = babaOrder.indexOf(a);
+          const ib = babaOrder.indexOf(b);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.localeCompare(b, "ja");
+        });
+        babaSel.innerHTML = `<option value="">すべて</option>` + sortedBabas
+          .map(b => `<option value="${b}" ${b === cur ? "selected" : ""}>${b}</option>`).join("");
+      }
+    }
+
+    function matchesFilters(r) {
+      const f = state.filters;
+      if (f.minDist !== null && Number.isFinite(f.minDist) && f.minDist > 0) {
+        if (Number(r.distance || 0) < f.minDist) return false;
+      }
+      if (f.maxDist !== null && Number.isFinite(f.maxDist) && f.maxDist > 0) {
+        if (Number(r.distance || 0) > f.maxDist) return false;
+      }
+      if (f.venue && r.venue !== f.venue) return false;
+      if (f.surface && r.surface !== f.surface) return false;
+      if (f.baba && r.baba !== f.baba) return false;
+      return true;
+    }
+
+    function buildWinnerMapByRaceId() {
+      const winnerMap = new Map();
+      for (const r of state.records) {
+        if (!r.race_id) continue;
+        if (Number(r.finish_rank) === 1 && !winnerMap.has(r.race_id)) {
+          winnerMap.set(r.race_id, {
+            horse_name: r.horse_name || "-",
+            time: r.time || ""
+          });
+        }
+      }
+      return winnerMap;
+    }
+
+    function renderAggTable(tbodyId, rows, labelFormatter, emptyText) {
+      const tbody = document.getElementById(tbodyId);
+      if (!tbody) return;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;padding:12px;color:#64748b;">${emptyText}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(item => `
+        <tr>
+          <td>${labelFormatter(item.key)}</td>
+          <td>${item.w1}-${item.w2}-${item.w3}-${item.w4plus}</td>
+          <td>${item.total}走</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAggregations(filteredRows) {
+      const groups = {
+        venue: new Map(),
+        distance: new Map(),
+        surface: new Map(),
+        baba: new Map()
+      };
+
+      const addToMap = (map, key, rank) => {
+        const k = key || "-";
+        if (!map.has(k)) {
+          map.set(k, { key: k, w1: 0, w2: 0, w3: 0, w4plus: 0, total: 0 });
+        }
+        const entry = map.get(k);
+        entry.total += 1;
+        const r = Number(rank);
+        if (r === 1) entry.w1 += 1;
+        else if (r === 2) entry.w2 += 1;
+        else if (r === 3) entry.w3 += 1;
+        else entry.w4plus += 1;
+      };
+
+      for (const r of filteredRows) {
+        addToMap(groups.venue, r.venue, r.finish_rank);
+        addToMap(groups.distance, r.distance > 0 ? String(r.distance) : "-", r.finish_rank);
+        addToMap(groups.surface, r.surface, r.finish_rank);
+        addToMap(groups.baba, r.baba, r.finish_rank);
+      }
+
+      const venueRows = Array.from(groups.venue.values()).sort((a, b) => b.total - a.total || a.key.localeCompare(b.key, "ja"));
+      const distRows = Array.from(groups.distance.values()).sort((a, b) => Number(a.key) - Number(b.key));
+      const surfaceRows = Array.from(groups.surface.values()).sort((a, b) => b.total - a.total || a.key.localeCompare(b.key, "ja"));
+      const babaOrder = ["良", "稍重", "重", "不良", "-"];
+      const babaRows = Array.from(groups.baba.values()).sort((a, b) => {
+        const ia = babaOrder.indexOf(a.key);
+        const ib = babaOrder.indexOf(b.key);
+        if (ia !== -1 && ib !== -1) return ia - ib;
+        if (ia !== -1) return -1;
+        if (ib !== -1) return 1;
+        return a.key.localeCompare(b.key, "ja");
+      });
+
+      renderAggTable("aggVenueBody", venueRows, k => k, "集計対象なし");
+      renderAggTable("aggDistanceBody", distRows, k => k !== "-" ? `${k}m` : "-", "集計対象なし");
+      renderAggTable("aggSurfaceBody", surfaceRows, k => k, "集計対象なし");
+      renderAggTable("aggBabaBody", babaRows, k => k, "集計対象なし");
+    }
+
+    function renderHorseHistory() {
+      const titleEl = document.getElementById("targetHorseTitle");
+      const metaEl = document.getElementById("targetHorseMeta");
+      const badgeEl = document.getElementById("dataSourceBadge");
+      const countEl = document.getElementById("historyCountBadge");
+      const tbody = document.getElementById("historyTableBody");
+
+      if (badgeEl) {
+        badgeEl.textContent = `${state.sourceLabel}（${state.records.length.toLocaleString()}件）`;
+      }
+
+      const targetKey = normKey(state.horseName);
+      if (titleEl) {
+        titleEl.textContent = state.horseName || "馬名が指定されていません";
+      }
+
+      if (!targetKey) {
+        if (metaEl) metaEl.innerHTML = "";
+        if (countEl) countEl.textContent = "0走";
+        renderAggregations([]);
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:24px;color:#64748b;">馬名を選択するか、過去実績JSONを読み込んでください。</td></tr>`;
+        }
+        return;
+      }
+
+      const winnerMap = buildWinnerMapByRaceId();
+      const horseRows = state.records
+        .filter(r => normKey(r.horse_name) === targetKey && matchesFilters(r))
+        .sort((a, b) => {
+          if (b.ymd !== a.ymd) return b.ymd.localeCompare(a.ymd);
+          return b.race_id.localeCompare(a.race_id);
+        });
+
+      const firstCnt = horseRows.filter(r => r.finish_rank === 1).length;
+      const secondCnt = horseRows.filter(r => r.finish_rank === 2).length;
+      const thirdCnt = horseRows.filter(r => r.finish_rank === 3).length;
+      const otherCnt = horseRows.filter(r => r.finish_rank >= 4).length;
+
+      if (metaEl) {
+        metaEl.innerHTML = `
+          <span class="px-3 py-1 rounded-xl bg-white text-slate-800 border border-indigo-200">${firstCnt}-${secondCnt}-${thirdCnt}-${otherCnt} (${horseRows.length}走)</span>
+        `;
+      }
+      if (countEl) {
+        countEl.textContent = `${horseRows.length}走`;
+      }
+
+      renderAggregations(horseRows);
+
+      if (!tbody) return;
+      if (horseRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:24px;color:#64748b;">「${state.horseName}」の該当する出走履歴が見つかりませんでした。</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = horseRows.map(r => {
+        const winner = r.race_id ? winnerMap.get(r.race_id) : null;
+        const winnerName = winner?.horse_name || "-";
+        const winnerTime = winner?.time || "";
+        const timeText = formatTimeDisplay(r.time);
+        const calcDiff = formatTimeDiff(r.time, winnerTime, r.finish_rank);
+        const timeDiffText = calcDiff !== "-" ? calcDiff : (r.rawTimeDiff || "-");
+        const rankClass = getRankBadgeClass(r.finish_rank);
+        const rankText = formatRankLabel(r.finish_rank);
+        const distText = r.distance > 0 ? `${r.distance}m` : "-";
+
+        return `
+          <tr>
+            <td>${r.dateFormatted}</td>
+            <td>${r.venue || "-"}</td>
+            <td>${r.surface || "-"}</td>
+            <td>${r.baba || "-"}</td>
+            <td>${distText}</td>
+            <td>${r.race_name || "-"}</td>
+            <td>${r.horse_no || "-"}</td>
+            <td><span class="rank-pill ${rankClass}">${rankText}</span></td>
+            <td>${r.jockey || "-"}</td>
+            <td>${timeText}</td>
+            <td>${winnerName}</td>
+            <td>${timeDiffText}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function setupEvents() {
+      window.addEventListener("resize", syncTopHeaderOffset);
+
+      const backLink = document.getElementById("backToAnalyzerLink");
+      if (backLink) {
+        backLink.addEventListener("click", e => {
+          if (window.history.length > 1 && document.referrer && document.referrer.includes("oracle_race_analyzer")) {
+            e.preventDefault();
+            window.history.back();
+          }
+        });
+      }
+
+      const searchInput = document.getElementById("horseSearchInput");
+      const dropdown = document.getElementById("horseSuggestDropdown");
+
+      searchInput?.addEventListener("input", e => {
+        const val = e.target.value || "";
+        renderSuggestDropdown(val);
+        const exact = getAllAvailableHorseNames().find(n => normKey(n) === normKey(val));
+        if (exact) {
+          selectOfficialHorse(exact, false);
+        }
+      });
+
+      searchInput?.addEventListener("keydown", e => {
+        if (!dropdown || dropdown.classList.contains("hidden")) return;
+        const items = Array.from(dropdown.querySelectorAll(".suggest-item"));
+        if (!items.length) return;
+
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          state.suggestIndex = (state.suggestIndex + 1) % items.length;
+          items.forEach((el, i) => el.classList.toggle("active", i === state.suggestIndex));
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          state.suggestIndex = (state.suggestIndex - 1 + items.length) % items.length;
+          items.forEach((el, i) => el.classList.toggle("active", i === state.suggestIndex));
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const chosen = items[state.suggestIndex] || items[0];
+          const horse = chosen?.getAttribute("data-horse");
+          if (horse) selectOfficialHorse(horse, true);
+        } else if (e.key === "Escape") {
+          dropdown.classList.add("hidden");
+        }
+      });
+
+      document.addEventListener("click", e => {
+        if (!dropdown || !searchInput) return;
+        if (!dropdown.contains(e.target) && e.target !== searchInput) {
+          dropdown.classList.add("hidden");
+        }
+      });
+
+      document.getElementById("clearSearchBtn")?.addEventListener("click", () => {
+        if (searchInput) searchInput.value = "";
+        if (dropdown) {
+          dropdown.classList.add("hidden");
+          dropdown.innerHTML = "";
+        }
+      });
+
+      document.getElementById("horseSelect")?.addEventListener("change", e => {
+        selectOfficialHorse(cleanStr(e.target.value), true);
+      });
+
+      const syncDistInputs = () => {
+        const minV = Number(document.getElementById("minDistInput")?.value);
+        const maxV = Number(document.getElementById("maxDistInput")?.value);
+        state.filters.minDist = document.getElementById("minDistInput")?.value !== "" && Number.isFinite(minV) ? minV : null;
+        state.filters.maxDist = document.getElementById("maxDistInput")?.value !== "" && Number.isFinite(maxV) ? maxV : null;
+        renderHorseHistory();
+      };
+
+      document.getElementById("minDistInput")?.addEventListener("input", syncDistInputs);
+      document.getElementById("maxDistInput")?.addEventListener("input", syncDistInputs);
+
+      document.getElementById("distPresetSelect")?.addEventListener("change", e => {
+        const v = e.target.value;
+        const minEl = document.getElementById("minDistInput");
+        const maxEl = document.getElementById("maxDistInput");
+        if (!v) {
+          if (minEl) minEl.value = "";
+          if (maxEl) maxEl.value = "";
+        } else {
+          const [mn, mx] = v.split("-").map(Number);
+          if (minEl) minEl.value = String(mn);
+          if (maxEl) maxEl.value = String(mx);
+        }
+        syncDistInputs();
+      });
+
+      document.getElementById("venueFilterSelect")?.addEventListener("change", e => {
+        state.filters.venue = cleanStr(e.target.value);
+        renderHorseHistory();
+      });
+
+      document.getElementById("surfaceFilterSelect")?.addEventListener("change", e => {
+        state.filters.surface = cleanStr(e.target.value);
+        renderHorseHistory();
+      });
+
+      document.getElementById("babaFilterSelect")?.addEventListener("change", e => {
+        state.filters.baba = cleanStr(e.target.value);
+        renderHorseHistory();
+      });
+
+      document.getElementById("resetFiltersBtn")?.addEventListener("click", () => {
+        state.filters = { minDist: null, maxDist: null, venue: "", surface: "", baba: "" };
+        const minEl = document.getElementById("minDistInput");
+        const maxEl = document.getElementById("maxDistInput");
+        const presetEl = document.getElementById("distPresetSelect");
+        const venueEl = document.getElementById("venueFilterSelect");
+        const surfaceEl = document.getElementById("surfaceFilterSelect");
+        const babaEl = document.getElementById("babaFilterSelect");
+        if (minEl) minEl.value = "";
+        if (maxEl) maxEl.value = "";
+        if (presetEl) presetEl.value = "";
+        if (venueEl) venueEl.value = "";
+        if (surfaceEl) surfaceEl.value = "";
+        if (babaEl) babaEl.value = "";
+        renderHorseHistory();
+      });
+
+      document.getElementById("syncGitHubBtn")?.addEventListener("click", async e => {
+        e.preventDefault();
+        e.stopPropagation();
+        await syncFromGitHubManifestWithNetworkCheck(true);
+      });
+
+      document.getElementById("clearCacheBtn")?.addEventListener("click", async e => {
+        e.preventDefault();
+        e.stopPropagation();
+        await clearAllCachedData();
+        showBanner("ブラウザに保存されていた過去実績・出馬表・印キャッシュを削除しました。", "info");
+      });
+
+      document.getElementById("reloadDataBtn")?.addEventListener("click", async () => {
+        await loadAllData();
+        showBanner("データを再読込しました。", "info");
+      });
+
+      document.getElementById("historyOracleInput")?.addEventListener("change", async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = parseJsonText(text);
+          const recs = Array.isArray(parsed)
+            ? parsed
+            : (Array.isArray(parsed?.race_records) ? parsed.race_records : []);
+          if (!recs.length) {
+            throw new Error("race_records に有効なデータが見つかりませんでした。");
+          }
+          state.records = normalizeRecords(recs);
+          state.sourceLabel = file.name;
+          await persistRecordsToCache(state.records, file.name);
+          populateHorseSelector();
+          populateFilterOptions();
+          renderHorseHistory();
+          showBanner(`過去実績JSON「${file.name}」を読み込みました（${state.records.length.toLocaleString()}件）。`, "success");
+        } catch (err) {
+          showBanner(`JSON読込エラー: ${err?.message || err}`, "error");
+        } finally {
+          e.target.value = "";
+        }
+      });
+    }
+
+    async function init() {
+      setupEvents();
+      syncTopHeaderOffset();
+      await loadAllData();
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>

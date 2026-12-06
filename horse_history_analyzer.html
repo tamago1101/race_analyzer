@@ -7,6 +7,7 @@
   <style>
     :root {
       --top-bar-h: 64px;
+      --confirm-banner-h: 0px;
     }
     html, body {
       margin: 0;
@@ -158,9 +159,22 @@
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
     }
 
+    .below-header-confirm-banner {
+      position: fixed;
+      top: var(--top-bar-h);
+      left: 0;
+      right: 0;
+      z-index: 39;
+      background-color: #fffbeb;
+      border-bottom: 2px solid #f59e0b;
+      color: #451a03;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
     main.app-main {
-      padding-top: calc(var(--top-bar-h) + 16px);
+      padding-top: calc(var(--top-bar-h) + var(--confirm-banner-h) + 16px);
       padding-bottom: 40px;
+      transition: padding-top 0.18s ease;
     }
 
     .back-link-btn {
@@ -341,16 +355,18 @@
     </div>
   </header>
 
-  <main class="app-main max-w-7xl mx-auto px-4 space-y-4">
-    <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
-
-    <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+  <div id="networkConfirmBanner" class="hidden below-header-confirm-banner">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
       <div class="flex items-center gap-2 shrink-0">
         <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
         <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
       </div>
     </div>
+  </div>
+
+  <main class="app-main max-w-7xl mx-auto px-4 space-y-4">
+    <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
     <section id="horseSummaryCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
       <div class="horse-split-grid">
@@ -585,9 +601,13 @@
 
     function syncTopHeaderOffset() {
       const headerEl = document.getElementById("topFixedHeader");
-      if (!headerEl) return;
-      const h = Math.max(52, Math.round(headerEl.getBoundingClientRect().height));
-      document.documentElement.style.setProperty("--top-bar-h", `${h}px`);
+      const bannerEl = document.getElementById("networkConfirmBanner");
+      const topH = headerEl ? Math.max(52, Math.round(headerEl.getBoundingClientRect().height)) : 64;
+      const bannerH = bannerEl && !bannerEl.classList.contains("hidden")
+        ? Math.max(0, Math.round(bannerEl.getBoundingClientRect().height))
+        : 0;
+      document.documentElement.style.setProperty("--top-bar-h", `${topH}px`);
+      document.documentElement.style.setProperty("--confirm-banner-h", `${bannerH}px`);
     }
 
     function cleanStr(v) {
@@ -596,6 +616,22 @@
 
     function normKey(v) {
       return cleanStr(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function extractRaceNameField(r) {
+      if (!r || typeof r !== "object") return "";
+      const direct = cleanStr(
+        r.race_name ?? r.RACE_NAME ?? r.RACENM ?? r.raceName ?? r.レース名 ?? r.RA_NAME ?? ""
+      );
+      if (direct) return direct;
+      for (const [k, v] of Object.entries(r)) {
+        const lk = String(k).toLowerCase();
+        if (lk === "race_name" || lk === "racenm" || lk.includes("race_name") || lk.includes("レース名")) {
+          const val = cleanStr(v);
+          if (val) return val;
+        }
+      }
+      return "";
     }
 
     function extractTimeField(r) {
@@ -685,7 +721,7 @@
           const date = cleanStr(row.date ?? row.DATE ?? row.kaisai_date ?? "開催日未定");
           const venue = cleanStr(row.venue ?? row.VENUE ?? row.kaisai ?? row.KAISAI ?? "開催場未定");
           const raceNo = Number(row.race_no ?? row.RACE_NO ?? row.NO ?? 0) || 0;
-          const raceName = cleanStr(row.race_name ?? row.RACE_NAME ?? row.RACENM ?? `${raceNo}R`);
+          const raceName = extractRaceNameField(row) || `${raceNo}R`;
           const surface = cleanStr(row.surface ?? row.SURFACE ?? row.TRACK ?? "芝");
           const distance = Number(String(row.distance ?? row.DISTANCE ?? row.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
           const id = cleanStr(row.shutuba_id ?? row.race_id ?? `${date}_${venue}_${raceNo}_${raceName}`);
@@ -721,7 +757,7 @@
         const date = cleanStr(r.date ?? r.DATE ?? r.kaisai_date ?? "開催日未定");
         const venue = cleanStr(r.venue ?? r.VENUE ?? r.kaisai ?? r.KAISAI ?? "開催場未定");
         const raceNo = Number(r.race_no ?? r.RACE_NO ?? r.NO ?? (idx + 1)) || (idx + 1);
-        const raceName = cleanStr(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? `${raceNo}R`);
+        const raceName = extractRaceNameField(r) || `${raceNo}R`;
         const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "芝");
         const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
         const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
@@ -822,6 +858,7 @@
         baba: r.baba || "",
         distance: r.distance || 0,
         syubetu: r.syubetu || "未分類",
+        race_name: extractRaceNameField(r),
         horse_no: r.horse_no || 0,
         horse_name: r.horse_name || "",
         sire: r.sire || "",
@@ -1018,6 +1055,7 @@
         const rawDiffVal = extractTimeDiffField(r);
         const babaVal = cleanStr(r.baba ?? r.BABA ?? r.track_condition ?? r.BABA_STATE ?? "");
         const horseNameVal = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
+        const raceNameVal = extractRaceNameField(r);
 
         return {
           race_id: raceId,
@@ -1027,7 +1065,7 @@
           surface: cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? ""),
           baba: babaVal,
           distance: distNum,
-          race_name: cleanStr(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? ""),
+          race_name: raceNameVal,
           horse_no: Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0,
           horse_name: horseNameVal,
           horseNameKey: normKey(horseNameVal),
@@ -1096,6 +1134,7 @@
 
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
       return new Promise(resolve => {
+        syncTopHeaderOffset();
         const banner = document.getElementById("networkConfirmBanner");
         const msgEl = document.getElementById("networkConfirmMessage");
         const allowBtn = document.getElementById("networkConfirmAllowBtn");

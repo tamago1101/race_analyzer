@@ -7,6 +7,7 @@
   <style>
     :root {
       --top-bar-h: 98px;
+      --confirm-banner-h: 0px;
       --bottom-bar-h: 112px;
     }
     html, body {
@@ -312,6 +313,18 @@
       box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
     }
 
+    .below-header-confirm-banner {
+      position: fixed;
+      top: var(--top-bar-h);
+      left: 0;
+      right: 0;
+      z-index: 39;
+      background-color: #fffbeb;
+      border-bottom: 2px solid #f59e0b;
+      color: #451a03;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
     .fixed-bottom-dock {
       position: fixed;
       bottom: 0;
@@ -325,7 +338,7 @@
     }
 
     main.app-main {
-      padding-top: calc(var(--top-bar-h) + 14px);
+      padding-top: calc(var(--top-bar-h) + var(--confirm-banner-h) + 14px);
       padding-bottom: calc(var(--bottom-bar-h) + 22px);
       transition: padding-top 0.18s ease, padding-bottom 0.18s ease;
     }
@@ -339,7 +352,7 @@
     }
     .left-filter-drawer {
       position: fixed;
-      top: var(--top-bar-h);
+      top: calc(var(--top-bar-h) + var(--confirm-banner-h));
       left: 0;
       bottom: var(--bottom-bar-h);
       width: min(460px, 94vw);
@@ -448,6 +461,16 @@
     </div>
   </header>
 
+  <div id="networkConfirmBanner" class="hidden below-header-confirm-banner">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
+        <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
   <div id="filterDrawerBackdrop" class="drawer-backdrop hidden"></div>
 
   <aside id="leftFilterDrawer" class="left-filter-drawer drawer-closed" aria-label="集計条件メニュー">
@@ -545,14 +568,6 @@
   <main class="app-main max-w-7xl mx-auto px-4 space-y-5">
     <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
-    <div id="networkConfirmBanner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div id="networkConfirmMessage">GitHubから最新データを読み込み（取り込み）ますか？</div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="networkConfirmAllowBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-black transition">許可して読み込む</button>
-        <button id="networkConfirmCancelBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold transition">キャンセル</button>
-      </div>
-    </div>
-
     <section id="selectedRaceHeaderCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
 
     <section id="exportPanel" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-400 space-y-3">
@@ -634,11 +649,11 @@
 
     const SAMPLE_ORACLE_DB = {
       race_records: [
-        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.2", finish_rank: 1 },
-        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 2, horse_name: "サンプルキング", sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.4", finish_rank: 2 },
-        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "3勝クラス", horse_no: 3, horse_name: "サンプルクイーン", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", time: "1:33.5", finish_rank: 1 },
-        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 4, horse_name: "サンプルスター", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", time: "1:33.7", finish_rank: 3 },
-        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", distance: 1600, syubetu: "新馬", horse_no: 5, horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", time: "1:34.1", finish_rank: 4 }
+        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", race_name: "サンプル特別", horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.2", finish_rank: 1 },
+        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", race_name: "サンプル特別", horse_no: 2, horse_name: "サンプルキング", sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.4", finish_rank: 2 },
+        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "3勝クラス", race_name: "サンプルS", horse_no: 3, horse_name: "サンプルクイーン", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", time: "1:33.5", finish_rank: 1 },
+        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", race_name: "サンプルC", horse_no: 4, horse_name: "サンプルスター", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", time: "1:33.7", finish_rank: 3 },
+        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", distance: 1600, syubetu: "新馬", race_name: "メイクデビュー東京", horse_no: 5, horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", time: "1:34.1", finish_rank: 4 }
       ],
       horse_master: [
         { horse_name: "ルヴァンスレーヴ", sire_lineage: "Roberto系", bms_lineage: "Halo系" },
@@ -708,6 +723,22 @@
 
     function normKey(v) {
       return cleanStr(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function extractRaceNameField(r) {
+      if (!r || typeof r !== "object") return "";
+      const direct = cleanStr(
+        r.race_name ?? r.RACE_NAME ?? r.RACENM ?? r.raceName ?? r.レース名 ?? r.RA_NAME ?? ""
+      );
+      if (direct) return direct;
+      for (const [k, v] of Object.entries(r)) {
+        const lk = String(k).toLowerCase();
+        if (lk === "race_name" || lk === "racenm" || lk.includes("race_name") || lk.includes("レース名")) {
+          const val = cleanStr(v);
+          if (val) return val;
+        }
+      }
+      return "";
     }
 
     function extractTimeField(r) {
@@ -857,7 +888,7 @@
           const date = cleanStr(row.date ?? row.DATE ?? row.kaisai_date ?? "開催日未定");
           const venue = cleanStr(row.venue ?? row.VENUE ?? row.kaisai ?? row.KAISAI ?? "開催場未定");
           const raceNo = Number(row.race_no ?? row.RACE_NO ?? row.NO ?? 0) || 0;
-          const raceName = cleanStr(row.race_name ?? row.RACE_NAME ?? row.RACENM ?? `${raceNo}R`);
+          const raceName = extractRaceNameField(row) || `${raceNo}R`;
           const surface = cleanStr(row.surface ?? row.SURFACE ?? row.TRACK ?? "芝");
           const distance = Number(String(row.distance ?? row.DISTANCE ?? row.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
           const id = cleanStr(row.shutuba_id ?? row.race_id ?? `${date}_${venue}_${raceNo}_${raceName}`);
@@ -893,7 +924,7 @@
         const date = cleanStr(r.date ?? r.DATE ?? r.kaisai_date ?? "開催日未定");
         const venue = cleanStr(r.venue ?? r.VENUE ?? r.kaisai ?? r.KAISAI ?? "開催場未定");
         const raceNo = Number(r.race_no ?? r.RACE_NO ?? r.NO ?? (idx + 1)) || (idx + 1);
-        const raceName = cleanStr(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? `${raceNo}R`);
+        const raceName = extractRaceNameField(r) || `${raceNo}R`;
         const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "芝");
         const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
         const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
@@ -1008,6 +1039,7 @@
           const baba = cleanStr(r.baba ?? r.BABA ?? r.track_condition ?? r.BABA_STATE ?? "");
           const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
           const syubetu = cleanStr(r.syubetu ?? r.SYUBETU ?? r.jyouken ?? r.JYOUKEN ?? "") || "未分類";
+          const raceName = extractRaceNameField(r);
           const horseNo = Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0;
           const horseName = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
           const sire = cleanStr(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
@@ -1036,6 +1068,7 @@
             baba,
             distance,
             syubetu,
+            race_name: raceName,
             horse_no: horseNo,
             horse_name: horseName,
             sire,
@@ -1098,6 +1131,7 @@
         baba: r.baba || "",
         distance: r.distance || 0,
         syubetu: r.syubetu || "未分類",
+        race_name: r.race_name || "",
         horse_no: r.horse_no || 0,
         horse_name: r.horse_name || "",
         sire: r.sire || "",
@@ -1872,12 +1906,17 @@
 
     function syncFixedBarOffsets() {
       const headerEl = document.getElementById("topFixedHeader");
+      const bannerEl = document.getElementById("networkConfirmBanner");
       const footerEl = document.getElementById("bottomFixedDock");
       const topH = headerEl ? Math.max(46, Math.round(headerEl.getBoundingClientRect().height)) : 98;
+      const bannerH = bannerEl && !bannerEl.classList.contains("hidden")
+        ? Math.max(0, Math.round(bannerEl.getBoundingClientRect().height))
+        : 0;
       const bottomH = footerEl && !footerEl.classList.contains("hidden")
         ? Math.max(0, Math.round(footerEl.getBoundingClientRect().height))
         : 0;
       document.documentElement.style.setProperty("--top-bar-h", `${topH}px`);
+      document.documentElement.style.setProperty("--confirm-banner-h", `${bannerH}px`);
       document.documentElement.style.setProperty("--bottom-bar-h", `${bottomH}px`);
     }
 
@@ -2204,6 +2243,7 @@
 
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
       return new Promise(resolve => {
+        syncFixedBarOffsets();
         const banner = document.getElementById("networkConfirmBanner");
         const msgEl = document.getElementById("networkConfirmMessage");
         const allowBtn = document.getElementById("networkConfirmAllowBtn");
@@ -2218,8 +2258,10 @@
             : "GitHubからデータを読み込みますか？キャンセルするとキャッシュまたはサンプルデータを維持します。";
         }
         banner.classList.remove("hidden");
+        syncFixedBarOffsets();
         const cleanup = result => {
           banner.classList.add("hidden");
+          syncFixedBarOffsets();
           allowBtn.removeEventListener("click", onAllow);
           cancelBtn.removeEventListener("click", onCancel);
           resolve(result);

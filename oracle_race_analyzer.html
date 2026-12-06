@@ -636,11 +636,11 @@
 
     const SAMPLE_ORACLE_DB = {
       race_records: [
-        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", finish_rank: 1 },
-        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 2, horse_name: "サンプルキング", sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", finish_rank: 2 },
-        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "3勝クラス", horse_no: 3, horse_name: "サンプルクイーン", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", finish_rank: 1 },
-        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 4, horse_name: "サンプルスター", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", finish_rank: 3 },
-        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", distance: 1600, syubetu: "新馬", horse_no: 5, horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", finish_rank: 4 }
+        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.2", finish_rank: 1 },
+        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 2, horse_name: "サンプルキング", sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.4", finish_rank: 2 },
+        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "3勝クラス", horse_no: 3, horse_name: "サンプルクイーン", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", time: "1:33.5", finish_rank: 1 },
+        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", horse_no: 4, horse_name: "サンプルスター", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", time: "1:33.7", finish_rank: 3 },
+        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", distance: 1600, syubetu: "新馬", horse_no: 5, horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", time: "1:34.1", finish_rank: 4 }
       ],
       horse_master: [
         { horse_name: "ルヴァンスレーヴ", sire_lineage: "Roberto系", bms_lineage: "Halo系" },
@@ -705,6 +705,38 @@
 
     function normKey(v) {
       return cleanStr(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function extractTimeField(r) {
+      if (!r || typeof r !== "object") return "";
+      const direct = cleanStr(
+        r.time ?? r.TIME ?? r.走破時計 ?? r.走破タイム ?? r.タイム ?? r.SOHATI ?? r.sohati ?? r.TIME_STR ?? r.time_str ?? ""
+      );
+      if (direct) return direct;
+      for (const [k, v] of Object.entries(r)) {
+        const lk = String(k).toLowerCase();
+        if (lk === "time" || lk.endsWith("_time") || lk.includes("sohati") || lk.includes("タイム")) {
+          const val = cleanStr(v);
+          if (val) return val;
+        }
+      }
+      return "";
+    }
+
+    function extractTimeDiffField(r) {
+      if (!r || typeof r !== "object") return "";
+      const direct = cleanStr(
+        r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? ""
+      );
+      if (direct) return direct;
+      for (const [k, v] of Object.entries(r)) {
+        const lk = String(k).toLowerCase();
+        if (lk.includes("time_diff") || lk.includes("タイム差") || lk.includes("着差")) {
+          const val = cleanStr(v);
+          if (val) return val;
+        }
+      }
+      return "";
     }
 
     function parseJsonText(raw) {
@@ -979,8 +1011,8 @@
           const bms = cleanStr(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
           const jockey = cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
           const trainer = cleanStr(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
-          const time = cleanStr(r.time ?? r.TIME ?? r.走破時計 ?? r.走破タイム ?? r.タイム ?? r.SOHATI ?? r.sohati ?? r.TIME_STR ?? r.time_str ?? "");
-          const timeDiff = cleanStr(r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? "");
+          const time = extractTimeField(r);
+          const timeDiff = extractTimeDiffField(r);
           const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
           const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
 
@@ -1688,8 +1720,8 @@
         bms: r.bms || "",
         jockey: r.jockey || "",
         trainer: r.trainer || "",
-        time: r.time || "",
-        time_diff: r.time_diff || "",
+        time: extractTimeField(r),
+        time_diff: extractTimeDiffField(r),
         finish_rank: r.finishRank ?? r.finish_rank ?? 99
       }));
     }
@@ -2031,7 +2063,8 @@
             updateSourceBadge();
             renderAnalyzer();
             const saved = await persistCurrentAnalyzerState();
-            showBanner(`Oracle実績JSON「${file.name}」を読み込みました（${state.oracleIndex.records.length.toLocaleString()}件${saved ? "・保存済" : ""}）。`, "success");
+            const timeCount = (state.oracleIndex.records || []).filter(r => Boolean(r.time)).length;
+            showBanner(`Oracle実績JSON「${file.name}」を読み込みました（${state.oracleIndex.records.length.toLocaleString()}件・タイム有${timeCount.toLocaleString()}件${saved ? "・保存済" : ""}）。`, "success");
           } catch (err) {
             showBanner(`Oracle実績JSON読込エラー: ${err?.message || err}`, "error");
           } finally {

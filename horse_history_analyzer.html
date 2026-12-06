@@ -365,16 +365,14 @@
             <input
               id="horseSearchInput"
               type="text"
-              list="horseSuggestDatalist"
               autocomplete="off"
               placeholder="馬名を入力して候補を選択..."
               class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800"
             />
-            <datalist id="horseSuggestDatalist"></datalist>
             <div id="horseSuggestDropdown" class="suggest-list hidden"></div>
           </div>
           <div id="suggestHintText" class="text-[11px] font-bold text-slate-500">
-            
+            入力すると候補を最大25件まで絞り込みます（↑↓・Enterでも選択可）
           </div>
         </div>
 
@@ -386,7 +384,6 @@
           <select id="horseSelect" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm font-black text-slate-900"></select>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div>
-              
               <strong id="targetHorseTitle" class="text-base sm:text-lg font-black text-slate-900">-</strong>
             </div>
             <div id="targetHorseMeta" class="flex flex-wrap items-center gap-1.5 text-xs font-black"></div>
@@ -572,6 +569,8 @@
       horseName: "",
       shutubaRaces: [],
       records: [],
+      horseNameIndex: [],
+      horseNormIndex: [],
       sourceLabel: "未読込",
       filters: {
         minDist: null,
@@ -580,7 +579,8 @@
         surface: "",
         baba: ""
       },
-      suggestIndex: -1
+      suggestIndex: -1,
+      suggestTimer: null
     };
 
     function syncTopHeaderOffset() {
@@ -596,6 +596,38 @@
 
     function normKey(v) {
       return cleanStr(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function extractTimeField(r) {
+      if (!r || typeof r !== "object") return "";
+      const direct = cleanStr(
+        r.time ?? r.TIME ?? r.走破時計 ?? r.走破タイム ?? r.タイム ?? r.SOHATI ?? r.sohati ?? r.TIME_STR ?? r.time_str ?? ""
+      );
+      if (direct) return direct;
+      for (const [k, v] of Object.entries(r)) {
+        const lk = String(k).toLowerCase();
+        if (lk === "time" || lk.endsWith("_time") || lk.includes("sohati") || lk.includes("タイム")) {
+          const val = cleanStr(v);
+          if (val) return val;
+        }
+      }
+      return "";
+    }
+
+    function extractTimeDiffField(r) {
+      if (!r || typeof r !== "object") return "";
+      const direct = cleanStr(
+        r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? ""
+      );
+      if (direct) return direct;
+      for (const [k, v] of Object.entries(r)) {
+        const lk = String(k).toLowerCase();
+        if (lk.includes("time_diff") || lk.includes("タイム差") || lk.includes("着差")) {
+          const val = cleanStr(v);
+          if (val) return val;
+        }
+      }
+      return "";
     }
 
     function parseJsonText(raw) {
@@ -796,8 +828,8 @@
         bms: r.bms || "",
         jockey: r.jockey || "",
         trainer: r.trainer || "",
-        time: r.time || "",
-        time_diff: r.time_diff || r.rawTimeDiff || "",
+        time: extractTimeField(r),
+        time_diff: extractTimeDiffField(r) || r.rawTimeDiff || "",
         finish_rank: r.finish_rank ?? r.finishRank ?? 99
       }));
     }
@@ -997,13 +1029,10 @@
         const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
         const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
         const distNum = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
-        const timeVal = cleanStr(
-          r.time ?? r.TIME ?? r.走破時計 ?? r.走破タイム ?? r.タイム ?? r.SOHATI ?? r.sohati ?? r.TIME_STR ?? r.time_str ?? ""
-        );
-        const rawDiffVal = cleanStr(
-          r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? ""
-        );
+        const timeVal = extractTimeField(r);
+        const rawDiffVal = extractTimeDiffField(r);
         const babaVal = cleanStr(r.baba ?? r.BABA ?? r.track_condition ?? r.BABA_STATE ?? "");
+        const horseNameVal = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
 
         return {
           race_id: raceId,
@@ -1015,13 +1044,30 @@
           distance: distNum,
           race_name: cleanStr(r.race_name ?? r.RACE_NAME ?? r.RACENM ?? ""),
           horse_no: Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0,
-          horse_name: cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? ""),
+          horse_name: horseNameVal,
+          horseNameKey: normKey(horseNameVal),
           finish_rank: finishRank,
           jockey: cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? ""),
           time: timeVal,
           rawTimeDiff: rawDiffVal
         };
       }).filter(Boolean);
+    }
+
+    function rebuildHorseNameIndex() {
+      const set = new Set();
+      for (const r of state.records) {
+        if (r.horse_name) set.add(r.horse_name);
+      }
+      for (const race of state.shutubaRaces) {
+        for (const h of (race.horses || [])) {
+          if (h.horse_name) set.add(cleanStr(h.horse_name));
+        }
+      }
+      if (state.horseName) set.add(state.horseName);
+      const sorted = Array.from(set).sort((a, b) => a.localeCompare(b, "ja"));
+      state.horseNameIndex = sorted;
+      state.horseNormIndex = sorted.map(name => ({ name, norm: normKey(name) }));
     }
 
     async function loadAllData() {
@@ -1041,6 +1087,9 @@
         }
       } catch (_) {}
 
+      state.records = [];
+      state.sourceLabel = "未読込";
+
       const analyzerCache = await readIDBKey(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
       if (analyzerCache) {
         if (Array.isArray(analyzerCache.shutubaRaces) && analyzerCache.shutubaRaces.length > 0) {
@@ -1049,6 +1098,12 @@
         if (Array.isArray(analyzerCache.compactOracleRecords) && analyzerCache.compactOracleRecords.length > 0) {
           state.records = normalizeRecords(analyzerCache.compactOracleRecords);
           state.sourceLabel = analyzerCache.oracleFileName || "分析画面キャッシュ";
+        } else if (analyzerCache.rawOracleData) {
+          const normRaw = normalizeOracleDB(analyzerCache.rawOracleData);
+          if (normRaw.records.length > 0) {
+            state.records = normalizeRecords(normRaw.records);
+            state.sourceLabel = analyzerCache.oracleFileName || "分析画面キャッシュ";
+          }
         }
       }
 
@@ -1073,6 +1128,7 @@
         } catch (_) {}
       }
 
+      rebuildHorseNameIndex();
       populateHorseSelector();
       populateFilterOptions();
       renderHorseHistory();
@@ -1200,6 +1256,7 @@
         }
 
         if (updatedAnything) {
+          rebuildHorseNameIndex();
           populateHorseSelector();
           populateFilterOptions();
           renderHorseHistory();
@@ -1229,30 +1286,16 @@
     }
 
     function getAllAvailableHorseNames() {
-      const set = new Set();
-      for (const r of state.records) {
-        if (r.horse_name) set.add(r.horse_name);
-      }
-      for (const race of state.shutubaRaces) {
-        for (const h of (race.horses || [])) {
-          if (h.horse_name) set.add(cleanStr(h.horse_name));
-        }
-      }
-      if (state.horseName) set.add(state.horseName);
-      return Array.from(set).sort((a, b) => a.localeCompare(b, "ja"));
+      return state.horseNameIndex || [];
     }
 
     function populateHorseSelector() {
       const sel = document.getElementById("horseSelect");
-      const datalist = document.getElementById("horseSuggestDatalist");
       const countBadge = document.getElementById("availableHorseCountBadge");
       const allNames = getAllAvailableHorseNames();
 
       if (countBadge) {
         countBadge.textContent = `${allNames.length.toLocaleString()}頭`;
-      }
-      if (datalist) {
-        datalist.innerHTML = allNames.slice(0, 1000).map(n => `<option value="${n}"></option>`).join("");
       }
 
       if (!state.horseName && allNames.length > 0) {
@@ -1276,10 +1319,15 @@
       }
 
       const qNorm = normKey(q);
-      const allNames = getAllAvailableHorseNames();
-      const matched = allNames
-        .filter(n => normKey(n).includes(qNorm) || n.includes(q))
-        .slice(0, 30);
+      const list = state.horseNormIndex || [];
+      const matched = [];
+      for (let i = 0; i < list.length; i++) {
+        const entry = list[i];
+        if (entry.norm.includes(qNorm) || entry.name.includes(q)) {
+          matched.push(entry.name);
+          if (matched.length >= 25) break;
+        }
+      }
 
       if (!matched.length) {
         dropdown.classList.remove("hidden");
@@ -1496,7 +1544,7 @@
 
       const winnerMap = buildWinnerMapByRaceId();
       const horseRows = state.records
-        .filter(r => normKey(r.horse_name) === targetKey && matchesFilters(r))
+        .filter(r => (r.horseNameKey || normKey(r.horse_name)) === targetKey && matchesFilters(r))
         .sort((a, b) => {
           if (b.ymd !== a.ymd) return b.ymd.localeCompare(a.ymd);
           return b.race_id.localeCompare(a.race_id);
@@ -1572,10 +1620,18 @@
 
       searchInput?.addEventListener("input", e => {
         const val = e.target.value || "";
-        renderSuggestDropdown(val);
-        const exact = getAllAvailableHorseNames().find(n => normKey(n) === normKey(val));
-        if (exact) {
-          selectOfficialHorse(exact, false);
+        if (state.suggestTimer) {
+          clearTimeout(state.suggestTimer);
+        }
+        state.suggestTimer = setTimeout(() => {
+          renderSuggestDropdown(val);
+        }, 80);
+      });
+
+      searchInput?.addEventListener("focus", e => {
+        const val = e.target.value || "";
+        if (cleanStr(val)) {
+          renderSuggestDropdown(val);
         }
       });
 
@@ -1610,6 +1666,10 @@
       });
 
       document.getElementById("clearSearchBtn")?.addEventListener("click", () => {
+        if (state.suggestTimer) {
+          clearTimeout(state.suggestTimer);
+          state.suggestTimer = null;
+        }
         if (searchInput) searchInput.value = "";
         if (dropdown) {
           dropdown.classList.add("hidden");
@@ -1712,6 +1772,7 @@
           state.records = normalizeRecords(recs);
           state.sourceLabel = file.name;
           await persistRecordsToCache(state.records, file.name);
+          rebuildHorseNameIndex();
           populateHorseSelector();
           populateFilterOptions();
           renderHorseHistory();

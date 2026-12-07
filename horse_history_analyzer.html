@@ -583,8 +583,12 @@
 
     const state = {
       horseName: "",
+      lastHandoffUpdatedAt: 0,
+      isMemoryLoaded: false,
       shutubaRaces: [],
       records: [],
+      recordsByHorseKey: new Map(),
+      winnerMapAll: new Map(),
       horseNameIndex: [],
       horseNormIndex: [],
       sourceLabel: "未読込",
@@ -620,50 +624,23 @@
 
     function extractRaceNameField(r) {
       if (!r || typeof r !== "object") return "";
-      const direct = cleanStr(
+      return cleanStr(
         r.race_name ?? r.RACE_NAME ?? r.RACENM ?? r.raceName ?? r.レース名 ?? r.RA_NAME ?? ""
       );
-      if (direct) return direct;
-      for (const [k, v] of Object.entries(r)) {
-        const lk = String(k).toLowerCase();
-        if (lk === "race_name" || lk === "racenm" || lk.includes("race_name") || lk.includes("レース名")) {
-          const val = cleanStr(v);
-          if (val) return val;
-        }
-      }
-      return "";
     }
 
     function extractTimeField(r) {
       if (!r || typeof r !== "object") return "";
-      const direct = cleanStr(
+      return cleanStr(
         r.time ?? r.TIME ?? r.走破時計 ?? r.走破タイム ?? r.タイム ?? r.SOHATI ?? r.sohati ?? r.TIME_STR ?? r.time_str ?? ""
       );
-      if (direct) return direct;
-      for (const [k, v] of Object.entries(r)) {
-        const lk = String(k).toLowerCase();
-        if (lk === "time" || lk.endsWith("_time") || lk.includes("sohati") || lk.includes("タイム")) {
-          const val = cleanStr(v);
-          if (val) return val;
-        }
-      }
-      return "";
     }
 
     function extractTimeDiffField(r) {
       if (!r || typeof r !== "object") return "";
-      const direct = cleanStr(
+      return cleanStr(
         r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? ""
       );
-      if (direct) return direct;
-      for (const [k, v] of Object.entries(r)) {
-        const lk = String(k).toLowerCase();
-        if (lk.includes("time_diff") || lk.includes("タイム差") || lk.includes("着差")) {
-          const val = cleanStr(v);
-          if (val) return val;
-        }
-      }
-      return "";
     }
 
     function parseJsonText(raw) {
@@ -935,23 +912,17 @@
       } catch (_) {}
     }
 
-    function readHorseNameParam() {
-      try {
-        const q = new URLSearchParams(window.location.search);
-        const qHorse = cleanStr(q.get("horseName") || q.get("horse_name") || q.get("name") || "");
-        if (qHorse) return qHorse;
-      } catch (_) {}
-
+    function readHandoffPayload() {
       for (const getter of [
         () => {
           try {
-            const s = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
+            const s = localStorage.getItem(HANDOFF_STORAGE_KEY);
             return s ? JSON.parse(s) : null;
           } catch (_) { return null; }
         },
         () => {
           try {
-            const s = localStorage.getItem(HANDOFF_STORAGE_KEY);
+            const s = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
             return s ? JSON.parse(s) : null;
           } catch (_) { return null; }
         }
@@ -959,9 +930,22 @@
         const p = getter();
         if (p && typeof p === "object") {
           const hName = cleanStr(p.horse_name || p.horseName || p.name || "");
-          if (hName) return hName;
+          const updatedAt = Number(p.updatedAt || 0) || 0;
+          if (hName) return { horseName: hName, updatedAt };
         }
       }
+      return { horseName: "", updatedAt: 0 };
+    }
+
+    function readHorseNameParam() {
+      try {
+        const q = new URLSearchParams(window.location.search);
+        const qHorse = cleanStr(q.get("horseName") || q.get("horse_name") || q.get("name") || "");
+        if (qHorse) return qHorse;
+      } catch (_) {}
+
+      const handoff = readHandoffPayload();
+      if (handoff.horseName) return handoff.horseName;
       return "";
     }
 
@@ -1044,8 +1028,10 @@
 
     function normalizeRecords(rawArr) {
       if (!Array.isArray(rawArr)) return [];
-      return rawArr.map(r => {
-        if (!r || typeof r !== "object") return null;
+      const out = [];
+      for (let i = 0; i < rawArr.length; i++) {
+        const r = rawArr[i];
+        if (!r || typeof r !== "object") continue;
         const raceId = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
         const dateInfo = extractRaceDateFromRaceId(raceId);
         const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
@@ -1057,7 +1043,7 @@
         const horseNameVal = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
         const raceNameVal = extractRaceNameField(r);
 
-        return {
+        out.push({
           race_id: raceId,
           ymd: dateInfo.ymd,
           dateFormatted: dateInfo.formatted,
@@ -1073,14 +1059,43 @@
           jockey: cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? ""),
           time: timeVal,
           rawTimeDiff: rawDiffVal
-        };
-      }).filter(Boolean);
+        });
+      }
+      return out;
+    }
+
+    function rebuildLookupMaps() {
+      const byHorse = new Map();
+      const winnerMap = new Map();
+
+      for (let i = 0; i < state.records.length; i++) {
+        const r = state.records[i];
+        const hKey = r.horseNameKey || normKey(r.horse_name);
+        if (hKey) {
+          let arr = byHorse.get(hKey);
+          if (!arr) {
+            arr = [];
+            byHorse.set(hKey, arr);
+          }
+          arr.push(r);
+        }
+        if (r.race_id && Number(r.finish_rank) === 1 && !winnerMap.has(r.race_id)) {
+          winnerMap.set(r.race_id, {
+            horse_name: r.horse_name || "-",
+            time: r.time || ""
+          });
+        }
+      }
+
+      state.recordsByHorseKey = byHorse;
+      state.winnerMapAll = winnerMap;
     }
 
     function rebuildHorseNameIndex() {
       const set = new Set();
-      for (const r of state.records) {
-        if (r.horse_name) set.add(r.horse_name);
+      for (const hKey of state.recordsByHorseKey.keys()) {
+        const arr = state.recordsByHorseKey.get(hKey);
+        if (arr && arr[0]?.horse_name) set.add(arr[0].horse_name);
       }
       for (const race of state.shutubaRaces) {
         for (const h of (race.horses || [])) {
@@ -1094,10 +1109,16 @@
     }
 
     async function loadAllData() {
+      const handoff = readHandoffPayload();
+      if (handoff.updatedAt > state.lastHandoffUpdatedAt) {
+        state.lastHandoffUpdatedAt = handoff.updatedAt;
+      }
       const hName = readHorseNameParam();
       if (hName) state.horseName = hName;
 
       state.records = [];
+      state.recordsByHorseKey = new Map();
+      state.winnerMapAll = new Map();
       state.sourceLabel = "未読込";
 
       const analyzerCache = await readIDBKey(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
@@ -1125,11 +1146,28 @@
         }
       }
 
+      rebuildLookupMaps();
       rebuildHorseNameIndex();
       populateHorseSelector();
       populateFilterOptions();
       renderHorseHistory();
+      state.isMemoryLoaded = true;
       syncTopHeaderOffset();
+    }
+
+    function applyHandoffHorseIfUpdated() {
+      if (!state.isMemoryLoaded) return false;
+      const handoff = readHandoffPayload();
+      if (!handoff.horseName) return false;
+      const isNewerTimestamp = handoff.updatedAt > 0 && handoff.updatedAt > state.lastHandoffUpdatedAt;
+      const isDifferentHorse = normKey(handoff.horseName) !== normKey(state.horseName);
+      if (!isNewerTimestamp && !isDifferentHorse) return false;
+
+      if (handoff.updatedAt > 0) {
+        state.lastHandoffUpdatedAt = handoff.updatedAt;
+      }
+      selectOfficialHorse(handoff.horseName, true);
+      return true;
     }
 
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
@@ -1243,10 +1281,12 @@
         }
 
         if (updatedAnything) {
+          rebuildLookupMaps();
           rebuildHorseNameIndex();
           populateHorseSelector();
           populateFilterOptions();
           renderHorseHistory();
+          state.isMemoryLoaded = true;
           showBanner(
             `GitHub同期完了: 実績データ「${state.sourceLabel}」（${state.records.length.toLocaleString()}件）`,
             "success"
@@ -1372,7 +1412,8 @@
       const surfaces = new Set();
       const babas = new Set();
 
-      for (const r of state.records) {
+      for (let i = 0; i < state.records.length; i++) {
+        const r = state.records[i];
         if (r.venue) venues.add(r.venue);
         if (r.surface) surfaces.add(r.surface);
         if (r.baba) babas.add(r.baba);
@@ -1425,20 +1466,6 @@
       return true;
     }
 
-    function buildWinnerMapByRaceId() {
-      const winnerMap = new Map();
-      for (const r of state.records) {
-        if (!r.race_id) continue;
-        if (Number(r.finish_rank) === 1 && !winnerMap.has(r.race_id)) {
-          winnerMap.set(r.race_id, {
-            horse_name: r.horse_name || "-",
-            time: r.time || ""
-          });
-        }
-      }
-      return winnerMap;
-    }
-
     function renderAggTable(tbodyId, rows, labelFormatter, emptyText) {
       const tbody = document.getElementById(tbodyId);
       if (!tbody) return;
@@ -1477,7 +1504,8 @@
         else entry.w4plus += 1;
       };
 
-      for (const r of filteredRows) {
+      for (let i = 0; i < filteredRows.length; i++) {
+        const r = filteredRows[i];
         addToMap(groups.venue, r.venue, r.finish_rank);
         addToMap(groups.distance, r.distance > 0 ? String(r.distance) : "-", r.finish_rank);
         addToMap(groups.surface, r.surface, r.finish_rank);
@@ -1529,18 +1557,25 @@
         return;
       }
 
-      const winnerMap = buildWinnerMapByRaceId();
-      const horseRows = state.records
-        .filter(r => (r.horseNameKey || normKey(r.horse_name)) === targetKey && matchesFilters(r))
+      const candidateRows = state.recordsByHorseKey.get(targetKey) || [];
+      const horseRows = candidateRows
+        .filter(r => matchesFilters(r))
         .sort((a, b) => {
           if (b.ymd !== a.ymd) return b.ymd.localeCompare(a.ymd);
           return b.race_id.localeCompare(a.race_id);
         });
 
-      const firstCnt = horseRows.filter(r => r.finish_rank === 1).length;
-      const secondCnt = horseRows.filter(r => r.finish_rank === 2).length;
-      const thirdCnt = horseRows.filter(r => r.finish_rank === 3).length;
-      const otherCnt = horseRows.filter(r => r.finish_rank >= 4).length;
+      let firstCnt = 0;
+      let secondCnt = 0;
+      let thirdCnt = 0;
+      let otherCnt = 0;
+      for (let i = 0; i < horseRows.length; i++) {
+        const rank = horseRows[i].finish_rank;
+        if (rank === 1) firstCnt += 1;
+        else if (rank === 2) secondCnt += 1;
+        else if (rank === 3) thirdCnt += 1;
+        else otherCnt += 1;
+      }
 
       if (metaEl) {
         metaEl.innerHTML = `
@@ -1560,7 +1595,7 @@
       }
 
       tbody.innerHTML = horseRows.map(r => {
-        const winner = r.race_id ? winnerMap.get(r.race_id) : null;
+        const winner = r.race_id ? state.winnerMapAll.get(r.race_id) : null;
         const winnerName = winner?.horse_name || "-";
         const winnerTime = winner?.time || "";
         const timeText = formatTimeDisplay(r.time);
@@ -1591,6 +1626,22 @@
 
     function setupEvents() {
       window.addEventListener("resize", syncTopHeaderOffset);
+
+      window.addEventListener("storage", e => {
+        if (!e || e.key === HANDOFF_STORAGE_KEY || e.key === null) {
+          applyHandoffHorseIfUpdated();
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          applyHandoffHorseIfUpdated();
+        }
+      });
+
+      window.addEventListener("focus", () => {
+        applyHandoffHorseIfUpdated();
+      });
 
       const searchInput = document.getElementById("horseSearchInput");
       const dropdown = document.getElementById("horseSuggestDropdown");
@@ -1749,10 +1800,12 @@
           state.records = normalizeRecords(recs);
           state.sourceLabel = file.name;
           await persistRecordsToCache(state.records, file.name);
+          rebuildLookupMaps();
           rebuildHorseNameIndex();
           populateHorseSelector();
           populateFilterOptions();
           renderHorseHistory();
+          state.isMemoryLoaded = true;
           showBanner(`過去実績JSON「${file.name}」を読み込みました（${state.records.length.toLocaleString()}件）。`, "success");
         } catch (err) {
           showBanner(`JSON読込エラー: ${err?.message || err}`, "error");

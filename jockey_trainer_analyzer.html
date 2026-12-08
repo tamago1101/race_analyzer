@@ -439,7 +439,9 @@
           const raw = store?.getItem(HANDOFF_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object") candidates.push(parsed);
+            if (parsed && typeof parsed === "object" && (parsed.name || parsed.role || parsed.venue || parsed.distance)) {
+              candidates.push(parsed);
+            }
           }
         } catch (_) {}
       }
@@ -475,7 +477,16 @@
       const syubetuRaw = params.get("syubetu") || (Array.isArray(stored?.filters?.syubetu) ? stored.filters.syubetu.join(",") : "");
       const syubetuList = syubetuRaw.split(",").map(s => normText(s)).filter(Boolean);
 
-      return { role, name, venue, surface, distance, syubetuList, hasExplicitHandoff: Boolean(urlName || stored?.name || urlVenue || urlDist) };
+      return {
+        role,
+        name,
+        venue,
+        surface,
+        distance,
+        syubetuList,
+        updatedAt: Number(stored?.updatedAt || 0) || 0,
+        hasExplicitHandoff: Boolean(urlName || stored?.name || urlVenue || urlDist)
+      };
     }
 
     const handoffCtx = readHandoffContext();
@@ -490,6 +501,8 @@
       syubetuCounts: new Map(),
       selectedSyubetuSet: new Set(),
       hasAppliedInitialSyubetu: false,
+      isMemoryLoaded: false,
+      lastHandoffUpdatedAt: handoffCtx.updatedAt || 0,
       role: handoffCtx.role,
       selectedPerson: handoffCtx.name,
       selectedVenue: handoffCtx.venue,
@@ -964,6 +977,52 @@
       }
 
       syncSelectorsAndRender();
+      state.isMemoryLoaded = true;
+    }
+
+    function applyHandoffIfUpdated() {
+      if (!state.isMemoryLoaded) return false;
+      let latest = null;
+      try {
+        const raw = localStorage.getItem(HANDOFF_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object" && (parsed.name || parsed.role || parsed.venue || parsed.distance)) {
+            latest = parsed;
+          }
+        }
+      } catch (_) {}
+      if (!latest) return false;
+
+      const updatedAt = Number(latest.updatedAt || 0) || 0;
+      const nextRole = latest.role === "trainer" ? "trainer" : "jockey";
+      const nextName = normText(latest.name || "");
+      const nextVenue = normText(latest.venue || "ALL") || "ALL";
+      const nextSurface = normText(latest.surface || "ALL") || "ALL";
+      const rawDist = normText(latest.distance ? String(latest.distance) : "ALL");
+      const distDigits = rawDist.replace(/[^0-9]/g, "");
+      const nextDist = (!rawDist || rawDist.toUpperCase() === "ALL" || !distDigits) ? "ALL" : distDigits;
+
+      const changed = (updatedAt > 0 && updatedAt !== state.lastHandoffUpdatedAt) ||
+        (nextName && compactKey(nextName) !== compactKey(state.selectedPerson)) ||
+        nextRole !== state.role;
+      if (!changed) return false;
+
+      if (updatedAt > 0) state.lastHandoffUpdatedAt = updatedAt;
+      state.role = nextRole;
+      if (nextName) {
+        state.selectedPerson = nextName;
+        state.personSearchText = nextName;
+      }
+      state.selectedVenue = nextVenue;
+      state.selectedSurface = nextSurface;
+      state.selectedDistance = nextDist;
+
+      const suggestBox = document.getElementById("personSuggestList");
+      if (suggestBox) suggestBox.classList.add("hidden");
+
+      syncSelectorsAndRender();
+      return true;
     }
 
     function renderSyubetuCheckboxes() {
@@ -1421,6 +1480,18 @@
     }
 
     function setupEvents() {
+      window.addEventListener("storage", e => {
+        if (!e || e.key === HANDOFF_STORAGE_KEY || e.key === null) {
+          applyHandoffIfUpdated();
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          applyHandoffIfUpdated();
+        }
+      });
+
       const roleSel = document.getElementById("roleSelect");
       if (roleSel) {
         roleSel.addEventListener("change", e => {

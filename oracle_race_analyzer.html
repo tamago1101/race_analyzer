@@ -678,6 +678,7 @@
     const MARKS = ["", "◎", "○", "▲", "△1", "△2", "△3", "×", "☆"];
     const MARK_ORDER_MAP = new Map(MARKS.slice(1).map((m, i) => [m, i]));
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const JOCKEY_TRAINER_WINDOW_NAME = "jockey_trainer_analyzer_tab";
     const HORSE_HISTORY_WINDOW_NAME = "horse_history_analyzer_tab";
     const TENKAI_SHARED_SHUTUBA_KEY = "tenkai_shared_shutuba_races_v1";
     const LOCAL_ORACLE_FALLBACK_KEY = "keiba_shared_oracle_ls_v1";
@@ -1466,6 +1467,22 @@
       } catch (_) {}
     }
 
+    function openJockeyTrainerTab(role, personName, race, horse) {
+      const targetUrl = buildPersonDetailUrl(role, personName, race, {
+        pairName: role === "jockey" ? horse?.trainer : horse?.jockey,
+        horseName: horse?.horse_name
+      });
+      writePersonHandoffPayload(role, personName, race, horse);
+      try {
+        const openedWin = window.open(targetUrl, JOCKEY_TRAINER_WINDOW_NAME);
+        if (openedWin) {
+          try { openedWin.focus(); } catch (_) {}
+          return;
+        }
+      } catch (_) {}
+      window.location.href = targetUrl;
+    }
+
     function calcJraWakuFromHorseNo(horseNo, totalHorses) {
       const hNo = Math.max(1, Number(horseNo) || 1);
       const total = Math.max(1, Number(totalHorses) || 1);
@@ -1667,12 +1684,12 @@
 
                   <div class="text-xs font-bold text-slate-600">
                     ${h.jockey
-                      ? `<a href="${buildPersonDetailUrl("jockey", h.jockey, race, { pairName: h.trainer, horseName: h.horse_name })}" data-person-role="jockey" data-person-name="${h.jockey}" data-horse-no="${h.horse_no}" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.jockey}</a>`
+                      ? `<a href="${buildPersonDetailUrl("jockey", h.jockey, race, { pairName: h.trainer, horseName: h.horse_name })}" target="${JOCKEY_TRAINER_WINDOW_NAME}" rel="noopener noreferrer" data-person-role="jockey" data-person-name="${h.jockey}" data-horse-no="${h.horse_no}" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.jockey}</a>`
                       : `<span>-</span>`
                     }
                     <span class="text-slate-400 mx-1">×</span>
                     ${h.trainer
-                      ? `<a href="${buildPersonDetailUrl("trainer", h.trainer, race, { pairName: h.jockey, horseName: h.horse_name })}" data-person-role="trainer" data-person-name="${h.trainer}" data-horse-no="${h.horse_no}" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.trainer}</a>`
+                      ? `<a href="${buildPersonDetailUrl("trainer", h.trainer, race, { pairName: h.jockey, horseName: h.horse_name })}" target="${JOCKEY_TRAINER_WINDOW_NAME}" rel="noopener noreferrer" data-person-role="trainer" data-person-name="${h.trainer}" data-horse-no="${h.horse_no}" class="person-detail-link text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2 font-black">${h.trainer}</a>`
                       : `<span>-</span>`
                     }
                   </div>
@@ -1709,12 +1726,16 @@
       });
 
       container.querySelectorAll(".person-detail-link").forEach(link => {
-        link.addEventListener("click", () => {
+        link.addEventListener("click", e => {
           const role = link.getAttribute("data-person-role") || "";
           const personName = link.getAttribute("data-person-name") || "";
           const hNo = Number(link.getAttribute("data-horse-no") || 0);
           const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || null;
           writePersonHandoffPayload(role, personName, race, horseObj);
+          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+            e.preventDefault();
+            openJockeyTrainerTab(role, personName, race, horseObj);
+          }
         });
       });
 

@@ -1432,9 +1432,10 @@
       const hName = cleanStr(horseName);
       if (!hName) return;
       try {
-        const serialized = JSON.stringify({ updatedAt: Date.now(), horse_name: hName });
-        try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
-        try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+        localStorage.setItem(
+          HANDOFF_STORAGE_KEY,
+          JSON.stringify({ updatedAt: Date.now(), horse_name: hName })
+        );
       } catch (_) {}
     }
 
@@ -1702,8 +1703,6 @@
         link.addEventListener("click", e => {
           const horseName = link.getAttribute("data-horse-name") || "";
           saveHorseHandoffQuick(horseName);
-          const targetUrl = buildHorseHistoryUrl(horseName);
-          link.setAttribute("href", targetUrl);
           if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
             e.preventDefault();
             openHorseHistoryTab(horseName);

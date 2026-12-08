@@ -589,6 +589,7 @@
       records: [],
       recordsByHorseKey: new Map(),
       winnerMapAll: new Map(),
+      secondMapAll: new Map(),
       horseNameIndex: [],
       horseNormIndex: [],
       sourceLabel: "未読込",
@@ -913,28 +914,18 @@
     }
 
     function readHandoffPayload() {
-      for (const getter of [
-        () => {
-          try {
-            const s = localStorage.getItem(HANDOFF_STORAGE_KEY);
-            return s ? JSON.parse(s) : null;
-          } catch (_) { return null; }
-        },
-        () => {
-          try {
-            const s = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
-            return s ? JSON.parse(s) : null;
-          } catch (_) { return null; }
-        }
-      ]) {
-        const p = getter();
-        if (p && typeof p === "object") {
-          const hName = cleanStr(p.horse_name || p.horseName || p.name || "");
-          const updatedAt = Number(p.updatedAt || 0) || 0;
-          if (hName) return { horseName: hName, updatedAt };
-        }
+      try {
+        const raw = localStorage.getItem(HANDOFF_STORAGE_KEY);
+        if (!raw) return { horseName: "", updatedAt: 0 };
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== "object") return { horseName: "", updatedAt: 0 };
+        return {
+          horseName: cleanStr(p.horse_name || p.horseName || p.name || ""),
+          updatedAt: Number(p.updatedAt || 0) || 0
+        };
+      } catch (_) {
+        return { horseName: "", updatedAt: 0 };
       }
-      return { horseName: "", updatedAt: 0 };
     }
 
     function readHorseNameParam() {
@@ -1002,14 +993,42 @@
       return s;
     }
 
-    function formatTimeDiff(horseTimeStr, winnerTimeStr, finishRank) {
-      if (Number(finishRank) === 1) return "0.0";
+    function formatSignedFallbackDiff(rawDiff, isWinner) {
+      const s = cleanStr(rawDiff);
+      if (!s) return "-";
+      const numMatch = s.match(/^[+-]?\d+(?:\.\d+)?$/);
+      if (numMatch) {
+        const val = Math.abs(Number(numMatch[0]));
+        if (Number.isFinite(val)) {
+          return `${isWinner ? "-" : "+"}${val.toFixed(1)}`;
+        }
+      }
+      return s;
+    }
+
+    function formatTimeDiff(horseTimeStr, winnerTimeStr, secondTimeStr, finishRank, rawFallbackDiff = "") {
+      const rank = Number(finishRank);
       const hSec = parseTimeToSeconds(horseTimeStr);
+
+      if (rank === 1) {
+        const sSec = parseTimeToSeconds(secondTimeStr);
+        if (hSec !== null && sSec !== null) {
+          const diff = Math.max(0, sSec - hSec);
+          if (Number.isFinite(diff)) {
+            return `-${diff.toFixed(1)}`;
+          }
+        }
+        return formatSignedFallbackDiff(rawFallbackDiff, true);
+      }
+
       const wSec = parseTimeToSeconds(winnerTimeStr);
-      if (hSec === null || wSec === null) return "-";
-      const diff = Math.max(0, hSec - wSec);
-      if (!Number.isFinite(diff)) return "-";
-      return diff.toFixed(1);
+      if (hSec !== null && wSec !== null) {
+        const diff = Math.max(0, hSec - wSec);
+        if (Number.isFinite(diff)) {
+          return `+${diff.toFixed(1)}`;
+        }
+      }
+      return formatSignedFallbackDiff(rawFallbackDiff, false);
     }
 
     function getRankBadgeClass(finishRank) {
@@ -1067,6 +1086,7 @@
     function rebuildLookupMaps() {
       const byHorse = new Map();
       const winnerMap = new Map();
+      const secondMap = new Map();
 
       for (let i = 0; i < state.records.length; i++) {
         const r = state.records[i];
@@ -1079,16 +1099,25 @@
           }
           arr.push(r);
         }
-        if (r.race_id && Number(r.finish_rank) === 1 && !winnerMap.has(r.race_id)) {
-          winnerMap.set(r.race_id, {
-            horse_name: r.horse_name || "-",
-            time: r.time || ""
-          });
+        if (r.race_id) {
+          const rank = Number(r.finish_rank);
+          if (rank === 1 && !winnerMap.has(r.race_id)) {
+            winnerMap.set(r.race_id, {
+              horse_name: r.horse_name || "-",
+              time: r.time || ""
+            });
+          } else if (rank === 2 && !secondMap.has(r.race_id)) {
+            secondMap.set(r.race_id, {
+              horse_name: r.horse_name || "-",
+              time: r.time || ""
+            });
+          }
         }
       }
 
       state.recordsByHorseKey = byHorse;
       state.winnerMapAll = winnerMap;
+      state.secondMapAll = secondMap;
     }
 
     function rebuildHorseNameIndex() {
@@ -1119,6 +1148,7 @@
       state.records = [];
       state.recordsByHorseKey = new Map();
       state.winnerMapAll = new Map();
+      state.secondMapAll = new Map();
       state.sourceLabel = "未読込";
 
       const analyzerCache = await readIDBKey(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
@@ -1159,14 +1189,27 @@
       if (!state.isMemoryLoaded) return false;
       const handoff = readHandoffPayload();
       if (!handoff.horseName) return false;
-      const isNewerTimestamp = handoff.updatedAt > 0 && handoff.updatedAt > state.lastHandoffUpdatedAt;
-      const isDifferentHorse = normKey(handoff.horseName) !== normKey(state.horseName);
-      if (!isNewerTimestamp && !isDifferentHorse) return false;
+
+      const sameTimestamp = handoff.updatedAt > 0 && handoff.updatedAt === state.lastHandoffUpdatedAt;
+      const sameHorse = normKey(handoff.horseName) === normKey(state.horseName);
+      if (sameTimestamp && sameHorse) return false;
 
       if (handoff.updatedAt > 0) {
         state.lastHandoffUpdatedAt = handoff.updatedAt;
       }
-      selectOfficialHorse(handoff.horseName, true);
+      state.horseName = handoff.horseName;
+
+      const searchInput = document.getElementById("horseSearchInput");
+      if (searchInput) searchInput.value = handoff.horseName;
+      const dropdown = document.getElementById("horseSuggestDropdown");
+      if (dropdown) dropdown.classList.add("hidden");
+
+      const sel = document.getElementById("horseSelect");
+      if (sel && Array.from(sel.options).some(o => o.value === handoff.horseName)) {
+        sel.value = handoff.horseName;
+      }
+
+      renderHorseHistory();
       return true;
     }
 
@@ -1596,11 +1639,12 @@
 
       tbody.innerHTML = horseRows.map(r => {
         const winner = r.race_id ? state.winnerMapAll.get(r.race_id) : null;
+        const second = r.race_id ? state.secondMapAll.get(r.race_id) : null;
         const winnerName = winner?.horse_name || "-";
         const winnerTime = winner?.time || "";
+        const secondTime = second?.time || "";
         const timeText = formatTimeDisplay(r.time);
-        const calcDiff = formatTimeDiff(r.time, winnerTime, r.finish_rank);
-        const timeDiffText = calcDiff !== "-" ? calcDiff : (r.rawTimeDiff || "-");
+        const timeDiffText = formatTimeDiff(r.time, winnerTime, secondTime, r.finish_rank, r.rawTimeDiff);
         const rankClass = getRankBadgeClass(r.finish_rank);
         const rankText = formatRankLabel(r.finish_rank);
         const distText = r.distance > 0 ? `${r.distance}m` : "-";
@@ -1637,10 +1681,6 @@
         if (!document.hidden) {
           applyHandoffHorseIfUpdated();
         }
-      });
-
-      window.addEventListener("focus", () => {
-        applyHandoffHorseIfUpdated();
       });
 
       const searchInput = document.getElementById("horseSearchInput");

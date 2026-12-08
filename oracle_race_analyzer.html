@@ -1138,10 +1138,6 @@
       params.set("name", cleanStr(bloodName));
       if (race?.venue) params.set("venue", cleanStr(race.venue));
       if (race?.surface) params.set("surface", cleanStr(race.surface));
-      if (race?.distance) params.set("distance", String(Number(race.distance) || ""));
-      if (state.selectedSyubetuSet.size > 0) {
-        params.set("syubetu", Array.from(state.selectedSyubetuSet).join(","));
-      }
       return `./sire_bms_analyzer.html?${params.toString()}`;
     }
 
@@ -1153,9 +1149,12 @@
           name: cleanStr(bloodName),
           venue: cleanStr(race?.venue || "ALL") || "ALL",
           surface: cleanStr(race?.surface || "ALL") || "ALL",
-          distance: race?.distance ? String(Number(race.distance) || "") : "ALL",
+          distance: "ALL",
+          baba: "ALL",
+          yearFrom: "",
+          yearTo: "",
           filters: {
-            syubetu: Array.from(state.selectedSyubetuSet)
+            syubetu: []
           }
         };
         const serialized = JSON.stringify(payload);

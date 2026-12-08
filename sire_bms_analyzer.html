@@ -6,27 +6,55 @@
   <title>血統（父・母父）過去実績アナライザー</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
+    :root {
+      --top-header-h: 48px;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
-      padding-bottom: 40px;
+      padding-bottom: 44px;
     }
+
+    .sticky-filter-panel {
+      position: sticky;
+      top: var(--top-header-h);
+      z-index: 25;
+      max-height: 42vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    .stacked-bar-track {
+      display: flex;
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      overflow: hidden;
+      background-color: #e2e8f0;
+    }
+
+    .stacked-bar-seg-1 { background-color: #f87171; }
+    .stacked-bar-seg-2 { background-color: #fbbf24; }
+    .stacked-bar-seg-3 { background-color: #60a5fa; }
+    .stacked-bar-seg-4 { background-color: #cbd5e1; }
   </style>
 </head>
 <body>
-  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur text-white border-b border-slate-700">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+  <header id="topHeader" class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur text-white border-b border-slate-700">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2 min-w-0">
-        <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black shrink-0">SIRE / BMS</span>
-        <h1 class="text-sm sm:text-base font-black tracking-tight shrink-0">血統（父・母父）過去実績アナライザー</h1>
+        <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black shrink-0">SIRE / BMS</span>
+        <h1 class="text-xs sm:text-sm font-black tracking-tight shrink-0">血統（父・母父）過去実績アナライザー</h1>
         <span id="dbStatusBadge" class="text-[11px] text-slate-300 font-bold truncate"></span>
       </div>
-      <div class="flex items-center gap-1.5 text-xs">
-        <button id="reloadSharedDbBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
+      <div class="flex items-center gap-1.5 text-[11px]">
+        <button id="reloadSharedDbBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
           共有DB再読込
         </button>
-        <label class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer">
+        <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer">
           実績JSON読込
           <input id="localOracleFileInput" type="file" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </label>
@@ -34,83 +62,101 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
-    <!-- 検索・条件フィルタ -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-        <div class="md:col-span-2">
-          <label for="roleSelect" class="block text-xs font-bold text-slate-600 mb-1">血統区分</label>
-          <select id="roleSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-black text-slate-900">
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3 space-y-3">
+    <!-- 上部固定・スクロール可能な検索・条件フィルタ -->
+    <section class="sticky-filter-panel bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 space-y-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-6 lg:grid-cols-12 gap-2 items-end">
+        <div class="col-span-1 sm:col-span-2 lg:col-span-2">
+          <label for="roleSelect" class="block text-[11px] font-bold text-slate-600 mb-0.5">血統区分</label>
+          <select id="roleSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-black text-slate-900">
             <option value="sire">父（sire）</option>
             <option value="bms">母父（bms）</option>
           </select>
         </div>
 
-        <div class="md:col-span-4 relative">
-          <label for="bloodNameInput" class="block text-xs font-bold text-slate-600 mb-1">種牡馬名（サジェスト対応）</label>
-          <input id="bloodNameInput" type="text" list="bloodNameDatalist" placeholder="例: ルヴァンスレーヴ、ハービンジャー"
-                 class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-900" />
+        <div class="col-span-1 sm:col-span-4 lg:col-span-4 relative">
+          <label for="bloodNameInput" class="block text-[11px] font-bold text-slate-600 mb-0.5">種牡馬名</label>
+          <input id="bloodNameInput" type="text" list="bloodNameDatalist" placeholder="例: ルヴァンスレーヴ"
+                 class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900" />
           <datalist id="bloodNameDatalist"></datalist>
         </div>
 
-        <div class="md:col-span-2">
-          <label for="venueSelect" class="block text-xs font-bold text-slate-600 mb-1">開催場</label>
-          <select id="venueSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        <div class="col-span-1 sm:col-span-2 lg:col-span-2">
+          <label for="venueSelect" class="block text-[11px] font-bold text-slate-600 mb-0.5">開催場</label>
+          <select id="venueSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
         </div>
 
-        <div class="md:col-span-2">
-          <label for="surfaceSelect" class="block text-xs font-bold text-slate-600 mb-1">馬場（芝・ダ）</label>
-          <select id="surfaceSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        <div class="col-span-1 sm:col-span-2 lg:col-span-2">
+          <label for="surfaceSelect" class="block text-[11px] font-bold text-slate-600 mb-0.5">馬場（芝・ダ）</label>
+          <select id="surfaceSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
         </div>
 
-        <div class="md:col-span-2">
-          <label for="distanceSelect" class="block text-xs font-bold text-slate-600 mb-1">距離</label>
-          <select id="distanceSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        <div class="col-span-2 sm:col-span-2 lg:col-span-2">
+          <label for="distanceSelect" class="block text-[11px] font-bold text-slate-600 mb-0.5">距離</label>
+          <select id="distanceSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-2 border-t border-slate-100">
-        <div class="md:col-span-2">
-          <label for="babaFilterSelect" class="block text-xs font-bold text-slate-600 mb-1">馬場状態（baba）</label>
-          <select id="babaFilterSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end pt-2 border-t border-slate-100">
+        <div class="sm:col-span-3 lg:col-span-2">
+          <label for="babaFilterSelect" class="block text-[11px] font-bold text-slate-600 mb-0.5">馬場状態（baba）</label>
+          <select id="babaFilterSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
         </div>
 
-        <div class="md:col-span-3">
-          <label class="block text-xs font-bold text-slate-600 mb-1">年度範囲</label>
-          <div class="flex items-center gap-1.5">
-            <select id="yearFromSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        <div class="sm:col-span-5 lg:col-span-3">
+          <label class="block text-[11px] font-bold text-slate-600 mb-0.5">年度範囲</label>
+          <div class="flex items-center gap-1">
+            <select id="yearFromSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
             <span class="text-xs font-black text-slate-400">〜</span>
-            <select id="yearToSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+            <select id="yearToSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
           </div>
         </div>
 
-        <div class="md:col-span-7">
-          <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-bold text-slate-600">クラス・種別（syubetu）</span>
+        <div class="sm:col-span-4 lg:col-span-7">
+          <div class="flex items-center justify-between gap-2 mb-0.5">
+            <span class="text-[11px] font-bold text-slate-600">クラス・種別（syubetu）</span>
             <button id="syubetuAllBtn" type="button" class="text-[11px] font-bold text-indigo-600 hover:underline">全選択 / 解除</button>
           </div>
-          <div id="syubetuChips" class="flex flex-wrap gap-1.5"></div>
+          <div id="syubetuChips" class="flex flex-wrap gap-1"></div>
         </div>
       </div>
     </section>
 
     <!-- メインサマリーカード -->
-    <section id="summaryCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
+    <section id="summaryCard" class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200"></section>
 
-    <!-- 馬場状態（baba）別集計 -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+    <!-- 開催場・距離（昇順）成績一覧（フィルタ連動・コンパクト・表示切替対応） -->
+    <section class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-black text-slate-900">馬場状態（baba）別 成績集計</h2>
-        <span class="text-[11px] font-bold text-slate-500">クリックで馬場状態フィルタ連動</span>
+        <div class="flex flex-wrap items-center gap-2 min-w-0">
+          <h2 id="courseListTitle" class="text-xs sm:text-sm font-black text-slate-900">開催場・距離別 成績一覧（開催場所 → 距離昇順）</h2>
+          <span id="courseListCountBadge" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-black">0件</span>
+        </div>
+        <button id="toggleCourseListBtn" type="button" aria-expanded="true" aria-controls="courseBreakdownBody"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition shrink-0">
+          非表示にする
+        </button>
       </div>
-      <div id="babaBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+
+      <div id="courseBreakdownBody" class="space-y-1.5">
+        <p class="text-[11px] font-bold text-slate-500">選択中のフィルタ条件に一致する開催場・距離を表示（クリックで距離絞り込み）</p>
+        <div id="courseBreakdownList" class="space-y-1.5"></div>
+      </div>
     </section>
 
-    <!-- 内訳タブ（コース・クラス・相手血統/騎手調教師・出走履歴） -->
-    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
-      <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2.5" id="tabButtons">
-        <button data-tab="course" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white">開催・芝ダ距離別</button>
-        <button data-tab="syubetu" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">クラス（syubetu）別</button>
+    <!-- 馬場状態（baba）別集計 -->
+    <section class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xs sm:text-sm font-black text-slate-900">馬場状態（baba）別 成績集計</h2>
+        <span class="text-[11px] font-bold text-slate-500">クリックで馬場状態フィルタ連動</span>
+      </div>
+      <div id="babaBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
+    </section>
+
+    <!-- 内訳タブ（クラス・相手血統・該当レース一覧） -->
+    <section class="bg-white rounded-2xl p-3.5 sm:p-4 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2" id="tabButtons">
+        <button data-tab="syubetu" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white">クラス（syubetu）別</button>
         <button data-tab="partner" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">相手血統（母父/父）別</button>
         <button data-tab="history" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">該当レース一覧（直近200走）</button>
       </div>
@@ -127,6 +173,10 @@
     const IDB_STORE = "state_store";
     const IDB_KEY = "analyzer_state";
 
+    const VENUE_ORDER = [
+      "札幌", "函館", "福島", "新潟", "東京", "中山", "中京", "京都", "阪神", "小倉"
+    ];
+
     const state = {
       records: [],
       fileName: "未読込",
@@ -139,7 +189,9 @@
       yearFrom: "",
       yearTo: "",
       selectedSyubetu: new Set(),
-      activeTab: "course"
+      syubetuInitialized: false,
+      courseListVisible: true,
+      activeTab: "syubetu"
     };
 
     function cleanStr(v) {
@@ -148,6 +200,24 @@
 
     function normKey(v) {
       return cleanStr(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function compareVenueOrder(a, b) {
+      const va = cleanStr(a);
+      const vb = cleanStr(b);
+      const ia = VENUE_ORDER.indexOf(va);
+      const ib = VENUE_ORDER.indexOf(vb);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return va.localeCompare(vb, "ja");
+    }
+
+    function syncTopHeaderHeightVar() {
+      const header = document.getElementById("topHeader");
+      if (!header) return;
+      const h = Math.max(44, Math.round(header.getBoundingClientRect().height));
+      document.documentElement.style.setProperty("--top-header-h", `${h}px`);
     }
 
     function openDB(dbName, storeName) {
@@ -211,8 +281,6 @@
       const qName = cleanStr(params.get("name"));
       const qVenue = cleanStr(params.get("venue"));
       const qSurface = cleanStr(params.get("surface"));
-      const qDist = cleanStr(params.get("distance"));
-      const qSyubetu = cleanStr(params.get("syubetu"));
 
       if (qRole === "sire" || qRole === "bms") state.role = qRole;
       else if (handoff && (handoff.role === "sire" || handoff.role === "bms")) state.role = handoff.role;
@@ -222,18 +290,18 @@
 
       if (qVenue) state.venue = qVenue;
       else if (handoff && cleanStr(handoff.venue)) state.venue = cleanStr(handoff.venue);
+      else state.venue = "ALL";
 
       if (qSurface) state.surface = qSurface;
       else if (handoff && cleanStr(handoff.surface)) state.surface = cleanStr(handoff.surface);
+      else state.surface = "ALL";
 
-      if (qDist) state.distance = qDist;
-      else if (handoff && cleanStr(handoff.distance)) state.distance = cleanStr(handoff.distance);
-
-      if (qSyubetu) {
-        state.selectedSyubetu = new Set(qSyubetu.split(",").map(s => cleanStr(s)).filter(Boolean));
-      } else if (handoff?.filters && Array.isArray(handoff.filters.syubetu) && handoff.filters.syubetu.length > 0) {
-        state.selectedSyubetu = new Set(handoff.filters.syubetu.map(s => cleanStr(s)).filter(Boolean));
-      }
+      state.distance = "ALL";
+      state.baba = "ALL";
+      state.yearFrom = "";
+      state.yearTo = "";
+      state.selectedSyubetu = new Set();
+      state.syubetuInitialized = false;
     }
 
     function getTargetField(rec, role = state.role) {
@@ -259,9 +327,36 @@
         else if (rk === 3) r3 += 1;
         else r4 += 1;
       }
+      const top2 = r1 + r2;
+      const top3 = r1 + r2 + r3;
       const winRate = total > 0 ? (r1 / total) * 100 : 0;
-      const placeRate = total > 0 ? ((r1 + r2 + r3) / total) * 100 : 0;
-      return { r1, r2, r3, r4, total, winRate, placeRate, text: `${r1}-${r2}-${r3}-${r4}` };
+      const quinellaRate = total > 0 ? (top2 / total) * 100 : 0;
+      const placeRate = total > 0 ? (top3 / total) * 100 : 0;
+      const w1 = total > 0 ? (r1 / total) * 100 : 0;
+      const w2 = total > 0 ? (r2 / total) * 100 : 0;
+      const w3 = total > 0 ? (r3 / total) * 100 : 0;
+      const w4 = total > 0 ? Math.max(0, 100 - w1 - w2 - w3) : 0;
+      return {
+        r1, r2, r3, r4, total, top2, top3,
+        winRate, quinellaRate, placeRate,
+        w1, w2, w3, w4,
+        bracketText: `[ ${r1}, ${r2}, ${r3}, ${r4} ]`,
+        dashText: `${r1}-${r2}-${r3}-${r4}`
+      };
+    }
+
+    function renderStackedBarHtml(st) {
+      if (!st || st.total <= 0) {
+        return `<div class="stacked-bar-track"></div>`;
+      }
+      return `
+        <div class="stacked-bar-track" title="1着:${st.r1} / 2着:${st.r2} / 3着:${st.r3} / 着外:${st.r4}">
+          <div class="stacked-bar-seg-1" style="width:${st.w1.toFixed(2)}%"></div>
+          <div class="stacked-bar-seg-2" style="width:${st.w2.toFixed(2)}%"></div>
+          <div class="stacked-bar-seg-3" style="width:${st.w3.toFixed(2)}%"></div>
+          <div class="stacked-bar-seg-4" style="width:${st.w4.toFixed(2)}%"></div>
+        </div>
+      `;
     }
 
     function populateFilterOptions() {
@@ -270,7 +365,6 @@
         ? state.records.filter(r => normKey(getTargetField(r)) === targetKey)
         : state.records;
 
-      // サジェスト候補
       const nameSet = new Set();
       for (const r of state.records) {
         const val = getTargetField(r);
@@ -281,7 +375,7 @@
         datalist.innerHTML = Array.from(nameSet).slice(0, 1500).map(n => `<option value="${n}"></option>`).join("");
       }
 
-      const venues = Array.from(new Set(roleRecords.map(r => cleanStr(r.venue)).filter(Boolean)));
+      const venues = Array.from(new Set(roleRecords.map(r => cleanStr(r.venue)).filter(Boolean))).sort(compareVenueOrder);
       const surfaces = Array.from(new Set(roleRecords.map(r => cleanStr(r.surface)).filter(Boolean)));
       const distances = Array.from(new Set(roleRecords.map(r => Number(r.distance || 0)).filter(d => d > 0))).sort((a, b) => a - b);
       const babas = Array.from(new Set(roleRecords.map(r => cleanStr(r.baba)).filter(Boolean)));
@@ -292,8 +386,12 @@
       if (state.surface !== "ALL" && !surfaces.includes(state.surface)) state.surface = "ALL";
       if (state.distance !== "ALL" && !distances.includes(Number(state.distance))) state.distance = "ALL";
       if (state.baba !== "ALL" && !babas.includes(state.baba)) state.baba = "ALL";
-      if (state.selectedSyubetu.size === 0 && syubetus.length > 0) {
-        syubetus.forEach(s => state.selectedSyubetu.add(s));
+
+      if (!state.syubetuInitialized && syubetus.length > 0) {
+        state.selectedSyubetu = new Set(syubetus);
+        state.syubetuInitialized = true;
+      } else if (state.selectedSyubetu.size === 0 && syubetus.length > 0) {
+        state.selectedSyubetu = new Set(syubetus);
       }
 
       const venueSel = document.getElementById("venueSelect");
@@ -343,7 +441,7 @@
         syuContainer.innerHTML = syubetus.map(syu => {
           const active = state.selectedSyubetu.has(syu);
           return `
-            <button type="button" data-syu="${syu}" class="syu-chip px-2.5 py-1 rounded-xl border text-xs font-bold transition ${
+            <button type="button" data-syu="${syu}" class="syu-chip px-2 py-0.5 rounded-lg border text-[11px] font-bold transition ${
               active
                 ? "bg-emerald-50 border-emerald-300 text-emerald-900"
                 : "bg-slate-50 border-slate-200 text-slate-400"
@@ -366,14 +464,14 @@
       }
     }
 
-    function getFilteredRecords(ignoreBaba = false) {
+    function getFilteredRecords({ ignoreVenue = false, ignoreDistance = false, ignoreBaba = false } = {}) {
       const targetKey = normKey(state.name);
       if (!targetKey) return [];
       return state.records.filter(r => {
         if (normKey(getTargetField(r)) !== targetKey) return false;
-        if (state.venue !== "ALL" && cleanStr(r.venue) !== state.venue) return false;
+        if (!ignoreVenue && state.venue !== "ALL" && cleanStr(r.venue) !== state.venue) return false;
         if (state.surface !== "ALL" && cleanStr(r.surface) !== state.surface) return false;
-        if (state.distance !== "ALL" && Number(r.distance || 0) !== Number(state.distance)) return false;
+        if (!ignoreDistance && state.distance !== "ALL" && Number(r.distance || 0) !== Number(state.distance)) return false;
         if (!ignoreBaba && state.baba !== "ALL" && cleanStr(r.baba) !== state.baba) return false;
         const y = cleanStr(r.year);
         if (state.yearFrom && y && y < state.yearFrom) return false;
@@ -385,6 +483,8 @@
     }
 
     function renderAll() {
+      syncTopHeaderHeightVar();
+
       const badge = document.getElementById("dbStatusBadge");
       if (badge) {
         badge.textContent = `${state.fileName}（${state.records.length.toLocaleString()}走）`;
@@ -401,47 +501,145 @@
 
       populateFilterOptions();
 
-      const filtered = getFilteredRecords(false);
+      const filtered = getFilteredRecords();
       const st = calcStats(filtered);
       const roleLabel = state.role === "bms" ? "母父" : "父";
-      const condParts = [
-        state.venue !== "ALL" ? state.venue : "全場",
-        state.surface !== "ALL" ? state.surface : "芝ダ不問",
+      const venueBadgeText = state.venue !== "ALL" ? state.venue : "全開催場";
+      const surfaceDistText = [
+        state.surface !== "ALL" ? state.surface : "芝・ダート不問",
         state.distance !== "ALL" ? `${state.distance}m` : "全距離",
         state.baba !== "ALL" ? `馬場:${state.baba}` : "全馬場"
-      ];
+      ].join(" / ");
 
       const summaryCard = document.getElementById("summaryCard");
       if (summaryCard) {
         summaryCard.innerHTML = `
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-lg ${state.role === "bms" ? "bg-rose-100 text-rose-800" : "bg-indigo-100 text-indigo-800"} text-xs font-black">${roleLabel}</span>
-                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${condParts.join(" / ")}</span>
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+            <div class="space-y-1.5 min-w-0 flex-1 max-w-xl">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${roleLabel}: ${state.name || "未選択"}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-black">${venueBadgeText}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold">${surfaceDistText}</span>
               </div>
-              <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-1">${state.name || "種牡馬名を入力または選択してください"}</h2>
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700">
+                <span>${st.bracketText}</span>
+                <span class="text-slate-500">計 ${st.total.toLocaleString()}走</span>
+              </div>
+              ${renderStackedBarHtml(st)}
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-              <div class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                <div class="text-[11px] font-bold text-slate-500">着度数（1-2-3-着外）</div>
-                <div class="text-sm font-black text-slate-900">${st.text} <span class="text-xs text-slate-500">(${st.total}走)</span></div>
+
+            <div class="grid grid-cols-4 gap-2 shrink-0">
+              <div class="px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                <div class="text-[10px] font-bold text-slate-500">1着率</div>
+                <div class="text-sm font-black text-slate-900">${st.winRate.toFixed(1)}%</div>
               </div>
-              <div class="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
-                <div class="text-[11px] font-bold text-indigo-700">勝率</div>
-                <div class="text-base font-black text-slate-900">${st.winRate.toFixed(1)}%</div>
+              <div class="px-2.5 py-2 rounded-xl bg-indigo-50/70 border border-indigo-200 text-center">
+                <div class="text-[10px] font-bold text-indigo-700">連対率</div>
+                <div class="text-sm font-black text-indigo-700">${st.quinellaRate.toFixed(1)}%</div>
               </div>
-              <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-                <div class="text-[11px] font-bold text-emerald-700">複勝率</div>
-                <div class="text-base font-black text-slate-900">${st.placeRate.toFixed(1)}%</div>
+              <div class="px-2.5 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-center">
+                <div class="text-[10px] font-bold text-emerald-700">複勝率</div>
+                <div class="text-sm font-black text-emerald-700">${st.placeRate.toFixed(1)}%</div>
+              </div>
+              <div class="px-2.5 py-2 rounded-xl bg-amber-50/80 border border-amber-200 text-center">
+                <div class="text-[10px] font-bold text-amber-800">3着内数</div>
+                <div class="text-sm font-black text-amber-900">${st.top3.toLocaleString()}回</div>
               </div>
             </div>
           </div>
         `;
       }
 
-      // 馬場状態（baba）別集計（他条件は適用しつつbabaごとに集計）
-      const baseForBaba = getFilteredRecords(true);
+      // 開催場・距離（昇順）成績一覧：選択中フィルタ（開催場・距離含む）のみ表示
+      const courseBase = getFilteredRecords({ ignoreVenue: false, ignoreDistance: false });
+      const courseMap = new Map();
+      for (const r of courseBase) {
+        const v = cleanStr(r.venue) || "その他";
+        const surf = cleanStr(r.surface) || "";
+        const dist = Number(r.distance || 0);
+        const key = `${v}__${surf}__${dist}`;
+        if (!courseMap.has(key)) {
+          courseMap.set(key, { venue: v, surface: surf, distance: dist, list: [] });
+        }
+        courseMap.get(key).list.push(r);
+      }
+
+      const sortedCourses = Array.from(courseMap.values()).sort((a, b) => {
+        const vc = compareVenueOrder(a.venue, b.venue);
+        if (vc !== 0) return vc;
+        if (a.distance !== b.distance) return a.distance - b.distance;
+        return a.surface.localeCompare(b.surface, "ja");
+      });
+
+      const listBadge = document.getElementById("courseListCountBadge");
+      if (listBadge) listBadge.textContent = `${sortedCourses.length}件`;
+
+      const courseBodyEl = document.getElementById("courseBreakdownBody");
+      const toggleCourseBtn = document.getElementById("toggleCourseListBtn");
+      if (courseBodyEl) {
+        courseBodyEl.classList.toggle("hidden", !state.courseListVisible);
+      }
+      if (toggleCourseBtn) {
+        toggleCourseBtn.textContent = state.courseListVisible ? "非表示にする" : "表示する";
+        toggleCourseBtn.setAttribute("aria-expanded", state.courseListVisible ? "true" : "false");
+      }
+
+      const courseListEl = document.getElementById("courseBreakdownList");
+      if (courseListEl) {
+        if (!state.name) {
+          courseListEl.innerHTML = `<div class="text-xs font-bold text-slate-400 py-3 text-center">種牡馬名を入力または選択すると表示されます。</div>`;
+        } else if (sortedCourses.length === 0) {
+          courseListEl.innerHTML = `<div class="text-xs font-bold text-slate-400 py-3 text-center">フィルタ条件に一致する開催場・距離データがありません。</div>`;
+        } else {
+          courseListEl.innerHTML = sortedCourses.map(item => {
+            const cSt = calcStats(item.list);
+            const distLabel = item.distance > 0 ? `${item.distance}m` : "距離不明";
+            const isDistLocked = String(state.distance) === String(item.distance);
+
+            return `
+              <button type="button"
+                      data-venue="${item.venue}"
+                      data-distance="${item.distance}"
+                      class="course-row-btn w-full text-left px-3 py-2 rounded-xl border transition space-y-1 ${
+                        isDistLocked && state.distance !== "ALL"
+                          ? "bg-amber-50/80 border-amber-400"
+                          : "bg-slate-50/70 hover:bg-slate-100/80 border-slate-200"
+                      }">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-black text-slate-900">${item.venue} <span class="text-indigo-700">${item.surface}${distLabel}</span></div>
+                  <span class="text-[11px] font-bold text-slate-500 shrink-0">計 ${cSt.total.toLocaleString()}走</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] pl-1">
+                  <span class="font-bold text-slate-800">${cSt.bracketText}</span>
+                  <div class="flex flex-wrap items-center gap-2.5 font-black">
+                    <span class="text-emerald-700">複勝率 ${cSt.placeRate.toFixed(1)}%</span>
+                    <span class="text-indigo-700">勝率 ${cSt.winRate.toFixed(1)}%</span>
+                    <span class="text-amber-800">3着内 ${cSt.top3.toLocaleString()}回</span>
+                  </div>
+                </div>
+                ${renderStackedBarHtml(cSt)}
+              </button>
+            `;
+          }).join("");
+
+          courseListEl.querySelectorAll(".course-row-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const v = btn.getAttribute("data-venue") || "ALL";
+              const d = btn.getAttribute("data-distance") || "ALL";
+              if (state.venue === v && String(state.distance) === String(d)) {
+                state.distance = "ALL";
+              } else {
+                state.venue = v;
+                state.distance = d;
+              }
+              renderAll();
+            });
+          });
+        }
+      }
+
+      // 馬場状態（baba）別集計
+      const baseForBaba = getFilteredRecords({ ignoreBaba: true });
       const babaGroups = new Map();
       for (const r of baseForBaba) {
         const b = cleanStr(r.baba) || "未設定";
@@ -458,14 +656,18 @@
             const bSt = calcStats(list);
             const isSelected = state.baba === bLabel;
             return `
-              <button type="button" data-baba="${bLabel}" class="baba-card-btn text-left p-3 rounded-xl border transition ${
+              <button type="button" data-baba="${bLabel}" class="baba-card-btn text-left p-2.5 rounded-xl border transition space-y-1 ${
                 isSelected
                   ? "bg-amber-50 border-amber-400 ring-2 ring-amber-300"
                   : "bg-slate-50 hover:bg-slate-100 border-slate-200"
               }">
                 <div class="text-xs font-black text-slate-900">馬場: ${bLabel}</div>
-                <div class="text-xs font-bold text-slate-700 mt-1">${bSt.text} <span class="text-[11px] text-slate-500">(${bSt.total}走)</span></div>
-                <div class="text-xs font-black text-indigo-700 mt-0.5">複勝率 ${bSt.placeRate.toFixed(1)}% / 勝率 ${bSt.winRate.toFixed(1)}%</div>
+                <div class="text-[11px] font-bold text-slate-700 flex items-center justify-between">
+                  <span>${bSt.bracketText}</span>
+                  <span class="text-slate-500">計 ${bSt.total}走</span>
+                </div>
+                ${renderStackedBarHtml(bSt)}
+                <div class="text-[11px] font-black text-indigo-700">複勝率 ${bSt.placeRate.toFixed(1)}% / 勝率 ${bSt.winRate.toFixed(1)}%</div>
               </button>
             `;
           }).join("");
@@ -491,7 +693,7 @@
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="border-b border-slate-200 text-slate-500 font-black">
-              ${headers.map(h => `<th class="py-2 px-2.5">${h}</th>`).join("")}
+              ${headers.map(h => `<th class="py-2 px-2">${h}</th>`).join("")}
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
@@ -512,28 +714,6 @@
         }`;
       });
 
-      if (state.activeTab === "course") {
-        const map = new Map();
-        for (const r of filtered) {
-          const key = `${cleanStr(r.venue)} ${cleanStr(r.surface)}${Number(r.distance || 0)}m`;
-          if (!map.has(key)) map.set(key, []);
-          map.get(key).push(r);
-        }
-        const rows = Array.from(map.entries())
-          .map(([k, list]) => ({ k, st: calcStats(list) }))
-          .sort((a, b) => b.st.total - a.st.total)
-          .map(({ k, st }) => `
-            <tr>
-              <td class="py-2 px-2.5 font-black text-slate-900">${k}</td>
-              <td class="py-2 px-2.5 font-bold text-slate-700">${st.text} (${st.total}走)</td>
-              <td class="py-2 px-2.5 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
-              <td class="py-2 px-2.5 font-black text-indigo-700">${st.placeRate.toFixed(1)}%</td>
-            </tr>
-          `);
-        area.innerHTML = renderBreakdownTable(["コース", "着度数（走数）", "勝率", "複勝率"], rows);
-        return;
-      }
-
       if (state.activeTab === "syubetu") {
         const map = new Map();
         for (const r of filtered) {
@@ -546,13 +726,14 @@
           .sort((a, b) => b.st.total - a.st.total)
           .map(({ k, st }) => `
             <tr>
-              <td class="py-2 px-2.5 font-black text-slate-900">${k}</td>
-              <td class="py-2 px-2.5 font-bold text-slate-700">${st.text} (${st.total}走)</td>
-              <td class="py-2 px-2.5 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
-              <td class="py-2 px-2.5 font-black text-indigo-700">${st.placeRate.toFixed(1)}%</td>
+              <td class="py-2 px-2 font-black text-slate-900">${k}</td>
+              <td class="py-2 px-2 font-bold text-slate-700">${st.bracketText} (${st.total}走)</td>
+              <td class="py-2 px-2 w-28 sm:w-36">${renderStackedBarHtml(st)}</td>
+              <td class="py-2 px-2 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
+              <td class="py-2 px-2 font-black text-emerald-700">${st.placeRate.toFixed(1)}%</td>
             </tr>
           `);
-        area.innerHTML = renderBreakdownTable(["クラス（syubetu）", "着度数（走数）", "勝率", "複勝率"], rows);
+        area.innerHTML = renderBreakdownTable(["クラス（syubetu）", "着度数（走数）", "割合", "勝率", "複勝率"], rows);
         return;
       }
 
@@ -570,41 +751,51 @@
           .slice(0, 60)
           .map(({ k, st }) => `
             <tr>
-              <td class="py-2 px-2.5 font-black text-slate-900">${k}</td>
-              <td class="py-2 px-2.5 font-bold text-slate-700">${st.text} (${st.total}走)</td>
-              <td class="py-2 px-2.5 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
-              <td class="py-2 px-2.5 font-black text-indigo-700">${st.placeRate.toFixed(1)}%</td>
+              <td class="py-2 px-2 font-black text-slate-900">${k}</td>
+              <td class="py-2 px-2 font-bold text-slate-700">${st.bracketText} (${st.total}走)</td>
+              <td class="py-2 px-2 w-28 sm:w-36">${renderStackedBarHtml(st)}</td>
+              <td class="py-2 px-2 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
+              <td class="py-2 px-2 font-black text-emerald-700">${st.placeRate.toFixed(1)}%</td>
             </tr>
           `);
-        area.innerHTML = renderBreakdownTable([partnerLabel, "着度数（走数）", "勝率", "複勝率"], rows);
+        area.innerHTML = renderBreakdownTable([partnerLabel, "着度数（走数）", "割合", "勝率", "複勝率"], rows);
         return;
       }
 
       const recent = filtered.slice(-200).reverse().map(r => `
         <tr>
-          <td class="py-2 px-2.5 font-bold text-slate-600">${cleanStr(r.year) || "-"}</td>
-          <td class="py-2 px-2.5 font-bold text-slate-800">${cleanStr(r.venue)} ${cleanStr(r.surface)}${Number(r.distance || 0)}m（${cleanStr(r.baba) || "-"}）</td>
-          <td class="py-2 px-2.5 font-bold text-slate-700">${cleanStr(r.syubetu) || "-"}</td>
-          <td class="py-2 px-2.5 font-black text-slate-900">${cleanStr(r.horse_name) || "-"}</td>
-          <td class="py-2 px-2.5 font-black ${getRank(r) <= 3 ? "text-rose-600" : "text-slate-700"}">${getRank(r)}着</td>
-          <td class="py-2 px-2.5 font-bold text-slate-600">${cleanStr(r.jockey) || "-"}</td>
+          <td class="py-2 px-2 font-bold text-slate-600">${cleanStr(r.year) || "-"}</td>
+          <td class="py-2 px-2 font-bold text-slate-800">${cleanStr(r.venue)} ${cleanStr(r.surface)}${Number(r.distance || 0)}m（${cleanStr(r.baba) || "-"}）</td>
+          <td class="py-2 px-2 font-bold text-slate-700">${cleanStr(r.syubetu) || "-"}</td>
+          <td class="py-2 px-2 font-black text-slate-900">${cleanStr(r.horse_name) || "-"}</td>
+          <td class="py-2 px-2 font-black ${getRank(r) <= 3 ? "text-rose-600" : "text-slate-700"}">${getRank(r)}着</td>
+          <td class="py-2 px-2 font-bold text-slate-600">${cleanStr(r.jockey) || "-"}</td>
         </tr>
       `);
       area.innerHTML = renderBreakdownTable(["年", "コース・馬場", "種別", "馬名", "着順", "騎手"], recent);
     }
 
     function bindEvents() {
+      window.addEventListener("resize", syncTopHeaderHeightVar);
+
+      document.getElementById("toggleCourseListBtn")?.addEventListener("click", () => {
+        state.courseListVisible = !state.courseListVisible;
+        renderAll();
+      });
+
       document.getElementById("roleSelect")?.addEventListener("change", e => {
         state.role = e.target.value === "bms" ? "bms" : "sire";
         state.venue = "ALL";
         state.surface = "ALL";
         state.distance = "ALL";
         state.baba = "ALL";
+        state.syubetuInitialized = false;
         renderAll();
       });
 
       document.getElementById("bloodNameInput")?.addEventListener("change", e => {
         state.name = cleanStr(e.target.value);
+        state.syubetuInitialized = false;
         renderAll();
       });
 
@@ -645,12 +836,13 @@
         } else {
           state.selectedSyubetu = new Set(allSyus);
         }
+        state.syubetuInitialized = true;
         renderAll();
       });
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-          state.activeTab = btn.getAttribute("data-tab") || "course";
+          state.activeTab = btn.getAttribute("data-tab") || "syubetu";
           renderAll();
         });
       });
@@ -674,6 +866,7 @@
             state.records = recs;
             state.fileName = file.name;
             state.selectedSyubetu.clear();
+            state.syubetuInitialized = false;
             renderAll();
           }
         } catch (_) {}
@@ -689,6 +882,7 @@
 
     async function init() {
       bindEvents();
+      syncTopHeaderHeightVar();
       await loadOracleRecordsFromStorage();
       applyHandoffFromQueryAndStorage();
       renderAll();

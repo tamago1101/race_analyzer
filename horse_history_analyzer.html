@@ -55,7 +55,6 @@
     .bg-white { background-color: #ffffff; }
     .bg-emerald-50 { background-color: #ecfdf5; }
     .bg-rose-50 { background-color: #fff1f2; }
-    .bg-rose-600 { background-color: #e11d48; }
     .bg-rose-700\/80 { background-color: rgba(190, 18, 60, 0.88); }
     .bg-sky-50 { background-color: #f0f9ff; }
     .bg-indigo-50 { background-color: #eef2ff; }
@@ -72,10 +71,10 @@
     .text-rose-900 { color: #881337; }
     .text-sky-900 { color: #0c4a6e; }
     .border { border: 1px solid #e2e8f0; }
-    .border-t { border-top: 1px solid #e2e8f0; }
     .border-slate-200 { border-color: #e2e8f0; }
     .border-slate-300 { border-color: #cbd5e1; }
     .border-indigo-200 { border-color: #c7d2fe; }
+    .border-indigo-300 { border-color: #a5b4fc; }
     .border-emerald-200 { border-color: #a7f3d0; }
     .border-rose-200 { border-color: #fecdd3; }
     .border-sky-200 { border-color: #bae6fd; }
@@ -87,28 +86,21 @@
     .max-w-7xl { max-width: 80rem; }
     .w-full { width: 100%; }
     .mx-auto { margin-left: auto; margin-right: auto; }
-    .mt-0\.5 { margin-top: 0.125rem; }
     .mt-1 { margin-top: 0.25rem; }
-    .mt-2 { margin-top: 0.5rem; }
-    .mt-3 { margin-top: 0.75rem; }
-    .mt-4 { margin-top: 1rem; }
-    .mb-2 { margin-bottom: 0.5rem; }
-    .mb-3 { margin-bottom: 0.75rem; }
-    .mb-4 { margin-bottom: 1rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
     .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
     .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
     .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
     .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
     .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
     .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
     .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
     .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-    .p-3 { padding: 0.75rem; }
-    .p-3\.5 { padding: 0.875rem; }
-    .p-4 { padding: 1rem; }
-    .p-5 { padding: 1.25rem; }
-    .pt-2 { padding-top: 0.5rem; }
-    .pt-3 { padding-top: 0.75rem; }
+    .pt-1 { padding-top: 0.25rem; }
     .flex { display: flex; }
     .inline-flex { display: inline-flex; }
     .flex-col { flex-direction: column; }
@@ -117,32 +109,36 @@
     .justify-between { justify-content: space-between; }
     .gap-1\.5 { gap: 0.375rem; }
     .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
     .gap-3 { gap: 0.75rem; }
-    .gap-4 { gap: 1rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
     .space-y-2 > * + * { margin-top: 0.5rem; }
     .space-y-3 > * + * { margin-top: 0.75rem; }
     .space-y-4 > * + * { margin-top: 1rem; }
-    .space-y-5 > * + * { margin-top: 1.25rem; }
     .min-w-0 { min-width: 0; }
     .shrink-0 { flex-shrink: 0; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text-\[11px\] { font-size: 11px; line-height: 16px; }
     .text-xs { font-size: 12px; line-height: 16px; }
     .text-sm { font-size: 14px; line-height: 20px; }
     .text-base { font-size: 16px; line-height: 24px; }
     .text-lg { font-size: 18px; line-height: 26px; }
-    .text-xl { font-size: 20px; line-height: 28px; }
     .font-bold { font-weight: 700; }
     .font-black { font-weight: 900; }
     .tracking-tight { letter-spacing: -0.025em; }
     .cursor-pointer { cursor: pointer; }
     .transition { transition: all 0.15s ease; }
+    .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+    .hover\:bg-slate-300:hover { background-color: #cbd5e1; }
     .hover\:bg-slate-600:hover { background-color: #475569; }
     .hover\:bg-indigo-500:hover { background-color: #6366f1; }
     .hover\:bg-rose-600:hover { background-color: #e11d48; }
 
     @media (min-width: 640px) {
       .sm\:p-5 { padding: 1.25rem; }
-      .sm\:text-xl { font-size: 20px; line-height: 28px; }
+      .sm\:text-base { font-size: 16px; line-height: 24px; }
+      .sm\:text-sm { font-size: 14px; line-height: 20px; }
+      .sm\:text-lg { font-size: 18px; line-height: 26px; }
       .sm\:flex-row { flex-direction: row; }
       .sm\:items-center { align-items: center; }
     }
@@ -387,7 +383,7 @@
             />
             <div id="horseSuggestDropdown" class="suggest-list hidden"></div>
           </div>
-          <div id="suggestHintText" class="text-[11px] font-bold text-slate-500">
+          <div id="suggestHintText" class="text-[11px] font-bold text-slate-500" style="display:none;">
             入力すると候補を最大25件まで絞り込みます（↑↓・Enterでも選択可）
           </div>
         </div>
@@ -397,7 +393,7 @@
             <label for="horseSelect" class="text-xs font-black text-indigo-700">② 正式馬名選択・表示</label>
             <span id="availableHorseCountBadge" class="px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 text-[11px] font-black">0頭</span>
           </div>
-          <select id="horseSelect" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm font-black text-slate-900"></select>
+          <select id="horseSelect" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm font-black text-slate-900" style="display:none;"></select>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div>
               <strong id="targetHorseTitle" class="text-base sm:text-lg font-black text-slate-900">-</strong>
@@ -929,14 +925,13 @@
     }
 
     function readHorseNameParam() {
+      const handoff = readHandoffPayload();
+      if (handoff.horseName) return handoff.horseName;
       try {
         const q = new URLSearchParams(window.location.search);
         const qHorse = cleanStr(q.get("horseName") || q.get("horse_name") || q.get("name") || "");
         if (qHorse) return qHorse;
       } catch (_) {}
-
-      const handoff = readHandoffPayload();
-      if (handoff.horseName) return handoff.horseName;
       return "";
     }
 
@@ -1006,14 +1001,12 @@
       return s;
     }
 
-    function formatTimeDiff(horseTimeStr, winnerTimeStr, secondTimeStr, finishRank, rawFallbackDiff = "") {
+    function formatTimeDiff(horseSec, winnerSec, secondSec, finishRank, rawFallbackDiff = "") {
       const rank = Number(finishRank);
-      const hSec = parseTimeToSeconds(horseTimeStr);
 
       if (rank === 1) {
-        const sSec = parseTimeToSeconds(secondTimeStr);
-        if (hSec !== null && sSec !== null) {
-          const diff = Math.max(0, sSec - hSec);
+        if (horseSec !== null && secondSec !== null) {
+          const diff = Math.max(0, secondSec - horseSec);
           if (Number.isFinite(diff)) {
             return `-${diff.toFixed(1)}`;
           }
@@ -1021,9 +1014,8 @@
         return formatSignedFallbackDiff(rawFallbackDiff, true);
       }
 
-      const wSec = parseTimeToSeconds(winnerTimeStr);
-      if (hSec !== null && wSec !== null) {
-        const diff = Math.max(0, hSec - wSec);
+      if (horseSec !== null && winnerSec !== null) {
+        const diff = Math.max(0, horseSec - winnerSec);
         if (Number.isFinite(diff)) {
           return `+${diff.toFixed(1)}`;
         }
@@ -1077,6 +1069,7 @@
           finish_rank: finishRank,
           jockey: cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? ""),
           time: timeVal,
+          timeSec: parseTimeToSeconds(timeVal),
           rawTimeDiff: rawDiffVal
         });
       }
@@ -1104,12 +1097,14 @@
           if (rank === 1 && !winnerMap.has(r.race_id)) {
             winnerMap.set(r.race_id, {
               horse_name: r.horse_name || "-",
-              time: r.time || ""
+              time: r.time || "",
+              timeSec: r.timeSec ?? parseTimeToSeconds(r.time)
             });
           } else if (rank === 2 && !secondMap.has(r.race_id)) {
             secondMap.set(r.race_id, {
               horse_name: r.horse_name || "-",
-              time: r.time || ""
+              time: r.time || "",
+              timeSec: r.timeSec ?? parseTimeToSeconds(r.time)
             });
           }
         }
@@ -1205,8 +1200,10 @@
       if (dropdown) dropdown.classList.add("hidden");
 
       const sel = document.getElementById("horseSelect");
-      if (sel && Array.from(sel.options).some(o => o.value === handoff.horseName)) {
-        sel.value = handoff.horseName;
+      if (sel && sel.value !== handoff.horseName) {
+        if (Array.from(sel.options).some(o => o.value === handoff.horseName)) {
+          sel.value = handoff.horseName;
+        }
       }
 
       renderHorseHistory();
@@ -1637,19 +1634,22 @@
         return;
       }
 
-      tbody.innerHTML = horseRows.map(r => {
+      const htmlParts = new Array(horseRows.length);
+      for (let i = 0; i < horseRows.length; i++) {
+        const r = horseRows[i];
         const winner = r.race_id ? state.winnerMapAll.get(r.race_id) : null;
         const second = r.race_id ? state.secondMapAll.get(r.race_id) : null;
         const winnerName = winner?.horse_name || "-";
-        const winnerTime = winner?.time || "";
-        const secondTime = second?.time || "";
+        const winnerSec = winner ? (winner.timeSec ?? parseTimeToSeconds(winner.time)) : null;
+        const secondSec = second ? (second.timeSec ?? parseTimeToSeconds(second.time)) : null;
+        const horseSec = r.timeSec ?? parseTimeToSeconds(r.time);
         const timeText = formatTimeDisplay(r.time);
-        const timeDiffText = formatTimeDiff(r.time, winnerTime, secondTime, r.finish_rank, r.rawTimeDiff);
+        const timeDiffText = formatTimeDiff(horseSec, winnerSec, secondSec, r.finish_rank, r.rawTimeDiff);
         const rankClass = getRankBadgeClass(r.finish_rank);
         const rankText = formatRankLabel(r.finish_rank);
         const distText = r.distance > 0 ? `${r.distance}m` : "-";
 
-        return `
+        htmlParts[i] = `
           <tr>
             <td>${r.dateFormatted}</td>
             <td>${r.venue || "-"}</td>
@@ -1665,7 +1665,8 @@
             <td>${timeDiffText}</td>
           </tr>
         `;
-      }).join("");
+      }
+      tbody.innerHTML = htmlParts.join("");
     }
 
     function setupEvents() {

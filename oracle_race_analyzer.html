@@ -1422,10 +1422,8 @@
       return `./jockey_trainer_analyzer.html?${params.toString()}`;
     }
 
-    function buildHorseHistoryUrl(horseName) {
-      const params = new URLSearchParams();
-      params.set("horseName", cleanStr(horseName));
-      return `./horse_history_analyzer.html?${params.toString()}`;
+    function buildHorseHistoryUrl() {
+      return "./horse_history_analyzer.html";
     }
 
     function saveHorseHandoffQuick(horseName) {
@@ -1443,7 +1441,7 @@
       const hName = cleanStr(horseName);
       if (!hName) return;
       saveHorseHandoffQuick(hName);
-      const targetUrl = buildHorseHistoryUrl(hName);
+      const targetUrl = buildHorseHistoryUrl();
       try {
         const openedWin = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
         if (openedWin) {
@@ -1646,7 +1644,7 @@
                 <div class="min-w-0 space-y-1.5">
                   <div class="flex flex-wrap items-center gap-2">
                     <h3 class="text-base font-black text-slate-900">${h.horse_name
-                      ? `<a href="${buildHorseHistoryUrl(h.horse_name)}" target="${HORSE_HISTORY_WINDOW_NAME}" rel="noopener noreferrer" data-horse-name="${h.horse_name}" class="horse-history-link text-slate-900 hover:text-indigo-700 underline decoration-slate-300 hover:decoration-indigo-400 underline-offset-2 font-black">${h.horse_name}</a>`
+                      ? `<a href="${buildHorseHistoryUrl()}" target="${HORSE_HISTORY_WINDOW_NAME}" rel="noopener noreferrer" data-horse-name="${h.horse_name}" class="horse-history-link text-slate-900 hover:text-indigo-700 underline decoration-slate-300 hover:decoration-indigo-400 underline-offset-2 font-black">${h.horse_name}</a>`
                       : "-"
                     }</h3>
                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${

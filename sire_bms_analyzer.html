@@ -106,7 +106,7 @@
           </div>
 
           <div class="sm:col-span-3">
-            <label for="babaFilterSelect" class="block text-[11px] font-bold text-slate-600 mb-0.5">馬場状態（baba）</label>
+            <label for="babaFilterSelect" class="block text-[11px] font-bold text-slate-600 mb-0.5">馬場状態</label>
             <select id="babaFilterSelect" class="w-full px-2 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800"></select>
           </div>
 
@@ -122,7 +122,7 @@
 
         <div>
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-[11px] font-bold text-slate-600">クラス・種別（syubetu）</span>
+            <span class="text-[11px] font-bold text-slate-600">クラス別</span>
             <button id="syubetuAllBtn" type="button" class="text-[11px] font-bold text-indigo-600 hover:underline">全選択 / 解除</button>
           </div>
           <div id="syubetuChips" class="flex flex-wrap gap-1"></div>
@@ -133,17 +133,26 @@
     <!-- メインサマリーカード -->
     <section id="summaryCard" class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200"></section>
 
-    <!-- 開催場・距離（昇順）成績一覧 -->
+    <!-- 開催場・距離 成績一覧（ソート＆表示非表示切替対応） -->
     <section class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200 space-y-2">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <h2 id="courseListTitle" class="text-xs sm:text-sm font-black text-slate-900">開催場・距離別 成績一覧（開催場所 → 距離昇順）</h2>
+          <h2 id="courseListTitle" class="text-xs sm:text-sm font-black text-slate-900">開催場・距離別 成績一覧</h2>
           <span id="courseListCountBadge" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-black">0件</span>
         </div>
-        <button id="toggleCourseListBtn" type="button" aria-expanded="true" aria-controls="courseBreakdownBody"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition shrink-0">
-          非表示にする
-        </button>
+
+        <div class="flex items-center gap-1.5">
+          <div id="courseSortButtons" class="flex items-center gap-1">
+            <button data-sort="course_asc" type="button" class="course-sort-btn px-2 py-1 rounded-lg text-[11px] font-black bg-indigo-600 text-white">場所・距離順</button>
+            <button data-sort="win" type="button" class="course-sort-btn px-2 py-1 rounded-lg text-[11px] font-black bg-slate-100 text-slate-700 hover:bg-slate-200">勝率順</button>
+            <button data-sort="place" type="button" class="course-sort-btn px-2 py-1 rounded-lg text-[11px] font-black bg-slate-100 text-slate-700 hover:bg-slate-200">複勝率順</button>
+          </div>
+
+          <button id="toggleCourseListBtn" type="button" aria-expanded="true" aria-controls="courseBreakdownBody"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition shrink-0">
+            非表示にする
+          </button>
+        </div>
       </div>
 
       <div id="courseBreakdownBody" class="space-y-1.5">
@@ -155,20 +164,35 @@
     <!-- 馬場状態（baba）別集計 -->
     <section class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200 space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-xs sm:text-sm font-black text-slate-900">馬場状態（baba）別 成績集計</h2>
+        <h2 class="text-xs sm:text-sm font-black text-slate-900">馬場状態別</h2>
         <span class="text-[11px] font-bold text-slate-500">クリックで馬場状態フィルタ連動</span>
       </div>
       <div id="babaBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
     </section>
 
-    <!-- 内訳タブ（クラス・相手血統・該当レース一覧） -->
+    <!-- 下部内訳エリア（クラス・相手血統・該当レース一覧／表示非表示切替＆ソート対応） -->
     <section class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200 space-y-2.5">
-      <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2" id="tabButtons">
-        <button data-tab="syubetu" type="button" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white">クラス（syubetu）別</button>
-        <button data-tab="partner" type="button" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">相手血統（母父/父）別</button>
-        <button data-tab="history" type="button" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">該当レース一覧（直近200走）</button>
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="tabButtons">
+          <button data-tab="syubetu" type="button" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white">クラス別</button>
+          <button data-tab="partner" type="button" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">相手血統（sire/bms）別</button>
+          <button data-tab="history" type="button" class="tab-btn px-2.5 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">該当レース一覧（直近200走）</button>
+        </div>
+
+        <button id="toggleBottomTabBtn" type="button" aria-expanded="true" aria-controls="bottomTabBody"
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition shrink-0">
+          非表示にする
+        </button>
       </div>
-      <div id="tabContentArea"></div>
+
+      <div id="bottomTabBody" class="space-y-2">
+        <div id="tabSortBar" class="flex items-center justify-end gap-1">
+          <button data-sort="total" type="button" class="tab-sort-btn px-2 py-1 rounded-lg text-[11px] font-black bg-indigo-600 text-white">走数順</button>
+          <button data-sort="win" type="button" class="tab-sort-btn px-2 py-1 rounded-lg text-[11px] font-black bg-slate-100 text-slate-700 hover:bg-slate-200">勝率順</button>
+          <button data-sort="place" type="button" class="tab-sort-btn px-2 py-1 rounded-lg text-[11px] font-black bg-slate-100 text-slate-700 hover:bg-slate-200">複勝率順</button>
+        </div>
+        <div id="tabContentArea"></div>
+      </div>
     </section>
   </main>
 
@@ -200,6 +224,9 @@
       syubetuInitialized: false,
       extraFiltersVisible: false,
       courseListVisible: true,
+      courseSort: "course_asc",
+      bottomTabVisible: true,
+      tabSort: "total",
       activeTab: "syubetu"
     };
 
@@ -352,6 +379,20 @@
         bracketText: `[ ${r1}, ${r2}, ${r3}, ${r4} ]`,
         dashText: `${r1}-${r2}-${r3}-${r4}`
       };
+    }
+
+    function compareByRateDesc(aSt, bSt, mode) {
+      if (mode === "win") {
+        if (bSt.winRate !== aSt.winRate) return bSt.winRate - aSt.winRate;
+        if (bSt.placeRate !== aSt.placeRate) return bSt.placeRate - aSt.placeRate;
+        return bSt.total - aSt.total;
+      }
+      if (mode === "place") {
+        if (bSt.placeRate !== aSt.placeRate) return bSt.placeRate - aSt.placeRate;
+        if (bSt.winRate !== aSt.winRate) return bSt.winRate - aSt.winRate;
+        return bSt.total - aSt.total;
+      }
+      return bSt.total - aSt.total;
     }
 
     function renderStackedBarHtml(st) {
@@ -517,6 +558,26 @@
       });
     }
 
+    function renderStatCardHtml({ titleHtml, st, extraClass = "", attrsHtml = "" }) {
+      return `
+        <div ${attrsHtml} class="w-full text-left px-3 py-2 rounded-xl border space-y-1.5 ${extraClass}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-black text-slate-900 truncate">${titleHtml}</div>
+            <span class="text-[11px] font-bold text-slate-500 shrink-0">計 ${st.total.toLocaleString()}走</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px]">
+            <span class="font-bold text-slate-800 whitespace-nowrap">${st.bracketText}</span>
+            <div class="flex flex-wrap items-center gap-2.5 font-black">
+              <span class="text-emerald-700 whitespace-nowrap">複勝率 ${st.placeRate.toFixed(1)}%</span>
+              <span class="text-indigo-700 whitespace-nowrap">勝率 ${st.winRate.toFixed(1)}%</span>
+              <span class="text-amber-800 whitespace-nowrap">3着内 ${st.top3.toLocaleString()}回</span>
+            </div>
+          </div>
+          ${renderStackedBarHtml(st)}
+        </div>
+      `;
+    }
+
     function renderAll() {
       syncTopHeaderHeightVar();
 
@@ -585,7 +646,7 @@
         `;
       }
 
-      // 開催場・距離（昇順）成績一覧：選択中フィルタのみ表示
+      // 開催場・距離 成績一覧：選択中フィルタのみ表示＋ソート切替
       const courseBase = getFilteredRecords({ ignoreVenue: false, ignoreDistance: false });
       const courseMap = new Map();
       for (const r of courseBase) {
@@ -599,11 +660,23 @@
         courseMap.get(key).list.push(r);
       }
 
-      const sortedCourses = Array.from(courseMap.values()).sort((a, b) => {
-        const vc = compareVenueOrder(a.venue, b.venue);
-        if (vc !== 0) return vc;
-        if (a.distance !== b.distance) return a.distance - b.distance;
-        return a.surface.localeCompare(b.surface, "ja");
+      const sortedCourses = Array.from(courseMap.values())
+        .map(item => ({ ...item, cSt: calcStats(item.list) }))
+        .sort((a, b) => {
+          if (state.courseSort === "win" || state.courseSort === "place") {
+            return compareByRateDesc(a.cSt, b.cSt, state.courseSort);
+          }
+          const vc = compareVenueOrder(a.venue, b.venue);
+          if (vc !== 0) return vc;
+          if (a.distance !== b.distance) return a.distance - b.distance;
+          return a.surface.localeCompare(b.surface, "ja");
+        });
+
+      document.querySelectorAll(".course-sort-btn").forEach(btn => {
+        const active = btn.getAttribute("data-sort") === state.courseSort;
+        btn.className = `course-sort-btn px-2 py-1 rounded-lg text-[11px] font-black transition ${
+          active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+        }`;
       });
 
       const listBadge = document.getElementById("courseListCountBadge");
@@ -627,32 +700,23 @@
           courseListEl.innerHTML = `<div class="text-xs font-bold text-slate-400 py-3 text-center">フィルタ条件に一致する開催場・距離データがありません。</div>`;
         } else {
           courseListEl.innerHTML = sortedCourses.map(item => {
-            const cSt = calcStats(item.list);
+            const cSt = item.cSt;
             const distLabel = item.distance > 0 ? `${item.distance}m` : "距離不明";
             const isDistLocked = String(state.distance) === String(item.distance);
+            const cardBg = isDistLocked && state.distance !== "ALL"
+              ? "bg-amber-50/80 border-amber-400"
+              : "bg-slate-50/70 hover:bg-slate-100/80 border-slate-200";
 
             return `
               <button type="button"
                       data-venue="${item.venue}"
                       data-distance="${item.distance}"
-                      class="course-row-btn w-full text-left px-3 py-2 rounded-xl border transition space-y-1 ${
-                        isDistLocked && state.distance !== "ALL"
-                          ? "bg-amber-50/80 border-amber-400"
-                          : "bg-slate-50/70 hover:bg-slate-100/80 border-slate-200"
-                      }">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-xs font-black text-slate-900">${item.venue} <span class="text-indigo-700">${item.surface}${distLabel}</span></div>
-                  <span class="text-[11px] font-bold text-slate-500 shrink-0">計 ${cSt.total.toLocaleString()}走</span>
-                </div>
-                <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] pl-1">
-                  <span class="font-bold text-slate-800">${cSt.bracketText}</span>
-                  <div class="flex flex-wrap items-center gap-2.5 font-black">
-                    <span class="text-emerald-700">複勝率 ${cSt.placeRate.toFixed(1)}%</span>
-                    <span class="text-indigo-700">勝率 ${cSt.winRate.toFixed(1)}%</span>
-                    <span class="text-amber-800">3着内 ${cSt.top3.toLocaleString()}回</span>
-                  </div>
-                </div>
-                ${renderStackedBarHtml(cSt)}
+                      class="course-row-btn w-full text-left rounded-xl transition ${cardBg}">
+                ${renderStatCardHtml({
+                  titleHtml: `${item.venue} <span class="text-indigo-700">${item.surface}${distLabel}</span>`,
+                  st: cSt,
+                  extraClass: "border-transparent"
+                })}
               </button>
             `;
           }).join("");
@@ -720,36 +784,32 @@
       renderTabContent(filtered);
     }
 
-    function renderTwoLineStatCards(items) {
+    function renderMatchedStatCardList(items) {
       if (!items || items.length === 0) {
-        return `<div class="text-xs font-bold text-slate-400 py-3">表示できる集計データがありません。</div>`;
+        return `<div class="text-xs font-bold text-slate-400 py-3 text-center">表示できる集計データがありません。</div>`;
       }
       return `
-        <div class="divide-y divide-slate-100">
-          ${items.map(({ label, st }) => `
-            <div class="py-2 px-2 space-y-1">
-              <!-- 1段目：項目名＋勝率・複勝率 -->
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <span class="font-black text-slate-900 truncate">${label}</span>
-                <div class="flex items-center gap-2.5 shrink-0 font-black text-[11px]">
-                  <span class="text-slate-700 whitespace-nowrap">勝率 ${st.winRate.toFixed(1)}%</span>
-                  <span class="text-emerald-700 whitespace-nowrap">複勝率 ${st.placeRate.toFixed(1)}%</span>
-                </div>
-              </div>
-              <!-- 2段目：着度数（走数）＋割合バー -->
-              <div class="flex items-center justify-between gap-3 pl-1">
-                <span class="text-[11px] font-bold text-slate-800 whitespace-nowrap shrink-0">${st.bracketText} (${st.total.toLocaleString()}走)</span>
-                <div class="flex-1 max-w-[160px] sm:max-w-[220px]">
-                  ${renderStackedBarHtml(st)}
-                </div>
-              </div>
-            </div>
-          `).join("")}
+        <div class="space-y-1.5">
+          ${items.map(({ label, st }) => renderStatCardHtml({
+            titleHtml: label,
+            st,
+            extraClass: "bg-slate-50/70 border-slate-200"
+          })).join("")}
         </div>
       `;
     }
 
     function renderTabContent(filtered) {
+      const bottomBody = document.getElementById("bottomTabBody");
+      const toggleBottomBtn = document.getElementById("toggleBottomTabBtn");
+      if (bottomBody) {
+        bottomBody.classList.toggle("hidden", !state.bottomTabVisible);
+      }
+      if (toggleBottomBtn) {
+        toggleBottomBtn.textContent = state.bottomTabVisible ? "非表示にする" : "表示する";
+        toggleBottomBtn.setAttribute("aria-expanded", state.bottomTabVisible ? "true" : "false");
+      }
+
       const area = document.getElementById("tabContentArea");
       if (!area) return;
 
@@ -757,6 +817,17 @@
         const active = btn.getAttribute("data-tab") === state.activeTab;
         btn.className = `tab-btn px-2.5 py-1.5 rounded-xl text-xs font-black transition ${
           active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+        }`;
+      });
+
+      const sortBar = document.getElementById("tabSortBar");
+      if (sortBar) {
+        sortBar.classList.toggle("hidden", state.activeTab === "history");
+      }
+      document.querySelectorAll(".tab-sort-btn").forEach(btn => {
+        const active = btn.getAttribute("data-sort") === state.tabSort;
+        btn.className = `tab-sort-btn px-2 py-1 rounded-lg text-[11px] font-black transition ${
+          active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
         }`;
       });
 
@@ -769,8 +840,8 @@
         }
         const items = Array.from(map.entries())
           .map(([k, list]) => ({ label: k, st: calcStats(list) }))
-          .sort((a, b) => b.st.total - a.st.total);
-        area.innerHTML = renderTwoLineStatCards(items);
+          .sort((a, b) => compareByRateDesc(a.st, b.st, state.tabSort));
+        area.innerHTML = renderMatchedStatCardList(items);
         return;
       }
 
@@ -783,27 +854,27 @@
         }
         const items = Array.from(map.entries())
           .map(([k, list]) => ({ label: k, st: calcStats(list) }))
-          .sort((a, b) => b.st.total - a.st.total)
+          .sort((a, b) => compareByRateDesc(a.st, b.st, state.tabSort))
           .slice(0, 60);
-        area.innerHTML = renderTwoLineStatCards(items);
+        area.innerHTML = renderMatchedStatCardList(items);
         return;
       }
 
       const recent = filtered.slice(-200).reverse().map(r => `
-        <div class="py-2 px-2 space-y-0.5 text-xs">
+        <div class="py-2 px-3 rounded-xl bg-slate-50/70 border border-slate-200 space-y-0.5 text-xs">
           <div class="flex items-center justify-between gap-2">
             <span class="font-black text-slate-900 truncate">${cleanStr(r.horse_name) || "-"}</span>
             <span class="font-black shrink-0 ${getRank(r) <= 3 ? "text-rose-600" : "text-slate-700"}">${getRank(r)}着</span>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] font-bold text-slate-600 pl-1">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] font-bold text-slate-600">
             <span>${cleanStr(r.year) || "-"} / ${cleanStr(r.venue)} ${cleanStr(r.surface)}${Number(r.distance || 0)}m（${cleanStr(r.baba) || "-"}）</span>
             <span>${cleanStr(r.syubetu) || "-"} / ${cleanStr(r.jockey) || "-"}</span>
           </div>
         </div>
       `);
       area.innerHTML = recent.length > 0
-        ? `<div class="divide-y divide-slate-100">${recent.join("")}</div>`
-        : `<div class="text-xs font-bold text-slate-400 py-3">表示できるレースデータがありません。</div>`;
+        ? `<div class="space-y-1.5">${recent.join("")}</div>`
+        : `<div class="text-xs font-bold text-slate-400 py-3 text-center">表示できるレースデータがありません。</div>`;
     }
 
     function bindEvents() {
@@ -817,6 +888,25 @@
       document.getElementById("toggleCourseListBtn")?.addEventListener("click", () => {
         state.courseListVisible = !state.courseListVisible;
         renderAll();
+      });
+
+      document.getElementById("toggleBottomTabBtn")?.addEventListener("click", () => {
+        state.bottomTabVisible = !state.bottomTabVisible;
+        renderAll();
+      });
+
+      document.querySelectorAll(".course-sort-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.courseSort = btn.getAttribute("data-sort") || "course_asc";
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll(".tab-sort-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.tabSort = btn.getAttribute("data-sort") || "total";
+          renderAll();
+        });
       });
 
       document.getElementById("roleSelect")?.addEventListener("change", e => {

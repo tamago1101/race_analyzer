@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>血統（父・母父）過去実績アナライザー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      padding-bottom: 40px;
+    }
+  </style>
+</head>
+<body>
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur text-white border-b border-slate-700">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black shrink-0">SIRE / BMS</span>
+        <h1 class="text-sm sm:text-base font-black tracking-tight shrink-0">血統（父・母父）過去実績アナライザー</h1>
+        <span id="dbStatusBadge" class="text-[11px] text-slate-300 font-bold truncate"></span>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs">
+        <button id="reloadSharedDbBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
+          共有DB再読込
+        </button>
+        <label class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer">
+          実績JSON読込
+          <input id="localOracleFileInput" type="file" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+    <!-- 検索・条件フィルタ -->
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-2">
+          <label for="roleSelect" class="block text-xs font-bold text-slate-600 mb-1">血統区分</label>
+          <select id="roleSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-black text-slate-900">
+            <option value="sire">父（sire）</option>
+            <option value="bms">母父（bms）</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-4 relative">
+          <label for="bloodNameInput" class="block text-xs font-bold text-slate-600 mb-1">種牡馬名（サジェスト対応）</label>
+          <input id="bloodNameInput" type="text" list="bloodNameDatalist" placeholder="例: ルヴァンスレーヴ、ハービンジャー"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-900" />
+          <datalist id="bloodNameDatalist"></datalist>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="venueSelect" class="block text-xs font-bold text-slate-600 mb-1">開催場</label>
+          <select id="venueSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="surfaceSelect" class="block text-xs font-bold text-slate-600 mb-1">馬場（芝・ダ）</label>
+          <select id="surfaceSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label for="distanceSelect" class="block text-xs font-bold text-slate-600 mb-1">距離</label>
+          <select id="distanceSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-2 border-t border-slate-100">
+        <div class="md:col-span-2">
+          <label for="babaFilterSelect" class="block text-xs font-bold text-slate-600 mb-1">馬場状態（baba）</label>
+          <select id="babaFilterSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-xs font-bold text-slate-600 mb-1">年度範囲</label>
+          <div class="flex items-center gap-1.5">
+            <select id="yearFromSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+            <span class="text-xs font-black text-slate-400">〜</span>
+            <select id="yearToSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800"></select>
+          </div>
+        </div>
+
+        <div class="md:col-span-7">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-bold text-slate-600">クラス・種別（syubetu）</span>
+            <button id="syubetuAllBtn" type="button" class="text-[11px] font-bold text-indigo-600 hover:underline">全選択 / 解除</button>
+          </div>
+          <div id="syubetuChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- メインサマリーカード -->
+    <section id="summaryCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
+
+    <!-- 馬場状態（baba）別集計 -->
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-black text-slate-900">馬場状態（baba）別 成績集計</h2>
+        <span class="text-[11px] font-bold text-slate-500">クリックで馬場状態フィルタ連動</span>
+      </div>
+      <div id="babaBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5"></div>
+    </section>
+
+    <!-- 内訳タブ（コース・クラス・相手血統/騎手調教師・出走履歴） -->
+    <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2.5" id="tabButtons">
+        <button data-tab="course" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white">開催・芝ダ距離別</button>
+        <button data-tab="syubetu" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">クラス（syubetu）別</button>
+        <button data-tab="partner" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">相手血統（母父/父）別</button>
+        <button data-tab="history" type="button" class="tab-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-700 hover:bg-slate-200">該当レース一覧（直近200走）</button>
+      </div>
+      <div id="tabContentArea" class="overflow-x-auto"></div>
+    </section>
+  </main>
+
+  <script>
+    const SIRE_BMS_HANDOFF_STORAGE_KEY = "sire_bms_handoff";
+    const SHARED_ORACLE_DB_NAME = "KeibaSharedOracleDB_v1";
+    const SHARED_ORACLE_STORE = "oracle_store";
+    const SHARED_ORACLE_KEY = "shared_oracle_dataset";
+    const IDB_NAME = "OracleRaceAnalyzerDB_v1";
+    const IDB_STORE = "state_store";
+    const IDB_KEY = "analyzer_state";
+
+    const state = {
+      records: [],
+      fileName: "未読込",
+      role: "sire",
+      name: "",
+      venue: "ALL",
+      surface: "ALL",
+      distance: "ALL",
+      baba: "ALL",
+      yearFrom: "",
+      yearTo: "",
+      selectedSyubetu: new Set(),
+      activeTab: "course"
+    };
+
+    function cleanStr(v) {
+      return String(v ?? "").replace(/\u3000/g, " ").trim();
+    }
+
+    function normKey(v) {
+      return cleanStr(v).replace(/\s+/g, "").toLowerCase();
+    }
+
+    function openDB(dbName, storeName) {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) return reject(new Error("IndexedDB非対応"));
+        const req = indexedDB.open(dbName, 1);
+        req.onupgradeneeded = e => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(storeName)) db.createObjectStore(storeName);
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target?.error || new Error("DB open error"));
+      });
+    }
+
+    async function loadOracleRecordsFromStorage() {
+      try {
+        const sdb = await openDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
+        const sharedData = await new Promise(resolve => {
+          const tx = sdb.transaction(SHARED_ORACLE_STORE, "readonly");
+          const req = tx.objectStore(SHARED_ORACLE_STORE).get(SHARED_ORACLE_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (sharedData && Array.isArray(sharedData.race_records) && sharedData.race_records.length > 0) {
+          state.records = sharedData.race_records;
+          state.fileName = sharedData.fileName || "共有Oracle実績DB";
+          return true;
+        }
+      } catch (_) {}
+
+      try {
+        const db = await openDB(IDB_NAME, IDB_STORE);
+        const cached = await new Promise(resolve => {
+          const tx = db.transaction(IDB_STORE, "readonly");
+          const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+        if (cached && Array.isArray(cached.compactOracleRecords) && cached.compactOracleRecords.length > 0) {
+          state.records = cached.compactOracleRecords;
+          state.fileName = cached.oracleFileName || "キャッシュ実績DB";
+          return true;
+        }
+      } catch (_) {}
+
+      return false;
+    }
+
+    function applyHandoffFromQueryAndStorage() {
+      let handoff = null;
+      try {
+        const rawLocal = localStorage.getItem(SIRE_BMS_HANDOFF_STORAGE_KEY);
+        const rawSession = sessionStorage.getItem(SIRE_BMS_HANDOFF_STORAGE_KEY);
+        const raw = rawLocal || rawSession;
+        if (raw) handoff = JSON.parse(raw);
+      } catch (_) {}
+
+      const params = new URLSearchParams(window.location.search);
+      const qRole = cleanStr(params.get("role"));
+      const qName = cleanStr(params.get("name"));
+      const qVenue = cleanStr(params.get("venue"));
+      const qSurface = cleanStr(params.get("surface"));
+      const qDist = cleanStr(params.get("distance"));
+      const qSyubetu = cleanStr(params.get("syubetu"));
+
+      if (qRole === "sire" || qRole === "bms") state.role = qRole;
+      else if (handoff && (handoff.role === "sire" || handoff.role === "bms")) state.role = handoff.role;
+
+      if (qName) state.name = qName;
+      else if (handoff && cleanStr(handoff.name)) state.name = cleanStr(handoff.name);
+
+      if (qVenue) state.venue = qVenue;
+      else if (handoff && cleanStr(handoff.venue)) state.venue = cleanStr(handoff.venue);
+
+      if (qSurface) state.surface = qSurface;
+      else if (handoff && cleanStr(handoff.surface)) state.surface = cleanStr(handoff.surface);
+
+      if (qDist) state.distance = qDist;
+      else if (handoff && cleanStr(handoff.distance)) state.distance = cleanStr(handoff.distance);
+
+      if (qSyubetu) {
+        state.selectedSyubetu = new Set(qSyubetu.split(",").map(s => cleanStr(s)).filter(Boolean));
+      } else if (handoff?.filters && Array.isArray(handoff.filters.syubetu) && handoff.filters.syubetu.length > 0) {
+        state.selectedSyubetu = new Set(handoff.filters.syubetu.map(s => cleanStr(s)).filter(Boolean));
+      }
+    }
+
+    function getTargetField(rec, role = state.role) {
+      return cleanStr(role === "bms" ? (rec.bms ?? rec.BMS) : (rec.sire ?? rec.SIRE));
+    }
+
+    function getPartnerField(rec, role = state.role) {
+      return cleanStr(role === "bms" ? (rec.sire ?? rec.SIRE) : (rec.bms ?? rec.BMS));
+    }
+
+    function getRank(rec) {
+      const n = Number(rec.finish_rank ?? rec.finishRank ?? rec.FINISH_RANK ?? 99);
+      return Number.isFinite(n) && n > 0 ? n : 99;
+    }
+
+    function calcStats(list) {
+      let r1 = 0, r2 = 0, r3 = 0, r4 = 0, total = 0;
+      for (const rec of list) {
+        total += 1;
+        const rk = getRank(rec);
+        if (rk === 1) r1 += 1;
+        else if (rk === 2) r2 += 1;
+        else if (rk === 3) r3 += 1;
+        else r4 += 1;
+      }
+      const winRate = total > 0 ? (r1 / total) * 100 : 0;
+      const placeRate = total > 0 ? ((r1 + r2 + r3) / total) * 100 : 0;
+      return { r1, r2, r3, r4, total, winRate, placeRate, text: `${r1}-${r2}-${r3}-${r4}` };
+    }
+
+    function populateFilterOptions() {
+      const targetKey = normKey(state.name);
+      const roleRecords = targetKey
+        ? state.records.filter(r => normKey(getTargetField(r)) === targetKey)
+        : state.records;
+
+      // サジェスト候補
+      const nameSet = new Set();
+      for (const r of state.records) {
+        const val = getTargetField(r);
+        if (val) nameSet.add(val);
+      }
+      const datalist = document.getElementById("bloodNameDatalist");
+      if (datalist) {
+        datalist.innerHTML = Array.from(nameSet).slice(0, 1500).map(n => `<option value="${n}"></option>`).join("");
+      }
+
+      const venues = Array.from(new Set(roleRecords.map(r => cleanStr(r.venue)).filter(Boolean)));
+      const surfaces = Array.from(new Set(roleRecords.map(r => cleanStr(r.surface)).filter(Boolean)));
+      const distances = Array.from(new Set(roleRecords.map(r => Number(r.distance || 0)).filter(d => d > 0))).sort((a, b) => a - b);
+      const babas = Array.from(new Set(roleRecords.map(r => cleanStr(r.baba)).filter(Boolean)));
+      const years = Array.from(new Set(roleRecords.map(r => cleanStr(r.year)).filter(Boolean))).sort((a, b) => a.localeCompare(b));
+      const syubetus = Array.from(new Set(roleRecords.map(r => cleanStr(r.syubetu) || "未分類")));
+
+      if (state.venue !== "ALL" && !venues.includes(state.venue)) state.venue = "ALL";
+      if (state.surface !== "ALL" && !surfaces.includes(state.surface)) state.surface = "ALL";
+      if (state.distance !== "ALL" && !distances.includes(Number(state.distance))) state.distance = "ALL";
+      if (state.baba !== "ALL" && !babas.includes(state.baba)) state.baba = "ALL";
+      if (state.selectedSyubetu.size === 0 && syubetus.length > 0) {
+        syubetus.forEach(s => state.selectedSyubetu.add(s));
+      }
+
+      const venueSel = document.getElementById("venueSelect");
+      if (venueSel) {
+        venueSel.innerHTML = `<option value="ALL">全開催場</option>` +
+          venues.map(v => `<option value="${v}" ${v === state.venue ? "selected" : ""}>${v}</option>`).join("");
+      }
+
+      const surfaceSel = document.getElementById("surfaceSelect");
+      if (surfaceSel) {
+        surfaceSel.innerHTML = `<option value="ALL">芝・ダート不問</option>` +
+          surfaces.map(s => `<option value="${s}" ${s === state.surface ? "selected" : ""}>${s}</option>`).join("");
+      }
+
+      const distSel = document.getElementById("distanceSelect");
+      if (distSel) {
+        distSel.innerHTML = `<option value="ALL">全距離</option>` +
+          distances.map(d => `<option value="${d}" ${String(d) === String(state.distance) ? "selected" : ""}>${d}m</option>`).join("");
+      }
+
+      const babaSel = document.getElementById("babaFilterSelect");
+      if (babaSel) {
+        const order = ["良", "稍重", "重", "不良"];
+        const sortedBabas = babas.sort((a, b) => {
+          const ia = order.indexOf(a);
+          const ib = order.indexOf(b);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return a.localeCompare(b);
+        });
+        babaSel.innerHTML = `<option value="ALL">全馬場状態</option>` +
+          sortedBabas.map(b => `<option value="${b}" ${b === state.baba ? "selected" : ""}>${b}</option>`).join("");
+      }
+
+      const yfSel = document.getElementById("yearFromSelect");
+      const ytSel = document.getElementById("yearToSelect");
+      if (yfSel && ytSel) {
+        yfSel.innerHTML = `<option value="">開始なし</option>` +
+          years.map(y => `<option value="${y}" ${y === state.yearFrom ? "selected" : ""}>${y}年</option>`).join("");
+        ytSel.innerHTML = `<option value="">終了なし</option>` +
+          years.map(y => `<option value="${y}" ${y === state.yearTo ? "selected" : ""}>${y}年</option>`).join("");
+      }
+
+      const syuContainer = document.getElementById("syubetuChips");
+      if (syuContainer) {
+        syuContainer.innerHTML = syubetus.map(syu => {
+          const active = state.selectedSyubetu.has(syu);
+          return `
+            <button type="button" data-syu="${syu}" class="syu-chip px-2.5 py-1 rounded-xl border text-xs font-bold transition ${
+              active
+                ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                : "bg-slate-50 border-slate-200 text-slate-400"
+            }">${syu}</button>
+          `;
+        }).join("");
+
+        syuContainer.querySelectorAll(".syu-chip").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const syu = btn.getAttribute("data-syu") || "";
+            if (!syu) return;
+            if (state.selectedSyubetu.has(syu)) {
+              if (state.selectedSyubetu.size > 1) state.selectedSyubetu.delete(syu);
+            } else {
+              state.selectedSyubetu.add(syu);
+            }
+            renderAll();
+          });
+        });
+      }
+    }
+
+    function getFilteredRecords(ignoreBaba = false) {
+      const targetKey = normKey(state.name);
+      if (!targetKey) return [];
+      return state.records.filter(r => {
+        if (normKey(getTargetField(r)) !== targetKey) return false;
+        if (state.venue !== "ALL" && cleanStr(r.venue) !== state.venue) return false;
+        if (state.surface !== "ALL" && cleanStr(r.surface) !== state.surface) return false;
+        if (state.distance !== "ALL" && Number(r.distance || 0) !== Number(state.distance)) return false;
+        if (!ignoreBaba && state.baba !== "ALL" && cleanStr(r.baba) !== state.baba) return false;
+        const y = cleanStr(r.year);
+        if (state.yearFrom && y && y < state.yearFrom) return false;
+        if (state.yearTo && y && y > state.yearTo) return false;
+        const syu = cleanStr(r.syubetu) || "未分類";
+        if (state.selectedSyubetu.size > 0 && !state.selectedSyubetu.has(syu)) return false;
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const badge = document.getElementById("dbStatusBadge");
+      if (badge) {
+        badge.textContent = `${state.fileName}（${state.records.length.toLocaleString()}走）`;
+      }
+
+      const nameInput = document.getElementById("bloodNameInput");
+      if (nameInput && nameInput.value !== state.name) {
+        nameInput.value = state.name;
+      }
+      const roleSelect = document.getElementById("roleSelect");
+      if (roleSelect && roleSelect.value !== state.role) {
+        roleSelect.value = state.role;
+      }
+
+      populateFilterOptions();
+
+      const filtered = getFilteredRecords(false);
+      const st = calcStats(filtered);
+      const roleLabel = state.role === "bms" ? "母父" : "父";
+      const condParts = [
+        state.venue !== "ALL" ? state.venue : "全場",
+        state.surface !== "ALL" ? state.surface : "芝ダ不問",
+        state.distance !== "ALL" ? `${state.distance}m` : "全距離",
+        state.baba !== "ALL" ? `馬場:${state.baba}` : "全馬場"
+      ];
+
+      const summaryCard = document.getElementById("summaryCard");
+      if (summaryCard) {
+        summaryCard.innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg ${state.role === "bms" ? "bg-rose-100 text-rose-800" : "bg-indigo-100 text-indigo-800"} text-xs font-black">${roleLabel}</span>
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${condParts.join(" / ")}</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-black text-slate-900 mt-1">${state.name || "種牡馬名を入力または選択してください"}</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                <div class="text-[11px] font-bold text-slate-500">着度数（1-2-3-着外）</div>
+                <div class="text-sm font-black text-slate-900">${st.text} <span class="text-xs text-slate-500">(${st.total}走)</span></div>
+              </div>
+              <div class="px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+                <div class="text-[11px] font-bold text-indigo-700">勝率</div>
+                <div class="text-base font-black text-slate-900">${st.winRate.toFixed(1)}%</div>
+              </div>
+              <div class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+                <div class="text-[11px] font-bold text-emerald-700">複勝率</div>
+                <div class="text-base font-black text-slate-900">${st.placeRate.toFixed(1)}%</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 馬場状態（baba）別集計（他条件は適用しつつbabaごとに集計）
+      const baseForBaba = getFilteredRecords(true);
+      const babaGroups = new Map();
+      for (const r of baseForBaba) {
+        const b = cleanStr(r.baba) || "未設定";
+        if (!babaGroups.has(b)) babaGroups.set(b, []);
+        babaGroups.get(b).push(r);
+      }
+      const babaGrid = document.getElementById("babaBreakdownGrid");
+      if (babaGrid) {
+        const entries = Array.from(babaGroups.entries());
+        if (entries.length === 0) {
+          babaGrid.innerHTML = `<div class="col-span-full text-xs font-bold text-slate-400">集計対象データがありません。</div>`;
+        } else {
+          babaGrid.innerHTML = entries.map(([bLabel, list]) => {
+            const bSt = calcStats(list);
+            const isSelected = state.baba === bLabel;
+            return `
+              <button type="button" data-baba="${bLabel}" class="baba-card-btn text-left p-3 rounded-xl border transition ${
+                isSelected
+                  ? "bg-amber-50 border-amber-400 ring-2 ring-amber-300"
+                  : "bg-slate-50 hover:bg-slate-100 border-slate-200"
+              }">
+                <div class="text-xs font-black text-slate-900">馬場: ${bLabel}</div>
+                <div class="text-xs font-bold text-slate-700 mt-1">${bSt.text} <span class="text-[11px] text-slate-500">(${bSt.total}走)</span></div>
+                <div class="text-xs font-black text-indigo-700 mt-0.5">複勝率 ${bSt.placeRate.toFixed(1)}% / 勝率 ${bSt.winRate.toFixed(1)}%</div>
+              </button>
+            `;
+          }).join("");
+
+          babaGrid.querySelectorAll(".baba-card-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const clicked = btn.getAttribute("data-baba") || "ALL";
+              state.baba = state.baba === clicked ? "ALL" : clicked;
+              renderAll();
+            });
+          });
+        }
+      }
+
+      renderTabContent(filtered);
+    }
+
+    function renderBreakdownTable(headers, rows) {
+      if (!rows || rows.length === 0) {
+        return `<div class="text-xs font-bold text-slate-400 py-3">表示できる集計データがありません。</div>`;
+      }
+      return `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 font-black">
+              ${headers.map(h => `<th class="py-2 px-2.5">${h}</th>`).join("")}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${rows.join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderTabContent(filtered) {
+      const area = document.getElementById("tabContentArea");
+      if (!area) return;
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.getAttribute("data-tab") === state.activeTab;
+        btn.className = `tab-btn px-3 py-1.5 rounded-xl text-xs font-black transition ${
+          active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+        }`;
+      });
+
+      if (state.activeTab === "course") {
+        const map = new Map();
+        for (const r of filtered) {
+          const key = `${cleanStr(r.venue)} ${cleanStr(r.surface)}${Number(r.distance || 0)}m`;
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push(r);
+        }
+        const rows = Array.from(map.entries())
+          .map(([k, list]) => ({ k, st: calcStats(list) }))
+          .sort((a, b) => b.st.total - a.st.total)
+          .map(({ k, st }) => `
+            <tr>
+              <td class="py-2 px-2.5 font-black text-slate-900">${k}</td>
+              <td class="py-2 px-2.5 font-bold text-slate-700">${st.text} (${st.total}走)</td>
+              <td class="py-2 px-2.5 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
+              <td class="py-2 px-2.5 font-black text-indigo-700">${st.placeRate.toFixed(1)}%</td>
+            </tr>
+          `);
+        area.innerHTML = renderBreakdownTable(["コース", "着度数（走数）", "勝率", "複勝率"], rows);
+        return;
+      }
+
+      if (state.activeTab === "syubetu") {
+        const map = new Map();
+        for (const r of filtered) {
+          const k = cleanStr(r.syubetu) || "未分類";
+          if (!map.has(k)) map.set(k, []);
+          map.get(k).push(r);
+        }
+        const rows = Array.from(map.entries())
+          .map(([k, list]) => ({ k, st: calcStats(list) }))
+          .sort((a, b) => b.st.total - a.st.total)
+          .map(({ k, st }) => `
+            <tr>
+              <td class="py-2 px-2.5 font-black text-slate-900">${k}</td>
+              <td class="py-2 px-2.5 font-bold text-slate-700">${st.text} (${st.total}走)</td>
+              <td class="py-2 px-2.5 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
+              <td class="py-2 px-2.5 font-black text-indigo-700">${st.placeRate.toFixed(1)}%</td>
+            </tr>
+          `);
+        area.innerHTML = renderBreakdownTable(["クラス（syubetu）", "着度数（走数）", "勝率", "複勝率"], rows);
+        return;
+      }
+
+      if (state.activeTab === "partner") {
+        const partnerLabel = state.role === "bms" ? "相手（父）" : "相手（母父）";
+        const map = new Map();
+        for (const r of filtered) {
+          const k = getPartnerField(r) || "-";
+          if (!map.has(k)) map.set(k, []);
+          map.get(k).push(r);
+        }
+        const rows = Array.from(map.entries())
+          .map(([k, list]) => ({ k, st: calcStats(list) }))
+          .sort((a, b) => b.st.total - a.st.total)
+          .slice(0, 60)
+          .map(({ k, st }) => `
+            <tr>
+              <td class="py-2 px-2.5 font-black text-slate-900">${k}</td>
+              <td class="py-2 px-2.5 font-bold text-slate-700">${st.text} (${st.total}走)</td>
+              <td class="py-2 px-2.5 font-bold text-slate-800">${st.winRate.toFixed(1)}%</td>
+              <td class="py-2 px-2.5 font-black text-indigo-700">${st.placeRate.toFixed(1)}%</td>
+            </tr>
+          `);
+        area.innerHTML = renderBreakdownTable([partnerLabel, "着度数（走数）", "勝率", "複勝率"], rows);
+        return;
+      }
+
+      const recent = filtered.slice(-200).reverse().map(r => `
+        <tr>
+          <td class="py-2 px-2.5 font-bold text-slate-600">${cleanStr(r.year) || "-"}</td>
+          <td class="py-2 px-2.5 font-bold text-slate-800">${cleanStr(r.venue)} ${cleanStr(r.surface)}${Number(r.distance || 0)}m（${cleanStr(r.baba) || "-"}）</td>
+          <td class="py-2 px-2.5 font-bold text-slate-700">${cleanStr(r.syubetu) || "-"}</td>
+          <td class="py-2 px-2.5 font-black text-slate-900">${cleanStr(r.horse_name) || "-"}</td>
+          <td class="py-2 px-2.5 font-black ${getRank(r) <= 3 ? "text-rose-600" : "text-slate-700"}">${getRank(r)}着</td>
+          <td class="py-2 px-2.5 font-bold text-slate-600">${cleanStr(r.jockey) || "-"}</td>
+        </tr>
+      `);
+      area.innerHTML = renderBreakdownTable(["年", "コース・馬場", "種別", "馬名", "着順", "騎手"], recent);
+    }
+
+    function bindEvents() {
+      document.getElementById("roleSelect")?.addEventListener("change", e => {
+        state.role = e.target.value === "bms" ? "bms" : "sire";
+        state.venue = "ALL";
+        state.surface = "ALL";
+        state.distance = "ALL";
+        state.baba = "ALL";
+        renderAll();
+      });
+
+      document.getElementById("bloodNameInput")?.addEventListener("change", e => {
+        state.name = cleanStr(e.target.value);
+        renderAll();
+      });
+
+      document.getElementById("venueSelect")?.addEventListener("change", e => {
+        state.venue = e.target.value || "ALL";
+        renderAll();
+      });
+
+      document.getElementById("surfaceSelect")?.addEventListener("change", e => {
+        state.surface = e.target.value || "ALL";
+        renderAll();
+      });
+
+      document.getElementById("distanceSelect")?.addEventListener("change", e => {
+        state.distance = e.target.value || "ALL";
+        renderAll();
+      });
+
+      document.getElementById("babaFilterSelect")?.addEventListener("change", e => {
+        state.baba = e.target.value || "ALL";
+        renderAll();
+      });
+
+      document.getElementById("yearFromSelect")?.addEventListener("change", e => {
+        state.yearFrom = e.target.value || "";
+        renderAll();
+      });
+
+      document.getElementById("yearToSelect")?.addEventListener("change", e => {
+        state.yearTo = e.target.value || "";
+        renderAll();
+      });
+
+      document.getElementById("syubetuAllBtn")?.addEventListener("click", () => {
+        const allSyus = Array.from(new Set(state.records.map(r => cleanStr(r.syubetu) || "未分類")));
+        if (state.selectedSyubetu.size === allSyus.length && allSyus.length > 0) {
+          state.selectedSyubetu = new Set([allSyus[0]]);
+        } else {
+          state.selectedSyubetu = new Set(allSyus);
+        }
+        renderAll();
+      });
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.activeTab = btn.getAttribute("data-tab") || "course";
+          renderAll();
+        });
+      });
+
+      document.getElementById("reloadSharedDbBtn")?.addEventListener("click", async () => {
+        await loadOracleRecordsFromStorage();
+        applyHandoffFromQueryAndStorage();
+        renderAll();
+      });
+
+      document.getElementById("localOracleFileInput")?.addEventListener("change", async e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text.replace(/^\uFEFF/, "").trim());
+          const recs = Array.isArray(parsed)
+            ? parsed
+            : (Array.isArray(parsed?.race_records) ? parsed.race_records : []);
+          if (recs.length > 0) {
+            state.records = recs;
+            state.fileName = file.name;
+            state.selectedSyubetu.clear();
+            renderAll();
+          }
+        } catch (_) {}
+      });
+
+      window.addEventListener("storage", e => {
+        if (e.key === SIRE_BMS_HANDOFF_STORAGE_KEY && e.newValue) {
+          applyHandoffFromQueryAndStorage();
+          renderAll();
+        }
+      });
+    }
+
+    async function init() {
+      bindEvents();
+      await loadOracleRecordsFromStorage();
+      applyHandoffFromQueryAndStorage();
+      renderAll();
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", init);
+    } else {
+      init();
+    }
+  </script>
+</body>
+</html>

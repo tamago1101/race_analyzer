@@ -2,303 +2,22 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>出馬表ベース 血統・騎手×調教師・コース実績アナライザー</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oracle 過去実績 × 出馬表 血統・騎手・調教師アナライザー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
       --top-bar-h: 98px;
       --confirm-banner-h: 0px;
-      --bottom-bar-h: 112px;
+      --bottom-bar-h: 132px;
     }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      max-width: 100%;
-      overflow-x: hidden;
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Meiryo", sans-serif;
       background-color: #f8fafc;
-      color: #1e293b;
-      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", "Inter", sans-serif;
-      -webkit-text-size-adjust: 100%;
-      -webkit-overflow-scrolling: touch;
-    }
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-    header, main, section, article, div, aside, footer {
-      max-width: 100%;
-    }
-    select, input, button, label, textarea {
-      font-family: inherit;
-      max-width: 100%;
-    }
-    button, label, select {
-      touch-action: manipulation;
-    }
-    @media (pointer: coarse) {
-      select, input[type="text"], input[type="number"], textarea {
-        font-size: 16px !important;
-      }
-      button, label {
-        min-height: 36px;
-      }
-    }
-
-    .hidden { display: none !important; }
-    .min-h-screen { min-height: 100vh; }
-    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-    .overflow-x-hidden { overflow-x: hidden; }
-    .bg-slate-50 { background-color: #f8fafc; }
-    .bg-slate-100 { background-color: #f1f5f9; }
-    .bg-slate-200 { background-color: #e2e8f0; }
-    .bg-slate-600 { background-color: #475569; }
-    .bg-slate-700 { background-color: #334155; }
-    .bg-slate-800 { background-color: #1e293b; }
-    .bg-slate-900 { background-color: #0f172a; }
-    .bg-slate-950 { background-color: #020617; }
-    .bg-white { background-color: #ffffff; }
-    .bg-amber-50 { background-color: #fffbeb; }
-    .bg-amber-100 { background-color: #fef3c7; }
-    .bg-amber-300 { background-color: #fcd34d; }
-    .bg-amber-400 { background-color: #fbbf24; }
-    .bg-amber-500 { background-color: #f59e0b; }
-    .bg-emerald-50 { background-color: #ecfdf5; }
-    .bg-emerald-100 { background-color: #d1fae5; }
-    .bg-emerald-500 { background-color: #10b981; }
-    .bg-emerald-600 { background-color: #059669; }
-    .bg-rose-50 { background-color: #fff1f2; }
-    .bg-rose-600 { background-color: #e11d48; }
-    .bg-rose-700\/80 { background-color: rgba(190, 18, 60, 0.88); }
-    .bg-sky-50 { background-color: #f0f9ff; }
-    .bg-sky-600 { background-color: #0284c7; }
-    .bg-indigo-50 { background-color: #eef2ff; }
-    .bg-indigo-600 { background-color: #4f46e5; }
-    .bg-purple-50 { background-color: #faf5ff; }
-    .text-white { color: #ffffff; }
-    .text-slate-100 { color: #f1f5f9; }
-    .text-slate-300 { color: #cbd5e1; }
-    .text-slate-400 { color: #94a3b8; }
-    .text-slate-500 { color: #64748b; }
-    .text-slate-600 { color: #475569; }
-    .text-slate-700 { color: #334155; }
-    .text-slate-800 { color: #1e293b; }
-    .text-slate-900 { color: #0f172a; }
-    .text-slate-950 { color: #020617; }
-    .text-amber-700 { color: #b45309; }
-    .text-amber-900 { color: #78350f; }
-    .text-amber-950 { color: #451a03; }
-    .text-emerald-700 { color: #047857; }
-    .text-emerald-800 { color: #065f46; }
-    .text-emerald-900 { color: #064e3b; }
-    .text-rose-700 { color: #be123c; }
-    .text-rose-800 { color: #9f1239; }
-    .text-rose-900 { color: #881337; }
-    .text-rose-600 { color: #e11d48; }
-    .text-sky-700 { color: #0369a1; }
-    .text-sky-900 { color: #0c4a6e; }
-    .text-indigo-700 { color: #4338ca; }
-    .text-indigo-900 { color: #312e81; }
-    .text-purple-700 { color: #7e22ce; }
-    .border { border: 1px solid #e2e8f0; }
-    .border-t { border-top: 1px solid #e2e8f0; }
-    .border-b { border-bottom: 1px solid #e2e8f0; }
-    .border-slate-100 { border-color: #f1f5f9; }
-    .border-slate-200 { border-color: #e2e8f0; }
-    .border-slate-300 { border-color: #cbd5e1; }
-    .border-slate-600 { border-color: #475569; }
-    .border-amber-200 { border-color: #fde68a; }
-    .border-amber-400 { border-color: #fbbf24; }
-    .border-emerald-200 { border-color: #a7f3d0; }
-    .border-emerald-300 { border-color: #6ee7b7; }
-    .border-rose-200 { border-color: #fecdd3; }
-    .border-indigo-200 { border-color: #c7d2fe; }
-    .border-purple-200 { border-color: #e9d5ff; }
-    .rounded { border-radius: 4px; }
-    .rounded-md { border-radius: 6px; }
-    .rounded-lg { border-radius: 8px; }
-    .rounded-xl { border-radius: 12px; }
-    .rounded-2xl { border-radius: 16px; }
-    .rounded-full { border-radius: 9999px; }
-    .shadow-sm { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
-    .shadow-md { box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14); }
-    .max-w-7xl { max-width: 80rem; }
-    .w-full { width: 100%; }
-    .w-3\.5 { width: 0.875rem; }
-    .h-3\.5 { height: 0.875rem; }
-    .w-7 { width: 1.75rem; }
-    .h-7 { height: 1.75rem; }
-    .mx-auto { margin-left: auto; margin-right: auto; }
-    .mt-0\.5 { margin-top: 0.125rem; }
-    .mt-1 { margin-top: 0.25rem; }
-    .ml-1 { margin-left: 0.25rem; }
-    .mb-1\.5 { margin-bottom: 0.375rem; }
-    .mb-2 { margin-bottom: 0.5rem; }
-    .pt-2 { padding-top: 0.5rem; }
-    .pt-3 { padding-top: 0.75rem; }
-    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
-    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
-    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
-    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
-    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
-    .px-4 { padding-left: 1rem; padding-right: 1rem; }
-    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
-    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
-    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
-    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
-    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-    .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
-    .p-3 { padding: 0.75rem; }
-    .p-3\.5 { padding: 0.875rem; }
-    .p-4 { padding: 1rem; }
-    .p-5 { padding: 1.25rem; }
-    .flex { display: flex; }
-    .inline-flex { display: inline-flex; }
-    .flex-col { flex-direction: column; }
-    .flex-wrap { flex-wrap: wrap; }
-    .items-center { align-items: center; }
-    .items-start { align-items: flex-start; }
-    .justify-between { justify-content: space-between; }
-    .justify-center { justify-content: center; }
-    .gap-1\.5 { gap: 0.375rem; }
-    .gap-2 { gap: 0.5rem; }
-    .gap-2\.5 { gap: 0.625rem; }
-    .gap-3 { gap: 0.75rem; }
-    .gap-4 { gap: 1rem; }
-    .space-y-1 > * + * { margin-top: 0.25rem; }
-    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
-    .space-y-2 > * + * { margin-top: 0.5rem; }
-    .space-y-3 > * + * { margin-top: 0.75rem; }
-    .space-y-4 > * + * { margin-top: 1rem; }
-    .space-y-5 > * + * { margin-top: 1.25rem; }
-    .grid { display: grid; grid-template-columns: minmax(0, 1fr); }
-    .grid-cols-1 { grid-template-columns: minmax(0, 1fr); }
-    .min-w-0 { min-width: 0; }
-    .shrink-0 { flex-shrink: 0; }
-    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .text-center { text-align: center; }
-    .text-\[10px\] { font-size: 10px; line-height: 14px; }
-    .text-\[11px\] { font-size: 11px; line-height: 16px; }
-    .text-xs { font-size: 12px; line-height: 16px; }
-    .text-sm { font-size: 14px; line-height: 20px; }
-    .text-base { font-size: 16px; line-height: 24px; }
-    .text-lg { font-size: 18px; line-height: 26px; }
-    .text-xl { font-size: 20px; line-height: 28px; }
-    .font-bold { font-weight: 700; }
-    .font-black { font-weight: 900; }
-    .tracking-tight { letter-spacing: -0.025em; }
-    .cursor-pointer { cursor: pointer; }
-    .select-none { -webkit-user-select: none; user-select: none; }
-    .transition { transition: all 0.18s ease; }
-    .hover\:bg-slate-100:hover { background-color: #f1f5f9; }
-    .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
-    .hover\:bg-slate-700:hover { background-color: #334155; }
-    .hover\:bg-amber-300:hover { background-color: #fcd34d; }
-    .hover\:bg-amber-400:hover { background-color: #fbbf24; }
-    .hover\:bg-emerald-500:hover { background-color: #10b981; }
-    .hover\:bg-sky-500:hover { background-color: #0ea5e9; }
-    .hover\:bg-indigo-500:hover { background-color: #6366f1; }
-    .hover\:bg-rose-600:hover { background-color: #e11d48; }
-    .focus\:outline-none:focus { outline: none; }
-    .focus\:ring-2:focus { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45); }
-
-    @media (min-width: 640px) {
-      .sm\:p-5 { padding: 1.25rem; }
-      .sm\:text-xl { font-size: 20px; line-height: 28px; }
-      .sm\:flex-row { flex-direction: row; }
-      .sm\:items-center { align-items: center; }
-      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    @media (min-width: 768px) {
-      .md\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-      .md\:col-span-3 { grid-column: span 3 / span 3; }
-      .md\:col-span-4 { grid-column: span 4 / span 4; }
-      .md\:col-span-6 { grid-column: span 6 / span 6; }
-      .md\:flex-row { flex-direction: row; }
-      .md\:items-center { align-items: center; }
-      .md\:justify-between { justify-content: space-between; }
-    }
-    @media (min-width: 1024px) {
-      .lg\:flex-row { flex-direction: row; }
-      .lg\:items-center { align-items: center; }
-      .lg\:justify-between { justify-content: space-between; }
-      .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    }
-
-    .waku-1 { background-color: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; }
-    .waku-2 { background-color: #1e293b; color: #ffffff; }
-    .waku-3 { background-color: #dc2626; color: #ffffff; }
-    .waku-4 { background-color: #2563eb; color: #ffffff; }
-    .waku-5 { background-color: #facc15; color: #0f172a; }
-    .waku-6 { background-color: #16a34a; color: #ffffff; }
-    .waku-7 { background-color: #f97316; color: #ffffff; }
-    .waku-8 { background-color: #f472b6; color: #0f172a; }
-
-    .hamburger-lines {
-      display: inline-flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 3px;
-      width: 15px;
-      height: 15px;
-      color: #ffffff;
-    }
-    .hamburger-lines span {
-      display: block;
-      width: 100%;
-      height: 2px;
-      border-radius: 9999px;
-      background-color: #ffffff;
-    }
-
-    .filter-drawer-trigger {
-      background-color: #2563eb;
-      color: #ffffff;
-      border: 1px solid #60a5fa;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
-    }
-    .filter-drawer-trigger:hover {
-      background-color: #1d4ed8;
-      color: #ffffff;
-    }
-
-    .pinned-quick-btn {
-      font-size: 11px;
-      font-weight: 900;
-      padding: 5px 10px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      line-height: 1.2;
-      white-space: nowrap;
-    }
-    .pinned-tenkai-btn {
-      background-color: #fbbf24;
       color: #0f172a;
-      border: 1px solid #f59e0b;
-      text-decoration: none;
-    }
-    .pinned-tenkai-btn:hover {
-      background-color: #fcd34d;
-    }
-    .pinned-export-btn {
-      background-color: #0284c7;
-      color: #ffffff;
-      border: 1px solid #38bdf8;
-    }
-    .pinned-export-btn:hover {
-      background-color: #0369a1;
-    }
-    .pinned-clear-btn {
-      background-color: #be123c;
-      color: #ffffff;
-      border: 1px solid #fb7185;
-    }
-    .pinned-clear-btn:hover {
-      background-color: #9f1239;
+      padding-top: calc(var(--top-bar-h) + var(--confirm-banner-h) + 12px);
+      padding-bottom: calc(var(--bottom-bar-h) + 28px);
     }
 
     .fixed-top-header {
@@ -307,10 +26,9 @@
       left: 0;
       right: 0;
       z-index: 40;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      color: #ffffff;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
-      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
     }
 
     .below-header-confirm-banner {
@@ -319,10 +37,10 @@
       left: 0;
       right: 0;
       z-index: 39;
-      background-color: #fffbeb;
-      border-bottom: 2px solid #f59e0b;
-      color: #451a03;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      background: #fef3c7;
+      border-bottom: 1px solid #f59e0b;
+      color: #78350f;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
     }
 
     .fixed-bottom-dock {
@@ -331,115 +49,103 @@
       left: 0;
       right: 0;
       z-index: 40;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
-      border-top: 2px solid #cbd5e1;
-      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid #cbd5e1;
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
     }
 
-    main.app-main {
-      padding-top: calc(var(--top-bar-h) + var(--confirm-banner-h) + 14px);
-      padding-bottom: calc(var(--bottom-bar-h) + 22px);
-      transition: padding-top 0.18s ease, padding-bottom 0.18s ease;
+    .left-filter-drawer {
+      position: fixed;
+      top: calc(var(--top-bar-h) + var(--confirm-banner-h) + 8px);
+      left: 12px;
+      bottom: calc(var(--bottom-bar-h) + 12px);
+      width: min(390px, calc(100vw - 24px));
+      z-index: 45;
+      overflow-y: auto;
+      transition: transform 0.22s ease, opacity 0.22s ease;
+    }
+
+    .left-filter-drawer.drawer-closed {
+      transform: translateX(calc(-100% - 24px));
+      opacity: 0;
+      pointer-events: none;
     }
 
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 34;
-      background: rgba(15, 23, 42, 0.38);
+      z-index: 44;
+      background: rgba(15, 23, 42, 0.35);
       backdrop-filter: blur(1px);
     }
-    .left-filter-drawer {
-      position: fixed;
-      top: calc(var(--top-bar-h) + var(--confirm-banner-h));
-      left: 0;
-      bottom: var(--bottom-bar-h);
-      width: min(460px, 94vw);
-      z-index: 36;
-      background: #f8fafc;
-      border-right: 2px solid #cbd5e1;
-      box-shadow: 12px 0 32px rgba(15, 23, 42, 0.22);
-      overflow-y: auto;
-      padding: 16px;
-      transform: translateX(0);
-      transition: transform 0.2s ease, top 0.18s ease, bottom 0.18s ease;
-    }
-    .left-filter-drawer.drawer-closed {
-      transform: translateX(-104%);
-      pointer-events: none;
+
+    .menu-toggle-btn.is-off {
+      background-color: #334155;
+      color: #cbd5e1;
+      border-color: #475569;
     }
 
-    .toggle-chip-btn {
-      padding: 5px 10px;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 800;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-    .toggle-chip-btn:hover {
-      background: rgba(255, 255, 255, 0.22);
-    }
-    .toggle-chip-btn.is-off {
-      background: rgba(245, 158, 11, 0.24);
-      border-color: rgba(251, 191, 36, 0.75);
-      color: #fef08a;
-    }
+    .waku-1 { background-color: #ffffff; color: #111827; border: 1px solid #cbd5e1; }
+    .waku-2 { background-color: #1e293b; color: #ffffff; }
+    .waku-3 { background-color: #dc2626; color: #ffffff; }
+    .waku-4 { background-color: #2563eb; color: #ffffff; }
+    .waku-5 { background-color: #eab308; color: #111827; }
+    .waku-6 { background-color: #16a34a; color: #ffffff; }
+    .waku-7 { background-color: #ea580c; color: #ffffff; }
+    .waku-8 { background-color: #ec4899; color: #ffffff; }
   </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
-  <header id="topFixedHeader" class="fixed-top-header">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 space-y-2">
+<body>
+  <header id="topFixedHeader" class="fixed-top-header text-white">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 space-y-1.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2 min-w-0">
           <button id="toggleFilterMenuBtn" type="button" aria-expanded="false" aria-controls="leftFilterDrawer"
-                  class="filter-drawer-trigger px-3 py-1.5 rounded-xl font-black text-xs transition inline-flex items-center gap-1.5 shrink-0">
-            <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
-            <span style="color:#ffffff;">集計条件メニュー</span>
+                  class="px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black transition shrink-0">
+            ☰ フィルタ
           </button>
-
-          <span class="text-sm sm:text-base font-black tracking-tight text-white truncate">出馬表レース分析</span>
-          <span id="sourceBadge" class="text-[11px] font-bold text-slate-300 truncate">サンプルデータ表示中</span>
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black tracking-wide shrink-0">ORACLE × SHUTUBA</span>
+          <h1 class="text-sm sm:text-base font-black tracking-tight shrink-0">出馬表レース分析</h1>
+          <span id="sourceBadge" class="text-[11px] text-slate-300 font-bold truncate max-w-full sm:max-w-md"></span>
+          <div id="statusBanner" role="status" aria-live="polite"
+               class="hidden px-2.5 py-1 rounded-lg border text-[11px] font-bold leading-tight min-h-[26px] inline-flex items-center max-w-full sm:max-w-xs truncate"></div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="_blank" rel="noopener noreferrer"
-             class="pinned-quick-btn pinned-tenkai-btn">
-            展開予想図起動
-          </a>
-
-          <button id="exportMarksBtn" type="button" class="pinned-quick-btn pinned-export-btn">
-            印テキスト出力
-          </button>
-
-          <button id="clearCurrentRaceMarksBtn" type="button" class="pinned-quick-btn pinned-clear-btn">
-            当該レースの印クリア
-          </button>
-
-          <button id="toggleUpperMenuBtn" type="button" aria-expanded="true" class="toggle-chip-btn">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="toggleUpperMenuBtn" type="button" aria-expanded="true" aria-controls="upperMenuBar"
+                  class="menu-toggle-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 text-[11px] font-black transition">
             上部メニュー: 表示中
           </button>
-
-          <button id="toggleLowerMenuBtn" type="button" aria-expanded="true" class="toggle-chip-btn">
+          <button id="toggleLowerMenuBtn" type="button" aria-expanded="true" aria-controls="bottomFixedDock"
+                  class="menu-toggle-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600 text-[11px] font-black transition">
             下部メニュー: 表示中
           </button>
         </div>
       </div>
 
-      <div id="upperMenuBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs pt-0.5">
-        <div style="position:relative;display:inline-flex;align-items:center;">
+      <div id="upperMenuBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs pt-0.5 border-t border-slate-800/80">
+        <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="tenkai_analyzer_tab" rel="noopener noreferrer"
+           class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black transition shadow-sm">
+          展開予想図
+        </a>
+
+        <button id="clearCurrentRaceMarksBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 font-bold transition">
+          現在レースの印クリア
+        </button>
+
+        <button id="exportMarksBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition">
+          印・分析テキスト出力
+        </button>
+
+        <div style="display:inline-flex;align-items:center;">
           <button id="shutubaLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black transition shadow-sm">
             ①出馬表読込
           </button>
           <input type="file" id="shutubaFileInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </div>
 
-        <div style="position:relative;display:inline-flex;align-items:center;">
+        <div style="display:inline-flex;align-items:center;">
           <button id="oracleLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow-sm">
             ②過去実績読込
           </button>
@@ -566,8 +272,6 @@
   </aside>
 
   <main class="app-main max-w-7xl mx-auto px-4 space-y-5">
-    <div id="statusBanner" class="hidden p-3.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
-
     <section id="selectedRaceHeaderCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
 
     <section id="exportPanel" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-400 space-y-3">
@@ -649,11 +353,11 @@
 
     const SAMPLE_ORACLE_DB = {
       race_records: [
-        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", race_name: "サンプル特別", horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.2", finish_rank: 1 },
-        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", race_name: "サンプル特別", horse_no: 2, horse_name: "サンプルキング", sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.4", finish_rank: 2 },
-        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "3勝クラス", race_name: "サンプルS", horse_no: 3, horse_name: "サンプルクイーン", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", time: "1:33.5", finish_rank: 1 },
-        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", distance: 1600, syubetu: "オープン", race_name: "サンプルC", horse_no: 4, horse_name: "サンプルスター", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", time: "1:33.7", finish_rank: 3 },
-        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", distance: 1600, syubetu: "新馬", race_name: "メイクデビュー東京", horse_no: 5, horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", time: "1:34.1", finish_rank: 4 }
+        { race_id: "202511010501", year: "2025", venue: "東京", surface: "芝", baba: "良", distance: 1600, syubetu: "オープン", race_name: "サンプル特別", horse_no: 1, horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.2", finish_rank: 1 },
+        { race_id: "202511020501", year: "2025", venue: "東京", surface: "芝", baba: "良", distance: 1600, syubetu: "オープン", race_name: "サンプル特別", horse_no: 2, horse_name: "サンプルキング", sire: "ルヴァンスレーヴ", bms: "ディープインパクト", jockey: "佐藤 翔馬", trainer: "伊藤 圭三", time: "1:33.4", finish_rank: 2 },
+        { race_id: "202511030501", year: "2025", venue: "東京", surface: "芝", baba: "稍重", distance: 1600, syubetu: "3勝クラス", race_name: "サンプルS", horse_no: 3, horse_name: "サンプルクイーン", sire: "ドゥラメンテ", bms: "ディープインパクト", jockey: "C.ルメール", trainer: "木村 哲也", time: "1:33.5", finish_rank: 1 },
+        { race_id: "202511040501", year: "2025", venue: "東京", surface: "芝", baba: "重", distance: 1600, syubetu: "オープン", race_name: "サンプルC", horse_no: 4, horse_name: "サンプルスター", sire: "ロードカナロア", bms: "ハーツクライ", jockey: "川田 将雅", trainer: "中内田 充正", time: "1:33.7", finish_rank: 3 },
+        { race_id: "202411050501", year: "2024", venue: "東京", surface: "芝", baba: "不良", distance: 1600, syubetu: "新馬", race_name: "メイクデビュー東京", horse_no: 5, horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ", jockey: "武 豊", trainer: "友道 康夫", time: "1:34.1", finish_rank: 4 }
       ],
       horse_master: [
         { horse_name: "ルヴァンスレーヴ", sire_lineage: "Roberto系", bms_lineage: "Halo系" },
@@ -678,7 +382,9 @@
     const MARKS = ["", "◎", "○", "▲", "△1", "△2", "△3", "×", "☆"];
     const MARK_ORDER_MAP = new Map(MARKS.slice(1).map((m, i) => [m, i]));
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const SIRE_BMS_HANDOFF_STORAGE_KEY = "sire_bms_handoff";
     const JOCKEY_TRAINER_WINDOW_NAME = "jockey_trainer_analyzer_tab";
+    const SIRE_BMS_WINDOW_NAME = "sire_bms_analyzer_tab";
     const HORSE_HISTORY_WINDOW_NAME = "horse_history_analyzer_tab";
     const TENKAI_SHARED_SHUTUBA_KEY = "tenkai_shared_shutuba_races_v1";
     const LOCAL_ORACLE_FALLBACK_KEY = "keiba_shared_oracle_ls_v1";
@@ -835,18 +541,20 @@
       if (!el) return;
       el.classList.remove(
         "hidden",
-        "bg-emerald-50", "text-emerald-900", "border-emerald-200",
-        "bg-rose-50", "text-rose-900", "border-rose-200",
-        "bg-sky-50", "text-sky-900", "border-sky-200"
+        "bg-emerald-900/90", "text-emerald-100", "border-emerald-400/50",
+        "bg-rose-900/90", "text-rose-100", "border-rose-400/50",
+        "bg-slate-800/95", "text-sky-200", "border-sky-400/50"
       );
       if (type === "error") {
-        el.classList.add("bg-rose-50", "text-rose-900", "border-rose-200");
+        el.classList.add("bg-rose-900/90", "text-rose-100", "border-rose-400/50");
       } else if (type === "success") {
-        el.classList.add("bg-emerald-50", "text-emerald-900", "border-emerald-200");
+        el.classList.add("bg-emerald-900/90", "text-emerald-100", "border-emerald-400/50");
       } else {
-        el.classList.add("bg-sky-50", "text-sky-900", "border-sky-200");
+        el.classList.add("bg-slate-800/95", "text-sky-200", "border-sky-400/50");
       }
       el.textContent = msg;
+      el.title = msg;
+      syncFixedBarOffsets();
     }
 
     function updateSourceBadge() {
@@ -854,6 +562,7 @@
       if (!badge) return;
       const recCnt = state.oracleIndex?.records?.length || 0;
       badge.textContent = `出馬表: ${state.shutubaFileName}（${state.shutubaRaces.length}R） / 実績: ${state.oracleFileName}（${recCnt.toLocaleString()}走）`;
+      syncFixedBarOffsets();
     }
 
     function findArrayByKeys(obj, candidateKeys, depth = 0) {
@@ -1423,6 +1132,51 @@
       return `./jockey_trainer_analyzer.html?${params.toString()}`;
     }
 
+    function buildSireBmsDetailUrl(role, bloodName, race) {
+      const params = new URLSearchParams();
+      params.set("role", role === "bms" ? "bms" : "sire");
+      params.set("name", cleanStr(bloodName));
+      if (race?.venue) params.set("venue", cleanStr(race.venue));
+      if (race?.surface) params.set("surface", cleanStr(race.surface));
+      if (race?.distance) params.set("distance", String(Number(race.distance) || ""));
+      if (state.selectedSyubetuSet.size > 0) {
+        params.set("syubetu", Array.from(state.selectedSyubetuSet).join(","));
+      }
+      return `./sire_bms_analyzer.html?${params.toString()}`;
+    }
+
+    function writeSireBmsHandoffPayload(role, bloodName, race) {
+      try {
+        const payload = {
+          updatedAt: Date.now(),
+          role: role === "bms" ? "bms" : "sire",
+          name: cleanStr(bloodName),
+          venue: cleanStr(race?.venue || "ALL") || "ALL",
+          surface: cleanStr(race?.surface || "ALL") || "ALL",
+          distance: race?.distance ? String(Number(race.distance) || "") : "ALL",
+          filters: {
+            syubetu: Array.from(state.selectedSyubetuSet)
+          }
+        };
+        const serialized = JSON.stringify(payload);
+        try { localStorage.setItem(SIRE_BMS_HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+        try { sessionStorage.setItem(SIRE_BMS_HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+      } catch (_) {}
+    }
+
+    function openSireBmsTab(role, bloodName, race) {
+      const targetUrl = buildSireBmsDetailUrl(role, bloodName, race);
+      writeSireBmsHandoffPayload(role, bloodName, race);
+      try {
+        const openedWin = window.open(targetUrl, SIRE_BMS_WINDOW_NAME);
+        if (openedWin) {
+          try { openedWin.focus(); } catch (_) {}
+          return;
+        }
+      } catch (_) {}
+      window.location.href = targetUrl;
+    }
+
     function buildHorseHistoryUrl() {
       return "./horse_history_analyzer.html";
     }
@@ -1672,12 +1426,18 @@
                   <div class="space-y-1 text-xs">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-black text-[11px]">父</span>
-                      <span class="font-bold text-slate-800">${h.sire || "-"}</span>
+                      ${h.sire
+                        ? `<a href="${buildSireBmsDetailUrl("sire", h.sire, race)}" target="${SIRE_BMS_WINDOW_NAME}" rel="noopener noreferrer" data-blood-role="sire" data-blood-name="${h.sire}" class="sire-bms-link font-black text-indigo-700 hover:text-indigo-500 underline decoration-indigo-300 underline-offset-2">${h.sire}</a>`
+                        : `<span class="font-bold text-slate-800">-</span>`
+                      }
                       ${sireLinBadge ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold">${sireLinBadge}</span>` : ""}
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
                       <span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-black text-[11px]">母父</span>
-                      <span class="font-bold text-slate-800">${h.bms || "-"}</span>
+                      ${h.bms
+                        ? `<a href="${buildSireBmsDetailUrl("bms", h.bms, race)}" target="${SIRE_BMS_WINDOW_NAME}" rel="noopener noreferrer" data-blood-role="bms" data-blood-name="${h.bms}" class="sire-bms-link font-black text-rose-700 hover:text-rose-500 underline decoration-rose-300 underline-offset-2">${h.bms}</a>`
+                        : `<span class="font-bold text-slate-800">-</span>`
+                      }
                       ${bmsLinBadge ? `<span class="px-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 text-[11px] font-bold">${bmsLinBadge}</span>` : ""}
                     </div>
                   </div>
@@ -1721,6 +1481,18 @@
           if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
             e.preventDefault();
             openHorseHistoryTab(horseName);
+          }
+        });
+      });
+
+      container.querySelectorAll(".sire-bms-link").forEach(link => {
+        link.addEventListener("click", e => {
+          const role = link.getAttribute("data-blood-role") || "sire";
+          const bloodName = link.getAttribute("data-blood-name") || "";
+          writeSireBmsHandoffPayload(role, bloodName, race);
+          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+            e.preventDefault();
+            openSireBmsTab(role, bloodName, race);
           }
         });
       });
@@ -2036,7 +1808,7 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           try {
-            showBanner(`出馬表JSON「${file.name}」を読み込み中...`, "info");
+            showBanner(`出馬表JSON「${file.name}」読込中...`, "info");
             const txt = await readFileAsTextSafe(file);
             const normalized = normalizeShutubaJSON(parseJsonText(txt));
             if (normalized.length === 0) throw new Error("出馬表レースデータが見つかりませんでした");
@@ -2050,9 +1822,9 @@
             updateSourceBadge();
             renderAnalyzer();
             const saved = await persistCurrentAnalyzerState();
-            showBanner(`出馬表JSON「${file.name}」を読み込みました（${normalized.length}レース${saved ? "・保存済" : ""}）。`, "success");
+            showBanner(`出馬表「${file.name}」読込完了（${normalized.length}R${saved ? "・保存済" : ""}）`, "success");
           } catch (err) {
-            showBanner(`出馬表JSON読込エラー: ${err?.message || err}`, "error");
+            showBanner(`出馬表読込エラー: ${err?.message || err}`, "error");
           } finally {
             try { e.target.value = ""; } catch (_) {}
           }
@@ -2072,7 +1844,7 @@
           const file = e.target.files && e.target.files[0];
           if (!file) return;
           try {
-            showBanner(`Oracle実績JSON「${file.name}」を読み込み中...`, "info");
+            showBanner(`Oracle実績「${file.name}」読込中...`, "info");
             await yieldToMainThread();
             const txt = await readFileAsTextSafe(file);
             const parsed = parseJsonText(txt);
@@ -2085,9 +1857,9 @@
             updateSourceBadge();
             renderAnalyzer();
             const saved = await persistCurrentAnalyzerState();
-            showBanner(`Oracle実績JSON「${file.name}」を読み込みました（${state.oracleIndex.records.length.toLocaleString()}件${saved ? "・保存済" : ""}）。`, "success");
+            showBanner(`Oracle実績「${file.name}」読込完了（${state.oracleIndex.records.length.toLocaleString()}件${saved ? "・保存済" : ""}）`, "success");
           } catch (err) {
-            showBanner(`Oracle実績JSON読込エラー: ${err?.message || err}`, "error");
+            showBanner(`Oracle実績読込エラー: ${err?.message || err}`, "error");
           } finally {
             try { e.target.value = ""; } catch (_) {}
           }
@@ -2193,7 +1965,7 @@
         state.marksByRace[race.shutuba_id] = {};
         renderAnalyzer();
         persistMarksOnly().catch(() => {});
-        showBanner(`「${race.venue}${race.race_no}R ${race.race_name}」の印をすべてクリアしました。`, "info");
+        showBanner(`「${race.venue}${race.race_no}R」の印をクリアしました`, "info");
       });
 
       document.getElementById("syubetuToggleAllCb")?.addEventListener("change", e => {
@@ -2220,11 +1992,11 @@
         if (!exportTextarea) return;
         try {
           await navigator.clipboard.writeText(exportTextarea.value);
-          showBanner("クリップボードにコピーしました。", "success");
+          showBanner("クリップボードにコピーしました", "success");
         } catch (_) {
           exportTextarea.select();
           document.execCommand("copy");
-          showBanner("テキストを選択してコピーしました。", "success");
+          showBanner("選択してコピーしました", "success");
         }
       });
 
@@ -2242,7 +2014,7 @@
         e.preventDefault();
         e.stopPropagation();
         await clearAllCachedData();
-        showBanner("ブラウザに保存されていた過去実績・出馬表・印キャッシュを削除しました。", "info");
+        showBanner("キャッシュを削除しました", "info");
       });
 
       document.getElementById("resetSampleBtn")?.addEventListener("click", async e => {
@@ -2271,7 +2043,7 @@
         updateSourceBadge();
         renderAnalyzer();
         syncFixedBarOffsets();
-        showBanner("サンプルデータに戻しました。", "info");
+        showBanner("サンプルデータに戻しました", "info");
       });
     }
 
@@ -2312,7 +2084,7 @@
       if (navigator.onLine === false) return syncFromGitHubManifest(forceRefresh);
       const permitted = await requestGitHubSyncConfirmation(forceRefresh);
       if (!permitted) {
-        showBanner("GitHubからのデータ読み込みをキャンセルしました（現在のデータを維持します）。", "info");
+        showBanner("GitHub読込をキャンセルしました", "info");
         return false;
       }
       return syncFromGitHubManifest(forceRefresh);
@@ -2346,18 +2118,18 @@
         const restored = await restoreAnalyzerStateFromCache();
         showBanner(
           restored
-            ? "オフライン中のため、保存済みキャッシュからデータを読み込みました。"
-            : "オフライン中のためGitHubへ接続できません。保存済みキャッシュがありません。",
+            ? "オフラインのためキャッシュから読込"
+            : "オフライン・キャッシュなし",
           restored ? "info" : "error"
         );
         return restored;
       }
 
       try {
-        if (forceRefresh) showBanner("GitHub上の最新データ（oracle_manifest.json）を確認中です...", "info");
+        if (forceRefresh) showBanner("GitHub最新データ確認中...", "info");
         const manifest = await fetchGitHubJson(GITHUB_MANIFEST_URL, forceRefresh);
         if (!manifest || typeof manifest !== "object") {
-          if (forceRefresh) showBanner("oracle_manifest.json が見つかりませんでした。配置パスまたは通信状態を確認してください。", "error");
+          if (forceRefresh) showBanner("oracle_manifest.json が見つかりません", "error");
           return false;
         }
 
@@ -2392,7 +2164,7 @@
           for (let i = 0; i < oracleFiles.length; i++) {
             const fname = cleanStr(oracleFiles[i]);
             if (!fname) continue;
-            showBanner(`GitHubから実績データ取得中...（${i + 1}/${oracleFiles.length}: ${fname}）`, "info");
+            showBanner(`実績データ取得中（${i + 1}/${oracleFiles.length}）...`, "info");
             await yieldToMainThread();
 
             const partRaw = await fetchGitHubJson(`./${fname.replace(/^\.\//, "")}`, forceRefresh);
@@ -2431,15 +2203,15 @@
           syncFixedBarOffsets();
           const saved = await persistCurrentAnalyzerState();
           showBanner(
-            `GitHub同期完了: 出馬表「${state.shutubaFileName}」・Oracle実績「${(state.oracleIndex?.records?.length || 0).toLocaleString()}件」${saved ? "（キャッシュ保存済）" : ""}`,
+            `GitHub同期完了: ${state.shutubaFileName}・${(state.oracleIndex?.records?.length || 0).toLocaleString()}件${saved ? "（保存済）" : ""}`,
             "success"
           );
         } else if (forceRefresh) {
-          showBanner("新しいデータは見つかりませんでした（既存データを維持します）。", "info");
+          showBanner("新しいデータはありません", "info");
         }
         return updatedAnything;
       } catch (err) {
-        if (forceRefresh) showBanner(`GitHub同期中にエラーが発生しました: ${err?.message || err}`, "error");
+        if (forceRefresh) showBanner(`GitHub同期エラー: ${err?.message || err}`, "error");
         return false;
       }
     }

@@ -442,6 +442,22 @@
       return cleanStr(v).replace(/\s+/g, "").toLowerCase();
     }
 
+    function extractRaceNoField(r, fallback = 0) {
+      if (!r || typeof r !== "object") return fallback;
+      const candidates = [
+        r.race_no, r.RACE_NO, r.raceNo, r.NO, r.no, r.race_num, r.RACE_NUM, r.RACENO, r.R, r.r, r["レース番号"]
+      ];
+      for (const c of candidates) {
+        if (c === undefined || c === null || c === "") continue;
+        const m = String(c).match(/\d+/);
+        if (m) {
+          const n = Number(m[0]);
+          if (Number.isFinite(n) && n > 0) return n;
+        }
+      }
+      return fallback;
+    }
+
     function extractRaceNameField(r) {
       if (!r || typeof r !== "object") return "";
       const direct = cleanStr(
@@ -607,11 +623,12 @@
           if (!row || typeof row !== "object") return;
           const date = cleanStr(row.date ?? row.DATE ?? row.kaisai_date ?? "開催日未定");
           const venue = cleanStr(row.venue ?? row.VENUE ?? row.kaisai ?? row.KAISAI ?? "開催場未定");
-          const raceNo = Number(row.race_no ?? row.RACE_NO ?? row.NO ?? 0) || 0;
-          const raceName = extractRaceNameField(row) || `${raceNo}R`;
+          const raceNo = extractRaceNoField(row, 0);
+          const raceName = extractRaceNameField(row) || (raceNo ? `${raceNo}R` : "");
           const surface = cleanStr(row.surface ?? row.SURFACE ?? row.TRACK ?? "芝");
           const distance = Number(String(row.distance ?? row.DISTANCE ?? row.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
-          const id = cleanStr(row.shutuba_id ?? row.race_id ?? `${date}_${venue}_${raceNo}_${raceName}`);
+          const explicitId = cleanStr(row.shutuba_id ?? row.race_id ?? "");
+          const id = explicitId || `${date}_${venue}_${raceNo}_${surface}_${distance}_${raceName || idx}`;
 
           if (!grouped.has(id)) {
             grouped.set(id, {
@@ -619,7 +636,7 @@
               date,
               venue,
               race_no: raceNo,
-              race_name: raceName,
+              race_name: raceName || `${raceNo}R`,
               surface,
               distance,
               horses: []
@@ -643,7 +660,7 @@
         const rawHorses = Array.isArray(r.horses) ? r.horses : (Array.isArray(r.entries) ? r.entries : []);
         const date = cleanStr(r.date ?? r.DATE ?? r.kaisai_date ?? "開催日未定");
         const venue = cleanStr(r.venue ?? r.VENUE ?? r.kaisai ?? r.KAISAI ?? "開催場未定");
-        const raceNo = Number(r.race_no ?? r.RACE_NO ?? r.NO ?? (idx + 1)) || (idx + 1);
+        const raceNo = extractRaceNoField(r, idx + 1);
         const raceName = extractRaceNameField(r) || `${raceNo}R`;
         const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "芝");
         const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;

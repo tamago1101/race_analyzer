@@ -8,7 +8,7 @@
     :root {
       --top-bar-h: 48px;
       --confirm-banner-h: 0px;
-      --fixed-filter-h: 220px;
+      --fixed-filter-h: 160px;
     }
     html, body {
       margin: 0;
@@ -195,12 +195,50 @@
     .horse-split-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 8px;
+      gap: 6px;
     }
-    @media (min-width: 768px) {
-      .horse-split-grid {
-        grid-template-columns: 1fr 1fr;
-      }
+
+    .horse-pill-input {
+      width: 100%;
+      padding: 6px 34px 6px 14px;
+      border-radius: 9999px;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .horse-pill-input:focus {
+      background-color: #ffffff;
+      border-color: #6366f1;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+    }
+
+    .horse-clear-inline-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 22px;
+      min-height: 22px !important;
+      padding: 0;
+      border: 0;
+      border-radius: 9999px;
+      background-color: #e2e8f0;
+      color: #475569;
+      font-size: 12px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .horse-clear-inline-btn:hover {
+      background-color: #cbd5e1;
+      color: #0f172a;
     }
 
     .suggest-box {
@@ -451,42 +489,29 @@
 
   <div id="fixedUpperFilterDock" class="fixed-upper-filter-dock">
     <div class="max-w-7xl mx-auto px-3 sm:px-4">
-      <section id="horseSummaryCard" class="bg-white rounded-2xl p-2.5 sm:p-3 shadow-sm border border-slate-200 space-y-2">
+      <section id="horseSummaryCard" class="bg-white rounded-2xl p-2 sm:p-2.5 shadow-sm border border-slate-200 space-y-1.5">
         <div class="horse-split-grid">
-          <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <label for="horseSearchInput" class="text-xs font-black text-slate-700">① 馬名検索（サジェスト）</label>
-              <button id="clearSearchBtn" type="button" class="px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-bold transition">
-                クリア
-              </button>
-            </div>
+          <div class="space-y-1">
+            <label for="horseSearchInput" class="block text-[11px] font-bold text-slate-500">競走馬名</label>
             <div class="suggest-box">
               <input
                 id="horseSearchInput"
                 type="text"
                 autocomplete="off"
                 placeholder="馬名を入力して候補を選択..."
-                class="w-full px-2.5 py-1 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800"
+                class="horse-pill-input"
               />
+              <button id="clearSearchBtn" type="button" title="クリア" class="horse-clear-inline-btn">✕</button>
               <div id="horseSuggestDropdown" class="suggest-list hidden"></div>
             </div>
-            <div id="suggestHintText" class="text-[11px] font-bold text-slate-500" style="display:none;">
-              入力すると候補を最大25件まで絞り込みます（↑↓・Enterでも選択可）
-            </div>
+            <div id="suggestHintText" class="hidden"></div>
           </div>
 
-          <div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200 space-y-1">
-            <div class="flex items-center justify-between gap-2">
-              <label for="horseSelect" class="text-xs font-black text-indigo-700">② 正式馬名選択・表示</label>
-              <span id="availableHorseCountBadge" class="px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 text-[11px] font-black">0頭</span>
-            </div>
-            <select id="horseSelect" class="w-full px-2.5 py-1 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm font-black text-slate-900" style="display:none;"></select>
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <strong id="targetHorseTitle" class="text-base sm:text-lg font-black text-slate-900">-</strong>
-              </div>
-              <div id="targetHorseMeta" class="flex flex-wrap items-center gap-1.5 text-xs font-black"></div>
-            </div>
+          <div class="hidden" aria-hidden="true">
+            <span id="availableHorseCountBadge">0頭</span>
+            <select id="horseSelect"></select>
+            <strong id="targetHorseTitle">-</strong>
+            <div id="targetHorseMeta"></div>
           </div>
         </div>
 
@@ -742,7 +767,7 @@
       const bannerH = bannerEl && !bannerEl.classList.contains("hidden")
         ? Math.max(0, Math.round(bannerEl.getBoundingClientRect().height))
         : 0;
-      const filterH = filterDockEl ? Math.max(60, Math.round(filterDockEl.getBoundingClientRect().height)) : 220;
+      const filterH = filterDockEl ? Math.max(60, Math.round(filterDockEl.getBoundingClientRect().height)) : 160;
       document.documentElement.style.setProperty("--top-bar-h", `${topH}px`);
       document.documentElement.style.setProperty("--confirm-banner-h", `${bannerH}px`);
       document.documentElement.style.setProperty("--fixed-filter-h", `${filterH}px`);
@@ -1577,6 +1602,10 @@
       rebuildPedigreeIndex(masterRows, umaMasterRows);
       rebuildHorseNameIndex();
       populateHorseSelector();
+      const searchInput = document.getElementById("horseSearchInput");
+      if (searchInput && state.horseName) {
+        searchInput.value = state.horseName;
+      }
       restoreFiltersFromStorage();
       populateFilterOptions();
       renderHorseHistory(true);
@@ -1766,6 +1795,10 @@
         if (updatedAnything) {
           rebuildHorseNameIndex();
           populateHorseSelector();
+          const searchInput = document.getElementById("horseSearchInput");
+          if (searchInput && state.horseName) {
+            searchInput.value = state.horseName;
+          }
           populateFilterOptions();
           renderHorseHistory(true);
           state.isMemoryLoaded = true;
@@ -2383,6 +2416,10 @@
           rebuildPedigreeIndex(state.masterRows, state.umaMasterRows);
           rebuildHorseNameIndex();
           populateHorseSelector();
+          const searchInput = document.getElementById("horseSearchInput");
+          if (searchInput && state.horseName) {
+            searchInput.value = state.horseName;
+          }
           populateFilterOptions();
           renderHorseHistory(true);
           state.isMemoryLoaded = true;

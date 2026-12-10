@@ -1577,6 +1577,7 @@
       rebuildPedigreeIndex(masterRows, umaMasterRows);
       rebuildHorseNameIndex();
       populateHorseSelector();
+      restoreFiltersFromStorage();
       populateFilterOptions();
       renderHorseHistory(true);
       state.isMemoryLoaded = true;
@@ -1632,29 +1633,16 @@
       const sameHorse = normKey(nextHorse) === normKey(state.horseName);
       if (sameHorse && !hasNewHandoff && !queryChanged) return false;
 
-      state.horseName = nextHorse;
       if (nextPed) {
         const hKey = normKey(nextHorse);
         const existingPed = state.pedigreeMapByHorseKey.get(hKey);
-        const merged = mergePedigreeInfo(existingPed, nextPed);
-        state.pedigreeMapByHorseKey.set(hKey, merged);
-        state.pedigree = merged;
+        state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(existingPed, nextPed));
       }
 
-      ensureHorseInSelector(nextHorse);
-      const searchInput = document.getElementById("horseSearchInput");
-      if (searchInput && searchInput.value !== nextHorse) {
-        searchInput.value = nextHorse;
-      }
-      const dropdown = document.getElementById("horseSuggestDropdown");
-      if (dropdown && !dropdown.classList.contains("hidden")) {
-        dropdown.classList.add("hidden");
-      }
-
-      renderHorseHistory(false);
+      // サジェスト候補を選択した際と同じ処理だけを発火させる
+      selectOfficialHorse(nextHorse, true);
       return true;
     }
-
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
       return new Promise(resolve => {
         syncFixedLayoutOffsets();
@@ -1938,6 +1926,34 @@
         babaSel.innerHTML = `<option value="">すべて</option>` + sortedBabas
           .map(b => `<option value="${b}" ${b === cur ? "selected" : ""}>${b}</option>`).join("");
       }
+    }
+
+    const FILTER_STORAGE_KEY = "horse_history_filters_v1";
+
+    function saveFiltersToStorage() {
+      try {
+        localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(state.filters));
+      } catch (_) {}
+    }
+
+    function restoreFiltersFromStorage() {
+      try {
+        const raw = localStorage.getItem(FILTER_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return;
+        state.filters = {
+          minDist: parsed.minDist !== undefined && parsed.minDist !== null && Number.isFinite(Number(parsed.minDist)) ? Number(parsed.minDist) : null,
+          maxDist: parsed.maxDist !== undefined && parsed.maxDist !== null && Number.isFinite(Number(parsed.maxDist)) ? Number(parsed.maxDist) : null,
+          venue: cleanStr(parsed.venue || ""),
+          surface: cleanStr(parsed.surface || ""),
+          baba: cleanStr(parsed.baba || "")
+        };
+        const minEl = document.getElementById("minDistInput");
+        const maxEl = document.getElementById("maxDistInput");
+        if (minEl) minEl.value = state.filters.minDist !== null ? String(state.filters.minDist) : "";
+        if (maxEl) maxEl.value = state.filters.maxDist !== null ? String(state.filters.maxDist) : "";
+      } catch (_) {}
     }
 
     function matchesFilters(r) {
@@ -2267,6 +2283,7 @@
         const maxV = Number(document.getElementById("maxDistInput")?.value);
         state.filters.minDist = document.getElementById("minDistInput")?.value !== "" && Number.isFinite(minV) ? minV : null;
         state.filters.maxDist = document.getElementById("maxDistInput")?.value !== "" && Number.isFinite(maxV) ? maxV : null;
+        saveFiltersToStorage();
         renderHorseHistory(false);
       };
 
@@ -2290,16 +2307,19 @@
 
       document.getElementById("venueFilterSelect")?.addEventListener("change", e => {
         state.filters.venue = cleanStr(e.target.value);
+        saveFiltersToStorage();
         renderHorseHistory(false);
       });
 
       document.getElementById("surfaceFilterSelect")?.addEventListener("change", e => {
         state.filters.surface = cleanStr(e.target.value);
+        saveFiltersToStorage();
         renderHorseHistory(false);
       });
 
       document.getElementById("babaFilterSelect")?.addEventListener("change", e => {
         state.filters.baba = cleanStr(e.target.value);
+        saveFiltersToStorage();
         renderHorseHistory(false);
       });
 
@@ -2317,6 +2337,7 @@
         if (venueEl) venueEl.value = "";
         if (surfaceEl) surfaceEl.value = "";
         if (babaEl) babaEl.value = "";
+        saveFiltersToStorage();
         renderHorseHistory(false);
       });
 

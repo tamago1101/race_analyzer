@@ -1313,19 +1313,32 @@
       try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
     }
 
+    let horseHistoryOpenedOnce = false;
+
     function openHorseHistoryTab(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
       saveHorseHandoffQuick(hName, horseObj);
-      const targetUrl = buildHorseHistoryUrl(hName, horseObj);
+      const baseUrl = "./horse_history_analyzer.html";
+      if (!horseHistoryOpenedOnce) {
+        try {
+          const openedWin = window.open(baseUrl, HORSE_HISTORY_WINDOW_NAME);
+          if (openedWin) {
+            horseHistoryOpenedOnce = true;
+            try { openedWin.focus(); } catch (_) {}
+            return;
+          }
+        } catch (_) {}
+        horseHistoryOpenedOnce = true;
+        window.location.href = baseUrl;
+        return;
+      }
       try {
-        const openedWin = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
-        if (openedWin) {
-          try { openedWin.focus(); } catch (_) {}
-          return;
+        const reusedWin = window.open("", HORSE_HISTORY_WINDOW_NAME);
+        if (reusedWin) {
+          try { reusedWin.focus(); } catch (_) {}
         }
       } catch (_) {}
-      window.location.href = targetUrl;
     }
 
     function writePersonHandoffPayload(role, personName, race, horse) {

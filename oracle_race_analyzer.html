@@ -1235,12 +1235,7 @@
     }
 
     function buildSireBmsDetailUrl(role, bloodName, race) {
-      const params = new URLSearchParams();
-      params.set("role", role === "bms" ? "bms" : "sire");
-      params.set("name", cleanStr(bloodName));
-      if (race?.venue) params.set("venue", cleanStr(race.venue));
-      if (race?.surface) params.set("surface", cleanStr(race.surface));
-      return `./sire_bms_analyzer.html?${params.toString()}`;
+      return "./sire_bms_analyzer.html";
     }
 
     function writeSireBmsHandoffPayload(role, bloodName, race) {
@@ -1269,8 +1264,20 @@
       const targetUrl = buildSireBmsDetailUrl(role, bloodName, race);
       writeSireBmsHandoffPayload(role, bloodName, race);
       try {
-        const openedWin = window.open(targetUrl, SIRE_BMS_WINDOW_NAME);
+        const openedWin = window.open("", SIRE_BMS_WINDOW_NAME);
         if (openedWin) {
+          let needsNavigate = true;
+          try {
+            const curHref = String(openedWin.location && openedWin.location.href || "");
+            if (curHref && curHref !== "about:blank" && curHref.includes("sire_bms_analyzer.html")) {
+              needsNavigate = false;
+            }
+          } catch (_) {
+            needsNavigate = false;
+          }
+          if (needsNavigate) {
+            try { openedWin.location.href = targetUrl; } catch (_) {}
+          }
           try { openedWin.focus(); } catch (_) {}
           return;
         }

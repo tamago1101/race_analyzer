@@ -303,7 +303,9 @@
       return false;
     }
 
-    function applyHandoffFromQueryAndStorage() {
+    let lastAppliedHandoffStamp = "";
+
+    function readSireBmsHandoffPayload() {
       let handoff = null;
       try {
         const rawLocal = localStorage.getItem(SIRE_BMS_HANDOFF_STORAGE_KEY);
@@ -311,26 +313,33 @@
         const raw = rawLocal || rawSession;
         if (raw) handoff = JSON.parse(raw);
       } catch (_) {}
+      return handoff && typeof handoff === "object" ? handoff : null;
+    }
 
-      const params = new URLSearchParams(window.location.search);
-      const qRole = cleanStr(params.get("role"));
-      const qName = cleanStr(params.get("name"));
-      const qVenue = cleanStr(params.get("venue"));
-      const qSurface = cleanStr(params.get("surface"));
+    function applyHandoffFromQueryAndStorage(forceApply = false) {
+      const handoff = readSireBmsHandoffPayload();
+      if (!handoff) return false;
 
-      if (qRole === "sire" || qRole === "bms") state.role = qRole;
-      else if (handoff && (handoff.role === "sire" || handoff.role === "bms")) state.role = handoff.role;
+      const stamp = JSON.stringify({
+        updatedAt: handoff.updatedAt || 0,
+        role: cleanStr(handoff.role || ""),
+        name: cleanStr(handoff.name || ""),
+        venue: cleanStr(handoff.venue || ""),
+        surface: cleanStr(handoff.surface || "")
+      });
+      if (!forceApply && stamp === lastAppliedHandoffStamp) {
+        return false;
+      }
+      lastAppliedHandoffStamp = stamp;
 
-      if (qName) state.name = qName;
-      else if (handoff && cleanStr(handoff.name)) state.name = cleanStr(handoff.name);
-
-      if (qVenue) state.venue = qVenue;
-      else if (handoff && cleanStr(handoff.venue)) state.venue = cleanStr(handoff.venue);
-      else state.venue = "ALL";
-
-      if (qSurface) state.surface = qSurface;
-      else if (handoff && cleanStr(handoff.surface)) state.surface = cleanStr(handoff.surface);
-      else state.surface = "ALL";
+      if (handoff.role === "sire" || handoff.role === "bms") {
+        state.role = handoff.role;
+      }
+      if (cleanStr(handoff.name)) {
+        state.name = cleanStr(handoff.name);
+      }
+      state.venue = cleanStr(handoff.venue) || "ALL";
+      state.surface = cleanStr(handoff.surface) || "ALL";
 
       state.distance = "ALL";
       state.baba = "ALL";
@@ -338,6 +347,7 @@
       state.yearTo = "";
       state.selectedSyubetu = new Set();
       state.syubetuInitialized = false;
+      return true;
     }
 
     function getTargetField(rec, role = state.role) {
@@ -975,7 +985,7 @@
 
       document.getElementById("reloadSharedDbBtn")?.addEventListener("click", async () => {
         await loadOracleRecordsFromStorage();
-        applyHandoffFromQueryAndStorage();
+        applyHandoffFromQueryAndStorage(true);
         renderAll();
       });
 
@@ -1000,7 +1010,20 @@
 
       window.addEventListener("storage", e => {
         if (e.key === SIRE_BMS_HANDOFF_STORAGE_KEY && e.newValue) {
-          applyHandoffFromQueryAndStorage();
+          if (applyHandoffFromQueryAndStorage()) {
+            renderAll();
+          }
+        }
+      });
+
+      window.addEventListener("focus", () => {
+        if (applyHandoffFromQueryAndStorage()) {
+          renderAll();
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && applyHandoffFromQueryAndStorage()) {
           renderAll();
         }
       });

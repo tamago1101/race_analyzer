@@ -870,7 +870,7 @@
         const raceNo = Number(r.race_no ?? r.RACE_NO ?? r.NO ?? (idx + 1)) || (idx + 1);
         const raceName = extractRaceNameField(r) || `${raceNo}R`;
         const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "芝");
-        const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+        const distance = Number(String(r.distance ?? r.DISTANCE ?? row?.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
         const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
 
         const horses = rawHorses.map((h, hIdx) => ({
@@ -1643,9 +1643,13 @@
 
       ensureHorseInSelector(nextHorse);
       const searchInput = document.getElementById("horseSearchInput");
-      if (searchInput) searchInput.value = nextHorse;
+      if (searchInput && searchInput.value !== nextHorse) {
+        searchInput.value = nextHorse;
+      }
       const dropdown = document.getElementById("horseSuggestDropdown");
-      if (dropdown) dropdown.classList.add("hidden");
+      if (dropdown && !dropdown.classList.contains("hidden")) {
+        dropdown.classList.add("hidden");
+      }
 
       renderHorseHistory(false);
       return true;
@@ -2099,9 +2103,9 @@
         const winner = r.race_id ? state.winnerMapAll.get(r.race_id) : null;
         const second = r.race_id ? state.secondMapAll.get(r.race_id) : null;
         const winnerName = winner?.horse_name || "-";
-        const winnerSec = winner ? (winner.timeSec ?? parseTimeToSeconds(winner.time)) : null;
-        const secondSec = second ? (second.timeSec ?? parseTimeToSeconds(second.time)) : null;
-        const horseSec = r.timeSec ?? parseTimeToSeconds(r.time);
+        const winnerSec = winner ? (winner.timeSec ?? null) : null;
+        const secondSec = second ? (second.timeSec ?? null) : null;
+        const horseSec = r.timeSec ?? null;
         const timeText = formatTimeDisplay(r.time);
         const timeDiffText = formatTimeDiff(horseSec, winnerSec, secondSec, r.finish_rank, r.rawTimeDiff);
         const rankClass = getRankBadgeClass(r.finish_rank);

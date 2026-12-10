@@ -426,12 +426,15 @@
       return normText(v).replace(/\s+/g, "").toLowerCase();
     }
 
-    function readHandoffContext() {
+    function parseLatestHandoffPayload() {
       let stored = null;
       const candidates = [];
       try {
         if (window.name && window.name.trim().startsWith("{")) {
-          candidates.push(JSON.parse(window.name));
+          const parsedName = JSON.parse(window.name);
+          if (parsedName && typeof parsedName === "object" && (parsedName.name || parsedName.role || parsedName.venue || parsedName.distance || parsedName.updatedAt)) {
+            candidates.push(parsedName);
+          }
         }
       } catch (_) {}
       for (const store of [window.sessionStorage, window.localStorage]) {
@@ -439,7 +442,7 @@
           const raw = store?.getItem(HANDOFF_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === "object" && (parsed.name || parsed.role || parsed.venue || parsed.distance)) {
+            if (parsed && typeof parsed === "object" && (parsed.name || parsed.role || parsed.venue || parsed.distance || parsed.updatedAt)) {
               candidates.push(parsed);
             }
           }
@@ -450,31 +453,37 @@
           stored = c;
         }
       }
+      return stored;
+    }
 
+    function readHandoffContext() {
+      const stored = parseLatestHandoffPayload();
       const params = new URLSearchParams(window.location.search);
       const hasUrlRole = params.has("role");
       const urlRole = params.get("role") === "trainer" ? "trainer" : "jockey";
       const storedRole = stored?.role === "trainer" ? "trainer" : "jockey";
-      const role = hasUrlRole ? urlRole : (stored?.role ? storedRole : "jockey");
+      const role = stored?.role ? storedRole : (hasUrlRole ? urlRole : "jockey");
 
       const urlName = normText(params.get("name") || "");
-      const name = urlName || normText(stored?.name || "");
+      const name = normText(stored?.name || "") || urlName;
 
       const urlVenue = normText(params.get("venue") || "");
-      const venue = urlVenue || normText(stored?.venue || stored?.race?.venue || "ALL") || "ALL";
+      const venue = normText(stored?.venue || stored?.race?.venue || "") || urlVenue || "ALL";
 
       const urlSurface = normText(params.get("surface") || "");
-      const surface = urlSurface || normText(stored?.surface || stored?.race?.surface || "ALL") || "ALL";
+      const surface = normText(stored?.surface || stored?.race?.surface || "") || urlSurface || "ALL";
 
       const urlDist = normText(params.get("distance") || "");
-      const rawDist = urlDist ||
-        (stored?.distance ? String(stored.distance) : "") ||
+      const rawDist = (stored?.distance ? String(stored.distance) : "") ||
         (stored?.race?.distance ? String(stored.race.distance) : "") ||
+        urlDist ||
         "ALL";
       const distDigits = rawDist.replace(/[^0-9]/g, "");
       const distance = (!rawDist || rawDist.toUpperCase() === "ALL" || !distDigits) ? "ALL" : distDigits;
 
-      const syubetuRaw = params.get("syubetu") || (Array.isArray(stored?.filters?.syubetu) ? stored.filters.syubetu.join(",") : "");
+      const syubetuRaw = Array.isArray(stored?.filters?.syubetu)
+        ? stored.filters.syubetu.join(",")
+        : (params.get("syubetu") || "");
       const syubetuList = syubetuRaw.split(",").map(s => normText(s)).filter(Boolean);
 
       return {
@@ -485,7 +494,7 @@
         distance,
         syubetuList,
         updatedAt: Number(stored?.updatedAt || 0) || 0,
-        hasExplicitHandoff: Boolean(urlName || stored?.name || urlVenue || urlDist)
+        hasExplicitHandoff: Boolean(name || urlVenue || stored?.venue || urlDist || stored?.distance)
       };
     }
 
@@ -982,16 +991,7 @@
 
     function applyHandoffIfUpdated() {
       if (!state.isMemoryLoaded) return false;
-      let latest = null;
-      try {
-        const raw = localStorage.getItem(HANDOFF_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object" && (parsed.name || parsed.role || parsed.venue || parsed.distance)) {
-            latest = parsed;
-          }
-        }
-      } catch (_) {}
+      const latest = parseLatestHandoffPayload();
       if (!latest) return false;
 
       const updatedAt = Number(latest.updatedAt || 0) || 0;
@@ -1005,7 +1005,10 @@
 
       const changed = (updatedAt > 0 && updatedAt !== state.lastHandoffUpdatedAt) ||
         (nextName && compactKey(nextName) !== compactKey(state.selectedPerson)) ||
-        nextRole !== state.role;
+        nextRole !== state.role ||
+        nextVenue !== state.selectedVenue ||
+        nextSurface !== state.selectedSurface ||
+        nextDist !== state.selectedDistance;
       if (!changed) return false;
 
       if (updatedAt > 0) state.lastHandoffUpdatedAt = updatedAt;
@@ -1017,6 +1020,14 @@
       state.selectedVenue = nextVenue;
       state.selectedSurface = nextSurface;
       state.selectedDistance = nextDist;
+
+      if (Array.isArray(latest.filters?.syubetu) && latest.filters.syubetu.length > 0 && state.availableSyubetu.length > 0) {
+        const validSet = new Set(state.availableSyubetu);
+        const matched = latest.filters.syubetu.map(s => normText(s)).filter(s => validSet.has(s));
+        if (matched.length > 0) {
+          state.selectedSyubetuSet = new Set(matched);
+        }
+      }
 
       const suggestBox = document.getElementById("personSuggestList");
       if (suggestBox) suggestBox.classList.add("hidden");
@@ -1490,6 +1501,10 @@
         if (!document.hidden) {
           applyHandoffIfUpdated();
         }
+      });
+
+      window.addEventListener("focus", () => {
+        applyHandoffIfUpdated();
       });
 
       const roleSel = document.getElementById("roleSelect");

@@ -1218,20 +1218,7 @@
     }
 
     function buildPersonDetailUrl(role, personName, race, extra = {}) {
-      const params = new URLSearchParams();
-      params.set("role", role);
-      params.set("name", cleanStr(personName));
-      if (race?.venue) params.set("venue", cleanStr(race.venue));
-      if (race?.surface) params.set("surface", cleanStr(race.surface));
-      if (race?.distance) params.set("distance", String(Number(race.distance) || ""));
-      if (state.yearFrom) params.set("yearFrom", cleanStr(state.yearFrom));
-      if (state.yearTo) params.set("yearTo", cleanStr(state.yearTo));
-      if (state.selectedScope) params.set("scope", cleanStr(state.selectedScope));
-      if (state.distMin !== null) params.set("distMin", String(state.distMin));
-      if (state.distMax !== null) params.set("distMax", String(state.distMax));
-      if (extra.pairName) params.set("pairName", cleanStr(extra.pairName));
-      if (extra.horseName) params.set("horseName", cleanStr(extra.horseName));
-      return `./jockey_trainer_analyzer.html?${params.toString()}`;
+      return "./jockey_trainer_analyzer.html";
     }
 
     function buildSireBmsDetailUrl(role, bloodName, race) {
@@ -1354,7 +1341,14 @@
           updatedAt: Date.now(),
           role: cleanStr(role),
           name: cleanStr(personName),
-          horse_name: cleanStr(horse?.horse_name || personName || "")
+          venue: cleanStr(race?.venue || "ALL") || "ALL",
+          surface: cleanStr(race?.surface || "ALL") || "ALL",
+          distance: "ALL",
+          horse_name: cleanStr(horse?.horse_name || personName || ""),
+          pair_name: cleanStr((role === "jockey" ? horse?.trainer : horse?.jockey) || ""),
+          filters: {
+            syubetu: Array.from(state.selectedSyubetuSet || [])
+          }
         };
         const serialized = JSON.stringify(payload);
         try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
@@ -1369,8 +1363,20 @@
       });
       writePersonHandoffPayload(role, personName, race, horse);
       try {
-        const openedWin = window.open(targetUrl, JOCKEY_TRAINER_WINDOW_NAME);
+        const openedWin = window.open("", JOCKEY_TRAINER_WINDOW_NAME);
         if (openedWin) {
+          let needsNavigate = true;
+          try {
+            const curHref = String(openedWin.location && openedWin.location.href || "");
+            if (curHref && curHref !== "about:blank" && curHref.includes("jockey_trainer_analyzer.html")) {
+              needsNavigate = false;
+            }
+          } catch (_) {
+            needsNavigate = false;
+          }
+          if (needsNavigate) {
+            try { openedWin.location.href = targetUrl; } catch (_) {}
+          }
           try { openedWin.focus(); } catch (_) {}
           return;
         }

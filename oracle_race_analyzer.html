@@ -369,6 +369,13 @@
         { horse_name: "キズナ", sire_lineage: "サンデーサイレンス系", bms_lineage: "Storm Cat系" },
         { horse_name: "キングカメハメハ", sire_lineage: "キングマンボ系", bms_lineage: "Nureyev系" }
       ],
+      uma_master: [
+        { horse_name: "ヤマトリンカーン", sire: "ルヴァンスレーヴ", bms: "ハービンジャー" },
+        { horse_name: "サンプルキング", sire: "ドゥラメンテ", bms: "ディープインパクト" },
+        { horse_name: "サンプルクイーン", sire: "ロードカナロア", bms: "ハーツクライ" },
+        { horse_name: "サンプルスター", sire: "キズナ", bms: "キングカメハメハ" },
+        { horse_name: "サンプルホース", sire: "キズナ", bms: "キングカメハメハ" }
+      ],
       payouts: [
         { race_id: "202511010501", bet_type: "単勝", horse_no: 1, payout: 620 },
         { race_id: "202511010501", bet_type: "複勝", horse_no: 1, payout: 210 },
@@ -406,6 +413,8 @@
       shutubaRaces: JSON.parse(JSON.stringify(SAMPLE_SHUTUBA_RACES)),
       oracleIndex: null,
       compactOracleCache: null,
+      compactMasterCache: null,
+      compactUmaMasterCache: null,
       isCustomShutuba: false,
       isCustomOracle: false,
       shutubaFileName: "サンプル出馬表",
@@ -667,10 +676,12 @@
     function normalizeOracleDB(raw) {
       const records = findArrayByKeys(raw, ["race_records", "records", "race_data"]) || [];
       const master = findArrayByKeys(raw, ["horse_master", "sire_master", "master"]) || [];
+      const umaMaster = findArrayByKeys(raw, ["uma_master", "umamta"]) || [];
       const payouts = findArrayByKeys(raw, ["payouts", "paytra", "haraimodoshi"]) || [];
       return {
         records: Array.isArray(records) ? records : [],
         master: Array.isArray(master) ? master : [],
+        umaMaster: Array.isArray(umaMaster) ? umaMaster : [],
         payouts: Array.isArray(payouts) ? payouts : []
       };
     }
@@ -708,17 +719,45 @@
       }
 
       const lineageMap = new Map();
+      const compactMaster = [];
       for (let i = 0; i < norm.master.length; i++) {
         const m = norm.master[i];
         if (!m || typeof m !== "object") continue;
         const name = cleanStr(m.horse_name ?? m.HORSE_NAME ?? m.UMANM ?? m.name ?? "");
         if (!name) continue;
+        const sireLineage = cleanStr(m.sire_lineage ?? m.SIRE_LINEAGE ?? m.SIRELINEA ?? "");
+        const bmsLineage = cleanStr(m.bms_lineage ?? m.BMS_LINEAGE ?? m.BRSIRELINEA ?? "");
+        compactMaster.push({
+          horse_name: name,
+          sire_lineage: sireLineage,
+          bms_lineage: bmsLineage
+        });
         const k = normKey(name);
         if (!lineageMap.has(k)) {
           lineageMap.set(k, {
-            sireLineage: cleanStr(m.sire_lineage ?? m.SIRE_LINEAGE ?? m.SIRELINEA ?? ""),
-            bmsLineage: cleanStr(m.bms_lineage ?? m.BMS_LINEAGE ?? m.BRSIRELINEA ?? "")
+            sireLineage,
+            bmsLineage
           });
+        }
+      }
+
+      const umaPedigreeMap = new Map();
+      const compactUmaMaster = [];
+      for (let i = 0; i < norm.umaMaster.length; i++) {
+        const u = norm.umaMaster[i];
+        if (!u || typeof u !== "object") continue;
+        const name = cleanStr(u.horse_name ?? u.HORSE_NAME ?? u.UMANM ?? u.name ?? "");
+        if (!name) continue;
+        const sire = cleanStr(u.sire ?? u.SIRE ?? u.SIRENM ?? "");
+        const bms = cleanStr(u.bms ?? u.BMS ?? u.BROODMARE ?? "");
+        compactUmaMaster.push({
+          horse_name: name,
+          sire,
+          bms
+        });
+        const k = normKey(name);
+        if (!umaPedigreeMap.has(k)) {
+          umaPedigreeMap.set(k, { sire, bms });
         }
       }
 
@@ -753,8 +792,9 @@
           const raceName = extractRaceNameField(r);
           const horseNo = Number(r.horse_no ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0;
           const horseName = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
-          const sire = cleanStr(r.sire ?? r.SIRE ?? r.SIRENM ?? "");
-          const bms = cleanStr(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
+          const umaPed = umaPedigreeMap.get(normKey(horseName));
+          const sire = cleanStr(r.sire ?? r.SIRE ?? r.SIRENM ?? "") || umaPed?.sire || "";
+          const bms = cleanStr(r.bms ?? r.BMS ?? r.BROODMARE ?? "") || umaPed?.bms || "";
           const jockey = cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
           const trainer = cleanStr(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
           const time = extractTimeField(r);
@@ -816,10 +856,15 @@
       });
 
       state.compactOracleCache = null;
+      if (compactMaster.length > 0) state.compactMasterCache = compactMaster;
+      if (compactUmaMaster.length > 0) state.compactUmaMasterCache = compactUmaMaster;
 
       return {
         records,
         lineageMap,
+        umaPedigreeMap,
+        compactMaster,
+        compactUmaMaster,
         availableYears,
         availableSyubetu,
         syubetuCounts,
@@ -856,13 +901,70 @@
       return state.compactOracleCache;
     }
 
-    function getLineageBadgeText(horseName) {
+    function getCompactMasterList() {
+      if (Array.isArray(state.compactMasterCache)) return state.compactMasterCache;
+      if (Array.isArray(state.oracleIndex?.compactMaster)) {
+        state.compactMasterCache = state.oracleIndex.compactMaster;
+        return state.compactMasterCache;
+      }
+      return [];
+    }
+
+    function getCompactUmaMasterList() {
+      if (Array.isArray(state.compactUmaMasterCache)) return state.compactUmaMasterCache;
+      if (Array.isArray(state.oracleIndex?.compactUmaMaster)) {
+        state.compactUmaMasterCache = state.oracleIndex.compactUmaMaster;
+        return state.compactUmaMasterCache;
+      }
+      return [];
+    }
+
+    function getUmaPedigreeInfo(horseName) {
       const k = normKey(horseName);
-      if (!k || !state.oracleIndex?.lineageMap) return "";
+      if (!k || !state.oracleIndex?.umaPedigreeMap) {
+        return { sire: "", bms: "" };
+      }
+      const info = state.oracleIndex.umaPedigreeMap.get(k);
+      if (!info) return { sire: "", bms: "" };
+      return {
+        sire: cleanStr(info.sire || ""),
+        bms: cleanStr(info.bms || "")
+      };
+    }
+
+    function getLineageInfo(horseName) {
+      const k = normKey(horseName);
+      if (!k || !state.oracleIndex?.lineageMap) {
+        return { sireLineage: "", bmsLineage: "" };
+      }
       const info = state.oracleIndex.lineageMap.get(k);
-      if (!info) return "";
+      if (!info) return { sireLineage: "", bmsLineage: "" };
+      return {
+        sireLineage: cleanStr(info.sireLineage || ""),
+        bmsLineage: cleanStr(info.bmsLineage || "")
+      };
+    }
+
+    function getLineageBadgeText(horseName) {
+      const info = getLineageInfo(horseName);
       if (info.sireLineage && info.bmsLineage) return `${info.sireLineage} / 母父${info.bmsLineage}`;
       return info.sireLineage || info.bmsLineage || "";
+    }
+
+    function buildHorsePedigreePayload(horseObj) {
+      const umaInfo = getUmaPedigreeInfo(horseObj?.horse_name || "");
+      const sire = cleanStr(horseObj?.sire || "") || umaInfo.sire;
+      const bms = cleanStr(horseObj?.bms || "") || umaInfo.bms;
+      const sireLin = getLineageInfo(sire);
+      const bmsLin = getLineageInfo(bms);
+      return {
+        sire,
+        bms,
+        sire_lineage: sireLin.sireLineage,
+        sire_bms_lineage: sireLin.bmsLineage,
+        bms_lineage: bmsLin.sireLineage,
+        bms_bms_lineage: bmsLin.bmsLineage
+      };
     }
 
     function populateShutubaFilters() {
@@ -1176,26 +1278,45 @@
       window.location.href = targetUrl;
     }
 
-    function buildHorseHistoryUrl() {
-      return "./horse_history_analyzer.html";
+    function buildHorseHistoryUrl(horseName, horseObj = null) {
+      const hName = cleanStr(horseName);
+      if (!hName) return "./horse_history_analyzer.html";
+      const ped = buildHorsePedigreePayload(horseObj || { horse_name: hName });
+      const params = new URLSearchParams();
+      params.set("horseName", hName);
+      if (ped.sire) params.set("sire", ped.sire);
+      if (ped.bms) params.set("bms", ped.bms);
+      if (ped.sire_lineage) params.set("sireLineage", ped.sire_lineage);
+      if (ped.sire_bms_lineage) params.set("sireBmsLineage", ped.sire_bms_lineage);
+      if (ped.bms_lineage) params.set("bmsLineage", ped.bms_lineage);
+      if (ped.bms_bms_lineage) params.set("bmsBmsLineage", ped.bms_bms_lineage);
+      return `./horse_history_analyzer.html?${params.toString()}`;
     }
 
-    function saveHorseHandoffQuick(horseName) {
+    function saveHorseHandoffQuick(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
-      try {
-        localStorage.setItem(
-          HANDOFF_STORAGE_KEY,
-          JSON.stringify({ updatedAt: Date.now(), horse_name: hName })
-        );
-      } catch (_) {}
+      const ped = buildHorsePedigreePayload(horseObj || { horse_name: hName });
+      const payload = {
+        updatedAt: Date.now(),
+        horse_name: hName,
+        sire: ped.sire,
+        bms: ped.bms,
+        sire_lineage: ped.sire_lineage,
+        sire_bms_lineage: ped.sire_bms_lineage,
+        bms_lineage: ped.bms_lineage,
+        bms_bms_lineage: ped.bms_bms_lineage
+      };
+      const serialized = JSON.stringify(payload);
+      try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+      try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
     }
 
-    function openHorseHistoryTab(horseName) {
+    function openHorseHistoryTab(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
-      saveHorseHandoffQuick(hName);
-      const targetUrl = buildHorseHistoryUrl();
+      saveHorseHandoffQuick(hName, horseObj);
+      const targetUrl = buildHorseHistoryUrl(hName, horseObj);
       try {
         const openedWin = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
         if (openedWin) {
@@ -1337,8 +1458,11 @@
       const idxObj = state.oracleIndex;
 
       const enrichedHorses = horsesToShow.map(h => {
-        const sKey = normKey(h.sire);
-        const bKey = normKey(h.bms);
+        const umaPed = getUmaPedigreeInfo(h.horse_name);
+        const effectiveSire = cleanStr(h.sire || "") || umaPed.sire;
+        const effectiveBms = cleanStr(h.bms || "") || umaPed.bms;
+        const sKey = normKey(effectiveSire);
+        const bKey = normKey(effectiveBms);
         const jKey = normKey(h.jockey);
         const tKey = normKey(h.trainer);
         const horseKey = normKey(h.horse_name);
@@ -1348,7 +1472,7 @@
         const horseCandidates = (horseKey && idxObj?.byHorse?.get(horseKey)) || [];
 
         return {
-          h,
+          h: { ...h, sire: effectiveSire, bms: effectiveBms },
           currentMark: raceMarks[h.horse_no] || "",
           sireStats: calcStatsForMatcher(sireBmsRecords, r => sKey && r.sireKey === sKey),
           bmsStats: calcStatsForMatcher(sireBmsRecords, r => bKey && r.bmsKey === bKey),
@@ -1414,7 +1538,7 @@
                 <div class="min-w-0 space-y-1.5">
                   <div class="flex flex-wrap items-center gap-2">
                     <h3 class="text-base font-black text-slate-900">${h.horse_name
-                      ? `<a href="${buildHorseHistoryUrl()}" target="${HORSE_HISTORY_WINDOW_NAME}" rel="noopener noreferrer" data-horse-name="${h.horse_name}" class="horse-history-link text-slate-900 hover:text-indigo-700 underline decoration-slate-300 hover:decoration-indigo-400 underline-offset-2 font-black">${h.horse_name}</a>`
+                      ? `<a href="${buildHorseHistoryUrl(h.horse_name, h)}" target="${HORSE_HISTORY_WINDOW_NAME}" rel="noopener noreferrer" data-horse-name="${h.horse_name}" data-horse-no="${h.horse_no}" class="horse-history-link text-slate-900 hover:text-indigo-700 underline decoration-slate-300 hover:decoration-indigo-400 underline-offset-2 font-black">${h.horse_name}</a>`
                       : "-"
                     }</h3>
                     <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
@@ -1476,10 +1600,12 @@
       container.querySelectorAll(".horse-history-link").forEach(link => {
         link.addEventListener("click", e => {
           const horseName = link.getAttribute("data-horse-name") || "";
-          saveHorseHandoffQuick(horseName);
+          const hNo = Number(link.getAttribute("data-horse-no") || 0);
+          const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || { horse_name: horseName };
+          saveHorseHandoffQuick(horseName, horseObj);
           if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
             e.preventDefault();
-            openHorseHistoryTab(horseName);
+            openHorseHistoryTab(horseName, horseObj);
           }
         });
       });
@@ -1542,6 +1668,8 @@
       try {
         const db = await openAnalyzerDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
         const compactRecs = getCompactOracleRecords();
+        const compactMaster = getCompactMasterList();
+        const compactUmaMaster = getCompactUmaMasterList();
         return await new Promise(resolve => {
           const tx = db.transaction(SHARED_ORACLE_STORE, "readwrite");
           tx.objectStore(SHARED_ORACLE_STORE).put({
@@ -1549,7 +1677,8 @@
             savedAt: Date.now(),
             isCustom: Boolean(state.isCustomOracle),
             race_records: compactRecs,
-            horse_master: [],
+            horse_master: compactMaster,
+            uma_master: compactUmaMaster,
             payouts: []
           }, SHARED_ORACLE_KEY);
           tx.oncomplete = () => resolve(true);
@@ -1583,6 +1712,8 @@
     async function persistCurrentAnalyzerState() {
       syncShutubaRacesToTenkaiStorage();
       const compactRecs = getCompactOracleRecords();
+      const compactMaster = getCompactMasterList();
+      const compactUmaMaster = getCompactUmaMasterList();
       const sharedOk = await syncSharedOracleStore();
       try {
         const db = await openAnalyzerDB();
@@ -1590,6 +1721,8 @@
           savedAt: Date.now(),
           shutubaRaces: state.shutubaRaces,
           compactOracleRecords: compactRecs,
+          compactMaster: compactMaster,
+          compactUmaMaster: compactUmaMaster,
           isCustomShutuba: state.isCustomShutuba,
           isCustomOracle: state.isCustomOracle,
           shutubaFileName: state.shutubaFileName,
@@ -1628,8 +1761,19 @@
           }
         }
 
+        if (Array.isArray(cached.compactMaster) && cached.compactMaster.length > 0) {
+          state.compactMasterCache = cached.compactMaster;
+        }
+        if (Array.isArray(cached.compactUmaMaster) && cached.compactUmaMaster.length > 0) {
+          state.compactUmaMasterCache = cached.compactUmaMaster;
+        }
+
         const oracleSource = Array.isArray(cached.compactOracleRecords)
-          ? { race_records: cached.compactOracleRecords }
+          ? {
+              race_records: cached.compactOracleRecords,
+              horse_master: cached.compactMaster || [],
+              uma_master: cached.compactUmaMaster || []
+            }
           : cached.rawOracleData;
 
         if (oracleSource) {
@@ -2021,6 +2165,8 @@
         e.stopPropagation();
         await clearAllCachedData();
         state.shutubaRaces = JSON.parse(JSON.stringify(SAMPLE_SHUTUBA_RACES));
+        state.compactMasterCache = null;
+        state.compactUmaMasterCache = null;
         state.oracleIndex = await buildOracleIndexAsync(SAMPLE_ORACLE_DB);
         state.isCustomShutuba = false;
         state.isCustomOracle = false;
@@ -2060,7 +2206,7 @@
         if (msgEl) {
           msgEl.textContent = isManualRefresh
             ? "GitHubから最新データ（oracle_manifest.json / 出馬表 / Oracle実績）を読み込みますか？"
-            : "GitHubからデータを読み込みますか？キャンセルするとキャッシュまたはサンプルデータを維持します。";
+            : "GitHubからデータを読み込みますか？キャンセルするとキャッシュまたは既存データを維持します。";
         }
         banner.classList.remove("hidden");
         syncFixedBarOffsets();
@@ -2154,16 +2300,26 @@
         }
 
         const oracleFiles = Array.isArray(manifest.oracle_files) ? manifest.oracle_files : [];
-        if (oracleFiles.length > 0) {
+        const umaMasterFile = cleanStr(manifest.uma_master_file || manifest.umamta_file || "");
+        const hasUmaMasterInOracleFiles = umaMasterFile
+          ? oracleFiles.some(f => cleanStr(f).replace(/^\.\//, "") === umaMasterFile.replace(/^\.\//, ""))
+          : false;
+        const fetchTargets = [
+          ...oracleFiles,
+          ...(umaMasterFile && !hasUmaMasterInOracleFiles ? [umaMasterFile] : [])
+        ];
+
+        if (fetchTargets.length > 0) {
           const mergedRecords = [];
           const mergedMaster = [];
+          const mergedUmaMaster = [];
           const mergedPayouts = [];
           let loadedFileCount = 0;
 
-          for (let i = 0; i < oracleFiles.length; i++) {
-            const fname = cleanStr(oracleFiles[i]);
+          for (let i = 0; i < fetchTargets.length; i++) {
+            const fname = cleanStr(fetchTargets[i]);
             if (!fname) continue;
-            showBanner(`実績データ取得中（${i + 1}/${oracleFiles.length}）...`, "info");
+            showBanner(`実績データ取得中（${i + 1}/${fetchTargets.length}）...`, "info");
             await yieldToMainThread();
 
             const partRaw = await fetchGitHubJson(`./${fname.replace(/^\.\//, "")}`, forceRefresh);
@@ -2171,12 +2327,18 @@
             const normPart = normalizeOracleDB(partRaw);
             if (normPart.records.length > 0) mergedRecords.push(...normPart.records);
             if (normPart.master.length > 0) mergedMaster.push(...normPart.master);
+            if (normPart.umaMaster.length > 0) mergedUmaMaster.push(...normPart.umaMaster);
             if (normPart.payouts.length > 0) mergedPayouts.push(...normPart.payouts);
             loadedFileCount += 1;
           }
 
-          if (loadedFileCount > 0 && (mergedRecords.length > 0 || mergedMaster.length > 0 || mergedPayouts.length > 0)) {
-            const combinedOracle = { race_records: mergedRecords, horse_master: mergedMaster, payouts: mergedPayouts };
+          if (loadedFileCount > 0 && (mergedRecords.length > 0 || mergedMaster.length > 0 || mergedUmaMaster.length > 0 || mergedPayouts.length > 0)) {
+            const combinedOracle = {
+              race_records: mergedRecords,
+              horse_master: mergedMaster,
+              uma_master: mergedUmaMaster,
+              payouts: mergedPayouts
+            };
             const prevSyubetu = new Set(state.selectedSyubetuSet);
             state.oracleIndex = await buildOracleIndexAsync(combinedOracle);
             state.isCustomOracle = true;

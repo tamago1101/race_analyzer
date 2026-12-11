@@ -1320,32 +1320,53 @@
       try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
     }
 
-    let horseHistoryOpenedOnce = false;
+    let horseHistoryOpenedWin = null;
 
     function openHorseHistoryTab(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
       saveHorseHandoffQuick(hName, horseObj);
-      const baseUrl = "./horse_history_analyzer.html";
-      if (!horseHistoryOpenedOnce) {
-        try {
-          const openedWin = window.open(baseUrl, HORSE_HISTORY_WINDOW_NAME);
-          if (openedWin) {
-            horseHistoryOpenedOnce = true;
-            try { openedWin.focus(); } catch (_) {}
-            return;
-          }
-        } catch (_) {}
-        horseHistoryOpenedOnce = true;
-        window.location.href = baseUrl;
-        return;
-      }
+      const targetUrl = "./horse_history_analyzer.html";
       try {
-        const reusedWin = window.open("", HORSE_HISTORY_WINDOW_NAME);
-        if (reusedWin) {
-          try { reusedWin.focus(); } catch (_) {}
+        if (horseHistoryOpenedWin && !horseHistoryOpenedWin.closed) {
+          let isAlreadyLoaded = false;
+          try {
+            const curHref = String(horseHistoryOpenedWin.location && horseHistoryOpenedWin.location.href || "");
+            if (curHref && curHref !== "about:blank" && curHref.includes("horse_history_analyzer.html")) {
+              isAlreadyLoaded = true;
+            }
+          } catch (_) {
+            isAlreadyLoaded = true;
+          }
+          if (!isAlreadyLoaded) {
+            try { horseHistoryOpenedWin.location.href = targetUrl; } catch (_) {}
+          }
+          try { horseHistoryOpenedWin.focus(); } catch (_) {}
+          return;
         }
       } catch (_) {}
+
+      try {
+        const openedWin = window.open("", HORSE_HISTORY_WINDOW_NAME);
+        if (openedWin) {
+          horseHistoryOpenedWin = openedWin;
+          let needsNavigate = true;
+          try {
+            const curHref = String(openedWin.location && openedWin.location.href || "");
+            if (curHref && curHref !== "about:blank" && curHref.includes("horse_history_analyzer.html")) {
+              needsNavigate = false;
+            }
+          } catch (_) {
+            needsNavigate = false;
+          }
+          if (needsNavigate) {
+            try { openedWin.location.href = targetUrl; } catch (_) {}
+          }
+          try { openedWin.focus(); } catch (_) {}
+          return;
+        }
+      } catch (_) {}
+      window.location.href = targetUrl;
     }
 
     function writePersonHandoffPayload(role, personName, race, horse) {
@@ -1436,13 +1457,13 @@
       const roiColorClass = stats.starts > 0 && roiVal > 100 ? "text-rose-600 font-black" : "text-slate-500";
 
       return `
-        <div class="p-3 rounded-xl border ${themeClass} space-y-1">
+        <div class="shrink-0 w-[235px] sm:w-[250px] lg:w-auto p-3 rounded-xl border ${themeClass} space-y-1">
           <div class="text-xs font-black text-slate-900 truncate" title="${title}">${title}</div>
-          <div class="text-[11px] font-bold text-indigo-700">${courseLabel}</div>
-          <div class="text-xs font-black text-slate-900">
+          <div class="text-[11px] font-bold text-indigo-700 truncate" title="${courseLabel}">${courseLabel}</div>
+          <div class="text-xs font-black text-slate-900 whitespace-nowrap">
             ${stats.recordStr} <span class="text-[11px] font-bold text-slate-500">(${stats.starts}走)</span>
           </div>
-          <div class="text-xs font-bold text-slate-800">
+          <div class="text-xs font-bold text-slate-800 whitespace-nowrap">
             ${rateLabel} <span class="${rateColorClass}">${rateVal}%</span>
             <span class="${roiColorClass} ml-1">/ 回収${roiVal}%</span>
           </div>
@@ -1630,14 +1651,14 @@
               </div>
             </div>
 
-            <div class="horse-stats-grid ${state.horseStatsVisible ? "" : "hidden "}grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
-              ${renderStatBoxHtml(`父: ${h.sire || "-"}`, exactCourseLabel, sireStats, "bg-indigo-50/40 border-indigo-200")}
-              ${renderStatBoxHtml(`母父: ${h.bms || "-"}`, exactCourseLabel, bmsStats, "bg-rose-50/40 border-rose-200")}
+            <div class="horse-stats-grid ${state.horseStatsVisible ? "flex " : "hidden "}lg:grid lg:grid-cols-4 overflow-x-auto lg:overflow-x-visible gap-2.5 pt-2 pb-1 -mx-1 px-1">
               ${renderStatBoxHtml(`${h.jockey || "-"} × ${h.trainer || "-"}`, comboCourseLabel, comboStats, "bg-emerald-50/40 border-emerald-200")}
-              ${renderStatBoxHtml(`騎手: ${h.jockey || "-"}`, exactCourseLabel, jockeyExactStats, "bg-sky-50 border-indigo-200")}
-              ${renderStatBoxHtml(`調教師: ${h.trainer || "-"}`, exactCourseLabel, trainerExactStats, "bg-purple-50 border-purple-200")}
               ${renderStatBoxHtml(`自馬 ${targetVenue}${targetSurface}${targetDist}m`, exactCourseLabel, selfExactStats, "bg-amber-50/40 border-amber-200")}
               ${renderStatBoxHtml(`自馬 ${targetVenue}${targetSurface}（距離不問）`, `${targetVenue}${targetSurface}（距離不問）`, selfVenueSurfaceStats, "bg-slate-50 border-slate-200")}
+              ${renderStatBoxHtml(`父: ${h.sire || "-"}`, exactCourseLabel, sireStats, "bg-indigo-50/40 border-indigo-200")}
+              ${renderStatBoxHtml(`母父: ${h.bms || "-"}`, exactCourseLabel, bmsStats, "bg-rose-50/40 border-rose-200")}
+              ${renderStatBoxHtml(`騎手: ${h.jockey || "-"}`, exactCourseLabel, jockeyExactStats, "bg-sky-50 border-indigo-200")}
+              ${renderStatBoxHtml(`調教師: ${h.trainer || "-"}`, exactCourseLabel, trainerExactStats, "bg-purple-50 border-purple-200")}
             </div>
           </article>
         `;

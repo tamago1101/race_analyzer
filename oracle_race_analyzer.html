@@ -598,7 +598,7 @@
       if (!badge) return;
       const recCnt = state.oracleIndex?.records?.length || 0;
       badge.textContent = `出馬表: ${state.shutubaFileName}（${state.shutubaRaces.length}R） / 実績: ${state.oracleFileName}（${recCnt.toLocaleString()}走）`;
-      badge.textContent = ``
+      badge.textContent = ``;
       syncFixedBarOffsets();
     }
 
@@ -1339,16 +1339,14 @@
       const targetUrl = "./horse_history_analyzer.html";
       try {
         if (horseHistoryOpenedWin && !horseHistoryOpenedWin.closed) {
-          let isAlreadyLoaded = false;
+          let isTargetHref = false;
           try {
             const curHref = String(horseHistoryOpenedWin.location && horseHistoryOpenedWin.location.href || "");
-            if (curHref && curHref !== "about:blank" && curHref.includes("horse_history_analyzer.html")) {
-              isAlreadyLoaded = true;
-            }
+            isTargetHref = Boolean(curHref && curHref !== "about:blank" && curHref.includes("horse_history_analyzer.html"));
           } catch (_) {
-            isAlreadyLoaded = true;
+            isTargetHref = true;
           }
-          if (!isAlreadyLoaded) {
+          if (!isTargetHref) {
             try { horseHistoryOpenedWin.location.href = targetUrl; } catch (_) {}
           }
           try { horseHistoryOpenedWin.focus(); } catch (_) {}
@@ -1357,21 +1355,9 @@
       } catch (_) {}
 
       try {
-        const openedWin = window.open("", HORSE_HISTORY_WINDOW_NAME);
+        const openedWin = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
         if (openedWin) {
           horseHistoryOpenedWin = openedWin;
-          let needsNavigate = true;
-          try {
-            const curHref = String(openedWin.location && openedWin.location.href || "");
-            if (curHref && curHref !== "about:blank" && curHref.includes("horse_history_analyzer.html")) {
-              needsNavigate = false;
-            }
-          } catch (_) {
-            needsNavigate = false;
-          }
-          if (needsNavigate) {
-            try { openedWin.location.href = targetUrl; } catch (_) {}
-          }
           try { openedWin.focus(); } catch (_) {}
           return;
         }

@@ -6,9 +6,9 @@
   <title>競走馬 過去出走履歴ビューア</title>
   <style>
     :root {
-      --top-bar-h: 48px;
+      --top-bar-h: 44px;
       --confirm-banner-h: 0px;
-      --fixed-filter-h: 160px;
+      --fixed-filter-h: 148px;
     }
     html, body {
       margin: 0;
@@ -17,7 +17,7 @@
       max-width: 100%;
       overflow-x: hidden;
       background-color: #f8fafc;
-      color: #1e293b;
+      color: #0f172a;
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", "Inter", sans-serif;
       -webkit-text-size-adjust: 100%;
       -webkit-overflow-scrolling: touch;
@@ -55,6 +55,7 @@
     .bg-slate-900 { background-color: #0f172a; }
     .bg-white { background-color: #ffffff; }
     .bg-emerald-50 { background-color: #ecfdf5; }
+    .bg-emerald-600 { background-color: #059669; }
     .bg-rose-50 { background-color: #fff1f2; }
     .bg-rose-700\/80 { background-color: rgba(190, 18, 60, 0.88); }
     .bg-sky-50 { background-color: #f0f9ff; }
@@ -88,37 +89,38 @@
     .w-full { width: 100%; }
     .mx-auto { margin-left: auto; margin-right: auto; }
     .mt-1 { margin-top: 0.25rem; }
-    .p-2\.5 { padding: 0.45rem; }
-    .p-3\.5 { padding: 0.55rem; }
-    .p-4 { padding: 0.65rem; }
-    .px-2 { padding-left: 0.4rem; padding-right: 0.4rem; }
-    .px-2\.5 { padding-left: 0.5rem; padding-right: 0.5rem; }
-    .px-3 { padding-left: 0.6rem; padding-right: 0.6rem; }
-    .px-3\.5 { padding-left: 0.7rem; padding-right: 0.7rem; }
-    .px-4 { padding-left: 0.65rem; padding-right: 0.65rem; }
-    .py-0\.5 { padding-top: 0.1rem; padding-bottom: 0.1rem; }
-    .py-1 { padding-top: 0.18rem; padding-bottom: 0.18rem; }
-    .py-1\.5 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-    .py-2 { padding-top: 0.35rem; padding-bottom: 0.35rem; }
-    .py-2\.5 { padding-top: 0.45rem; padding-bottom: 0.45rem; }
-    .pt-1 { padding-top: 0.15rem; }
+    .p-2\.5 { padding: 0.5rem; }
+    .p-3\.5 { padding: 0.65rem; }
+    .p-4 { padding: 0.75rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.6rem; padding-right: 0.6rem; }
+    .px-3 { padding-left: 0.7rem; padding-right: 0.7rem; }
+    .px-3\.5 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.3rem; padding-bottom: 0.3rem; }
+    .py-2 { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+    .py-2\.5 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .pt-1 { padding-top: 0.2rem; }
     .flex { display: flex; }
     .inline-flex { display: inline-flex; }
     .flex-col { flex-direction: column; }
     .flex-wrap { flex-wrap: wrap; }
     .items-center { align-items: center; }
     .justify-between { justify-content: space-between; }
-    .gap-1\.5 { gap: 0.25rem; }
-    .gap-2 { gap: 0.35rem; }
-    .gap-2\.5 { gap: 0.45rem; }
-    .gap-3 { gap: 0.55rem; }
-    .space-y-1\.5 > * + * { margin-top: 0.2rem; }
-    .space-y-2 > * + * { margin-top: 0.3rem; }
-    .space-y-3 > * + * { margin-top: 0.45rem; }
-    .space-y-4 > * + * { margin-top: 0.55rem; }
+    .gap-1\.5 { gap: 0.3rem; }
+    .gap-2 { gap: 0.45rem; }
+    .gap-2\.5 { gap: 0.55rem; }
+    .gap-3 { gap: 0.65rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.25rem; }
+    .space-y-2 > * + * { margin-top: 0.375rem; }
+    .space-y-3 > * + * { margin-top: 0.55rem; }
+    .space-y-4 > * + * { margin-top: 0.75rem; }
     .min-w-0 { min-width: 0; }
     .shrink-0 { flex-shrink: 0; }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .text-\[10px\] { font-size: 10px; line-height: 14px; }
     .text-\[11px\] { font-size: 11px; line-height: 15px; }
     .text-xs { font-size: 12px; line-height: 16px; }
     .text-sm { font-size: 14px; line-height: 18px; }
@@ -132,6 +134,7 @@
     .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
     .hover\:bg-slate-300:hover { background-color: #cbd5e1; }
     .hover\:bg-slate-600:hover { background-color: #475569; }
+    .hover\:bg-emerald-500:hover { background-color: #10b981; }
     .hover\:bg-indigo-500:hover { background-color: #6366f1; }
     .hover\:bg-rose-600:hover { background-color: #e11d48; }
 
@@ -144,16 +147,29 @@
       .sm\:items-center { align-items: center; }
     }
 
+    /* sire_bms_analyzer.html 調のダークトップヘッダ */
     .fixed-top-header {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       z-index: 40;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      background-color: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
       color: #ffffff;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
-      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.2);
+      border-bottom: 1px solid #334155;
+    }
+
+    .top-badge-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background-color: #fbbf24;
+      color: #09090b;
+      font-size: 10px;
+      font-weight: 900;
+      flex-shrink: 0;
     }
 
     .below-header-confirm-banner {
@@ -168,6 +184,7 @@
       box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
     }
 
+    /* sire_bms_analyzer.html 調のクリーンな上部フィルタカード */
     .fixed-upper-filter-dock {
       position: fixed;
       top: calc(var(--top-bar-h) + var(--confirm-banner-h));
@@ -175,14 +192,12 @@
       right: 0;
       z-index: 38;
       background-color: #f8fafc;
-      border-bottom: 1px solid #cbd5e1;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-      padding: 4px 0;
+      padding: 8px 0 6px;
     }
 
     main.app-main {
       padding-top: calc(var(--top-bar-h) + var(--confirm-banner-h) + var(--fixed-filter-h) + 8px);
-      padding-bottom: 24px;
+      padding-bottom: 28px;
       transition: padding-top 0.15s ease;
     }
 
@@ -198,13 +213,21 @@
       gap: 6px;
     }
 
+    .horse-field-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 3px;
+    }
+
     .horse-pill-input {
       width: 100%;
-      padding: 6px 34px 6px 14px;
-      border-radius: 9999px;
+      padding: 6px 34px 6px 12px;
+      border-radius: 12px;
       border: 1px solid #cbd5e1;
       background-color: #f8fafc;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       color: #0f172a;
       outline: none;
@@ -212,13 +235,13 @@
     }
     .horse-pill-input:focus {
       background-color: #ffffff;
-      border-color: #6366f1;
-      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.14);
     }
 
     .horse-clear-inline-btn {
       position: absolute;
-      right: 8px;
+      right: 7px;
       top: 50%;
       transform: translateY(-50%);
       width: 22px;
@@ -226,10 +249,10 @@
       min-height: 22px !important;
       padding: 0;
       border: 0;
-      border-radius: 9999px;
+      border-radius: 8px;
       background-color: #e2e8f0;
       color: #475569;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       display: inline-flex;
       align-items: center;
@@ -284,7 +307,9 @@
     .filter-grid {
       display: grid;
       grid-template-columns: repeat(1, minmax(0, 1fr));
-      gap: 6px;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid #f1f5f9;
     }
     @media (min-width: 640px) {
       .filter-grid {
@@ -295,6 +320,34 @@
       .filter-grid {
         grid-template-columns: repeat(5, minmax(0, 1fr));
       }
+    }
+
+    .filter-field-box {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .filter-field-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 2px;
+    }
+    .filter-control {
+      width: 100%;
+      padding: 5px 8px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+      outline: none;
+    }
+    .filter-control:focus {
+      background-color: #ffffff;
+      border-color: #4f46e5;
     }
 
     .agg-grid {
@@ -312,7 +365,7 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      padding: 7px 9px;
+      padding: 8px 10px;
       border-radius: 12px;
       background-color: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -447,32 +500,35 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
   <header id="topFixedHeader" class="fixed-top-header">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex flex-wrap items-center gap-2 min-w-0">
-        <a id="backToAnalyzerLink" href="./oracle_race_analyzer.html"
-           class="back-link-btn px-2.5 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-black transition shrink-0">
+      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+        <a id="backToAnalyzerLink" href="./oracle_race_analyzer.html" style="display:none;"
+           class="back-link-btn px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-600 transition shrink-0">
           ← 分析画面へ戻る
         </a>
-        <span class="text-sm sm:text-base font-black tracking-tight text-white truncate">競走馬 過去出走履歴</span>
+        <span class="top-badge-pill">HORSE</span>
+        <span class="text-xs sm:text-sm font-black tracking-tight text-white truncate">競走馬 過去出走履歴</span>
         <span id="dataSourceBadge" class="text-[11px] font-bold text-slate-300 truncate">データ確認中...</span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
-        <label style="position:relative;display:inline-flex;align-items:center;" class="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black cursor-pointer transition">
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <label style="position:relative;display:inline-flex;align-items:center;" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer transition">
           <span>過去実績JSON読込</span>
           <input type="file" id="historyOracleInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </label>
-        <button id="syncGitHubBtn" type="button" class="px-2.5 py-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
+        <button id="syncGitHubBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
           GitHub最新取得
         </button>
-        <button id="clearCacheBtn" type="button" class="px-2.5 py-1 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
+        <button id="clearCacheBtn" type="button" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
           キャッシュ削除
         </button>
-        <button id="reloadDataBtn" type="button" class="px-2.5 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+        <!--
+        <button id="reloadDataBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition" >
           再読込
         </button>
+        -->
       </div>
     </div>
   </header>
@@ -489,10 +545,10 @@
 
   <div id="fixedUpperFilterDock" class="fixed-upper-filter-dock">
     <div class="max-w-7xl mx-auto px-3 sm:px-4">
-      <section id="horseSummaryCard" class="bg-white rounded-2xl p-2 sm:p-2.5 shadow-sm border border-slate-200 space-y-1.5">
+      <section id="horseSummaryCard" class="bg-white rounded-2xl p-2.5 sm:p-3 shadow-sm border border-slate-200 space-y-2">
         <div class="horse-split-grid">
-          <div class="space-y-1">
-            <label for="horseSearchInput" class="block text-[11px] font-bold text-slate-500">競走馬名</label>
+          <div>
+            <label for="horseSearchInput" class="horse-field-label">競走馬名</label>
             <div class="suggest-box">
               <input
                 id="horseSearchInput"
@@ -515,55 +571,55 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-black text-slate-700">その他絞り込みフィルタ</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <span class="text-[11px] font-bold text-slate-600">絞り込み条件</span>
           <div class="flex items-center gap-1.5">
             <button id="toggleFilterSectionBtn" type="button" aria-expanded="true" aria-controls="collapsibleFilterBody"
-                    class="px-2.5 py-0.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-black transition">
+                    class="px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition">
               非表示
             </button>
-            <button id="resetFiltersBtn" type="button" class="px-2.5 py-0.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black transition">
+            <button id="resetFiltersBtn" type="button" class="px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black transition">
               フィルタリセット
             </button>
           </div>
         </div>
 
         <div id="collapsibleFilterBody" class="filter-grid">
-          <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="text-[11px] font-black text-slate-700">距離範囲 (m)</div>
+          <div class="filter-field-box">
+            <span class="filter-field-label">距離範囲 (m)</span>
             <div class="flex items-center gap-1">
               <input id="minDistInput" type="number" step="100" min="0" placeholder="下限 (例:1200)"
-                     class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800" />
-              <span class="text-xs font-bold text-slate-500">〜</span>
+                     class="filter-control" />
+              <span class="text-xs font-black text-slate-400">〜</span>
               <input id="maxDistInput" type="number" step="100" min="0" placeholder="上限 (例:2000)"
-                     class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800" />
+                     class="filter-control" />
             </div>
           </div>
 
-          <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <label for="venueFilterSelect" class="block text-[11px] font-black text-slate-700">競馬場</label>
-            <select id="venueFilterSelect" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+          <div class="filter-field-box">
+            <label for="venueFilterSelect" class="filter-field-label">競馬場</label>
+            <select id="venueFilterSelect" class="filter-control">
               <option value="">すべて</option>
             </select>
           </div>
 
-          <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <label for="surfaceFilterSelect" class="block text-[11px] font-black text-slate-700">芝・ダート</label>
-            <select id="surfaceFilterSelect" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+          <div class="filter-field-box">
+            <label for="surfaceFilterSelect" class="filter-field-label">芝・ダート</label>
+            <select id="surfaceFilterSelect" class="filter-control">
               <option value="">すべて</option>
             </select>
           </div>
 
-          <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <label for="babaFilterSelect" class="block text-[11px] font-black text-slate-700">馬場状態</label>
-            <select id="babaFilterSelect" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+          <div class="filter-field-box">
+            <label for="babaFilterSelect" class="filter-field-label">馬場状態</label>
+            <select id="babaFilterSelect" class="filter-control">
               <option value="">すべて</option>
             </select>
           </div>
 
-          <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <label for="distPresetSelect" class="block text-[11px] font-black text-slate-700">距離区分クイック指定</label>
-            <select id="distPresetSelect" class="w-full px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800">
+          <div class="filter-field-box">
+            <label for="distPresetSelect" class="filter-field-label">距離区分クイック指定</label>
+            <select id="distPresetSelect" class="filter-control">
               <option value="">指定なし</option>
               <option value="0-1400">短距離 (〜1400m)</option>
               <option value="1401-1800">マイル〜中距離 (1401〜1800m)</option>
@@ -576,7 +632,7 @@
     </div>
   </div>
 
-  <main class="app-main max-w-7xl mx-auto px-4 space-y-3">
+  <main class="app-main max-w-7xl mx-auto px-3 sm:px-4 space-y-3">
     <div id="statusBanner" class="hidden p-2.5 rounded-xl text-xs sm:text-sm font-bold border"></div>
 
     <section class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200 space-y-2.5">
@@ -584,13 +640,15 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="text-sm sm:text-base font-black text-slate-900">条件別集計（1着-2着-3着-4着以下）</h2>
+          <h2 class="text-sm sm:text-base font-black text-slate-900">条件別集計</h2>
           <button id="toggleAggSectionBtn" type="button" aria-expanded="true" aria-controls="collapsibleAggBody"
-                  class="px-2.5 py-0.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-black transition">
+                  class="px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition">
             非表示
           </button>
         </div>
+        <!--
         <span class="text-xs font-bold text-slate-500">現在の絞り込み条件を反映（複勝率40%以上は赤字）</span>
+        -->
       </div>
 
       <div id="collapsibleAggBody" class="agg-grid">
@@ -601,7 +659,7 @@
               <thead>
                 <tr>
                   <th>競馬場</th>
-                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>成績</th>
                   <th>出走数</th>
                   <th>勝率</th>
                   <th>複勝率</th>
@@ -619,7 +677,7 @@
               <thead>
                 <tr>
                   <th>距離</th>
-                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>成績</th>
                   <th>出走数</th>
                   <th>勝率</th>
                   <th>複勝率</th>
@@ -637,7 +695,7 @@
               <thead>
                 <tr>
                   <th>芝・ダート</th>
-                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>成績</th>
                   <th>出走数</th>
                   <th>勝率</th>
                   <th>複勝率</th>
@@ -655,7 +713,7 @@
               <thead>
                 <tr>
                   <th>馬場状態</th>
-                  <th>成績 (1-2-3-4着以下)</th>
+                  <th>成績</th>
                   <th>出走数</th>
                   <th>勝率</th>
                   <th>複勝率</th>
@@ -673,7 +731,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="text-sm sm:text-base font-black text-slate-900">過去出走履歴（新しい順）</h2>
           <button id="toggleHistorySectionBtn" type="button" aria-expanded="true" aria-controls="collapsibleHistoryBody"
-                  class="px-2.5 py-0.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-black transition">
+                  class="px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-black transition">
             非表示
           </button>
         </div>
@@ -763,11 +821,11 @@
       const headerEl = document.getElementById("topFixedHeader");
       const bannerEl = document.getElementById("networkConfirmBanner");
       const filterDockEl = document.getElementById("fixedUpperFilterDock");
-      const topH = headerEl ? Math.max(44, Math.round(headerEl.getBoundingClientRect().height)) : 48;
+      const topH = headerEl ? Math.max(40, Math.round(headerEl.getBoundingClientRect().height)) : 44;
       const bannerH = bannerEl && !bannerEl.classList.contains("hidden")
         ? Math.max(0, Math.round(bannerEl.getBoundingClientRect().height))
         : 0;
-      const filterH = filterDockEl ? Math.max(60, Math.round(filterDockEl.getBoundingClientRect().height)) : 160;
+      const filterH = filterDockEl ? Math.max(60, Math.round(filterDockEl.getBoundingClientRect().height)) : 148;
       document.documentElement.style.setProperty("--top-bar-h", `${topH}px`);
       document.documentElement.style.setProperty("--confirm-banner-h", `${bannerH}px`);
       document.documentElement.style.setProperty("--fixed-filter-h", `${filterH}px`);
@@ -1668,10 +1726,10 @@
         state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(existingPed, nextPed));
       }
 
-      // サジェスト候補を選択した際と同じ処理だけを発火させる
       selectOfficialHorse(nextHorse, true);
       return true;
     }
+
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
       return new Promise(resolve => {
         syncFixedLayoutOffsets();

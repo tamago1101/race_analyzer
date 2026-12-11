@@ -258,10 +258,10 @@
             <div class="text-xs font-black text-slate-800">集計対象レース種別（syubetu）</div>
             <span id="syubetuSelectedBadge" class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-800">全選択中</span>
           </div>
-          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer select-none transition">
-            <input type="checkbox" id="syubetuToggleAllCb" class="w-3.5 h-3.5 rounded cursor-pointer" checked />
-            <span>全選択/解除</span>
-          </label>
+          <div class="flex items-center gap-1.5">
+            <button id="syubetuSelectAllBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-indigo-700 transition">全選択</button>
+            <button id="syubetuClearAllBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">解除</button>
+          </div>
         </div>
         <div id="syubetuCheckboxContainer" class="flex flex-wrap gap-1.5"></div>
         <div class="text-[11px] font-bold text-slate-500 pt-1">
@@ -431,6 +431,8 @@
       markFilter: "ALL",
       sortMode: "horse_no",
       selectedSyubetuSet: new Set(),
+      syubetuInitialized: false,
+      horseStatsVisible: true,
       marksByRace: {}
     };
 
@@ -1040,7 +1042,11 @@
 
     function isYearAndSyubetuMatched(rec) {
       if (!isYearMatched(rec)) return false;
-      if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(rec.syubetu)) return false;
+      if (state.syubetuInitialized) {
+        if (!state.selectedSyubetuSet.has(rec.syubetu)) return false;
+      } else if (state.selectedSyubetuSet.size > 0 && !state.selectedSyubetuSet.has(rec.syubetu)) {
+        return false;
+      }
       return true;
     }
 
@@ -1152,9 +1158,7 @@
     function updateSyubetuBadgeOnly() {
       const list = state.oracleIndex?.availableSyubetu || [];
       const badge = document.getElementById("syubetuSelectedBadge");
-      const toggleAllCb = document.getElementById("syubetuToggleAllCb");
       const isAll = list.length > 0 && state.selectedSyubetuSet.size === list.length;
-      if (toggleAllCb) toggleAllCb.checked = isAll;
       if (badge) {
         badge.textContent = isAll
           ? `全選択中（${list.length}種別）`
@@ -1175,9 +1179,9 @@
         return;
       }
 
-      if (state.selectedSyubetuSet.size === 0) {
-        const shinba = list.find(s => s.includes("新馬"));
-        state.selectedSyubetuSet.add(shinba || list[0]);
+      if (!state.syubetuInitialized && state.selectedSyubetuSet.size === 0) {
+        state.selectedSyubetuSet = new Set(list);
+        state.syubetuInitialized = true;
       }
 
       container.innerHTML = list.map(syu => {
@@ -1201,17 +1205,9 @@
         cb.addEventListener("change", () => {
           const syu = cb.getAttribute("data-syu") || "";
           if (!syu) return;
+          state.syubetuInitialized = true;
           if (cb.checked) state.selectedSyubetuSet.add(syu);
-          else {
-            state.selectedSyubetuSet.delete(syu);
-            if (state.selectedSyubetuSet.size === 0) {
-              const shinba = list.find(s => s.includes("新馬"));
-              const fallback = shinba || list[0];
-              state.selectedSyubetuSet.add(fallback);
-              const fbCb = container.querySelector(`.syu-item-cb[data-syu="${CSS.escape(fallback)}"]`);
-              if (fbCb) fbCb.checked = true;
-            }
-          }
+          else state.selectedSyubetuSet.delete(syu);
           const lbl = cb.closest(".syu-label");
           if (lbl) {
             const isNowChecked = cb.checked;
@@ -1623,12 +1619,18 @@
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-1.5">
-                ${markButtonsHtml}
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${markButtonsHtml}
+                </div>
+                <button type="button" class="toggle-horse-stats-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black transition shrink-0"
+                        aria-expanded="${state.horseStatsVisible ? "true" : "false"}">
+                  ${state.horseStatsVisible ? "集計を非表示" : "集計を表示"}
+                </button>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
+            <div class="horse-stats-grid ${state.horseStatsVisible ? "" : "hidden "}grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
               ${renderStatBoxHtml(`父: ${h.sire || "-"}`, exactCourseLabel, sireStats, "bg-indigo-50/40 border-indigo-200")}
               ${renderStatBoxHtml(`母父: ${h.bms || "-"}`, exactCourseLabel, bmsStats, "bg-rose-50/40 border-rose-200")}
               ${renderStatBoxHtml(`${h.jockey || "-"} × ${h.trainer || "-"}`, comboCourseLabel, comboStats, "bg-emerald-50/40 border-emerald-200")}
@@ -1640,6 +1642,13 @@
           </article>
         `;
       }).join("");
+
+      container.querySelectorAll(".toggle-horse-stats-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.horseStatsVisible = !state.horseStatsVisible;
+          renderAnalyzer();
+        });
+      });
 
       container.querySelectorAll(".horse-history-link").forEach(link => {
         link.addEventListener("click", e => {
@@ -1831,6 +1840,7 @@
           state.isCustomOracle = Boolean(cached.isCustomOracle);
           state.oracleFileName = cached.oracleFileName || "キャッシュ実績DB";
           state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
+          state.syubetuInitialized = true;
           syncSharedOracleStore().catch(() => {});
         }
         if (cached.marksByRace && typeof cached.marksByRace === "object") {
@@ -2039,6 +2049,7 @@
             state.isCustomOracle = true;
             state.oracleFileName = file.name;
             state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
+            state.syubetuInitialized = true;
             populateYearFilterSelect();
             populateSyubetuCheckboxes();
             updateSourceBadge();
@@ -2155,13 +2166,17 @@
         showBanner(`「${race.venue}${race.race_no}R」の印をクリアしました`, "info");
       });
 
-      document.getElementById("syubetuToggleAllCb")?.addEventListener("change", e => {
+      document.getElementById("syubetuSelectAllBtn")?.addEventListener("click", () => {
         const list = state.oracleIndex?.availableSyubetu || [];
-        if (e.target.checked) state.selectedSyubetuSet = new Set(list);
-        else {
-          const shinba = list.find(s => s.includes("新馬"));
-          state.selectedSyubetuSet = new Set(shinba ? [shinba] : (list[0] ? [list[0]] : []));
-        }
+        state.selectedSyubetuSet = new Set(list);
+        state.syubetuInitialized = true;
+        populateSyubetuCheckboxes();
+        renderAnalyzer();
+      });
+
+      document.getElementById("syubetuClearAllBtn")?.addEventListener("click", () => {
+        state.selectedSyubetuSet = new Set();
+        state.syubetuInitialized = true;
         populateSyubetuCheckboxes();
         renderAnalyzer();
       });
@@ -2224,6 +2239,7 @@
         state.distMin = null;
         state.distMax = null;
         state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
+        state.syubetuInitialized = true;
         state.marksByRace = {};
         populateShutubaFilters();
         populateYearFilterSelect();
@@ -2384,16 +2400,18 @@
               payouts: mergedPayouts
             };
             const prevSyubetu = new Set(state.selectedSyubetuSet);
+            const wasInitialized = state.syubetuInitialized;
             state.oracleIndex = await buildOracleIndexAsync(combinedOracle);
             state.isCustomOracle = true;
             state.oracleFileName = `GitHub分割読込(${loadedFileCount}ファイル)`;
 
-            if (prevSyubetu.size > 0) {
+            if (wasInitialized) {
               const valid = new Set(state.oracleIndex.availableSyubetu || []);
-              const kept = Array.from(prevSyubetu).filter(s => valid.has(s));
-              state.selectedSyubetuSet = new Set(kept.length > 0 ? kept : (state.oracleIndex.availableSyubetu || []));
+              state.selectedSyubetuSet = new Set(Array.from(prevSyubetu).filter(s => valid.has(s)));
+              state.syubetuInitialized = true;
             } else {
               state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
+              state.syubetuInitialized = true;
             }
             updatedAnything = true;
           }
@@ -2434,6 +2452,7 @@
         if (!restored) {
           state.oracleIndex = await buildOracleIndexAsync(SAMPLE_ORACLE_DB);
           state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
+          state.syubetuInitialized = true;
           populateYearFilterSelect();
           populateSyubetuCheckboxes();
           updateSourceBadge();

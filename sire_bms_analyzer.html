@@ -123,7 +123,10 @@
         <div>
           <div class="flex items-center justify-between gap-2 mb-1">
             <span class="text-[11px] font-bold text-slate-600">クラス別</span>
-            <button id="syubetuAllBtn" type="button" class="text-[11px] font-bold text-indigo-600 hover:underline">全選択 / 解除</button>
+            <div class="flex items-center gap-2">
+              <button id="syubetuSelectAllBtn" type="button" class="text-[11px] font-bold text-indigo-600 hover:underline">全選択</button>
+              <button id="syubetuClearAllBtn" type="button" class="text-[11px] font-bold text-slate-600 hover:underline">解除</button>
+            </div>
           </div>
           <div id="syubetuChips" class="flex flex-wrap gap-1"></div>
         </div>
@@ -450,8 +453,6 @@
       if (!state.syubetuInitialized && syubetus.length > 0) {
         state.selectedSyubetu = new Set(syubetus);
         state.syubetuInitialized = true;
-      } else if (state.selectedSyubetu.size === 0 && syubetus.length > 0) {
-        state.selectedSyubetu = new Set(syubetus);
       }
 
       const venueSel = document.getElementById("venueSelect");
@@ -513,8 +514,9 @@
           btn.addEventListener("click", () => {
             const syu = btn.getAttribute("data-syu") || "";
             if (!syu) return;
+            state.syubetuInitialized = true;
             if (state.selectedSyubetu.has(syu)) {
-              if (state.selectedSyubetu.size > 1) state.selectedSyubetu.delete(syu);
+              state.selectedSyubetu.delete(syu);
             } else {
               state.selectedSyubetu.add(syu);
             }
@@ -563,7 +565,7 @@
         if (state.yearFrom && y && y < state.yearFrom) return false;
         if (state.yearTo && y && y > state.yearTo) return false;
         const syu = cleanStr(r.syubetu) || "未分類";
-        if (state.selectedSyubetu.size > 0 && !state.selectedSyubetu.has(syu)) return false;
+        if (state.syubetuInitialized && !state.selectedSyubetu.has(syu)) return false;
         return true;
       });
     }
@@ -965,13 +967,19 @@
         renderAll();
       });
 
-      document.getElementById("syubetuAllBtn")?.addEventListener("click", () => {
-        const allSyus = Array.from(new Set(state.records.map(r => cleanStr(r.syubetu) || "未分類")));
-        if (state.selectedSyubetu.size === allSyus.length && allSyus.length > 0) {
-          state.selectedSyubetu = new Set([allSyus[0]]);
-        } else {
-          state.selectedSyubetu = new Set(allSyus);
-        }
+      document.getElementById("syubetuSelectAllBtn")?.addEventListener("click", () => {
+        const targetKey = normKey(state.name);
+        const roleRecords = targetKey
+          ? state.records.filter(r => normKey(getTargetField(r)) === targetKey)
+          : state.records;
+        const allSyus = Array.from(new Set(roleRecords.map(r => cleanStr(r.syubetu) || "未分類")));
+        state.selectedSyubetu = new Set(allSyus);
+        state.syubetuInitialized = true;
+        renderAll();
+      });
+
+      document.getElementById("syubetuClearAllBtn")?.addEventListener("click", () => {
+        state.selectedSyubetu = new Set();
         state.syubetuInitialized = true;
         renderAll();
       });
@@ -1045,3 +1053,4 @@
   </script>
 </body>
 </html>
+```[cite: 13]

@@ -1646,10 +1646,10 @@
         );
         if (handoffCtx.hasExplicitHandoff) {
           const dLabel = handoffCtx.distance === "ALL" ? "全距離" : `${handoffCtx.distance}m`;
-          showBanner(
-            `Oracle実績（${sharedOrCached.normalized.records.length.toLocaleString()}件）と引き継ぎ条件（${handoffCtx.role === "trainer" ? "調教師" : "騎手"}「${handoffCtx.name || "-"}」 / ${handoffCtx.venue} / ${handoffCtx.surface} / ${dLabel}）を反映しました。`,
-            "success"
-          );
+          //showBanner(
+          //  //`Oracle実績（${sharedOrCached.normalized.records.length.toLocaleString()}件）と引き継ぎ条件（${handoffCtx.role === "trainer" ? "調教師" : "騎手"}「${handoffCtx.name || "-"}」 / ${handoffCtx.venue} / ${handoffCtx.surface} / ${dLabel}）を反映しました。`,
+          //  "データを反映しました。"
+          //);
         }
         return;
       }

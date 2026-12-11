@@ -31,6 +31,17 @@
       border-bottom: 1px solid rgba(148, 163, 184, 0.25);
     }
 
+    .top-fixed-export-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-bottom: 2px solid #f59e0b;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+    }
+
     .below-header-confirm-banner {
       position: fixed;
       top: var(--top-bar-h);
@@ -100,13 +111,23 @@
   <header id="topFixedHeader" class="fixed-top-header text-white">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 space-y-1.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2 min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
           <button id="toggleFilterMenuBtn" type="button" aria-expanded="false" aria-controls="leftFilterDrawer"
                   class="px-2.5 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-black transition shrink-0">
             ☰ フィルタ
           </button>
           <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black tracking-wide shrink-0">ORACLE × SHUTUBA</span>
           <h1 class="text-sm sm:text-base font-black tracking-tight shrink-0">出馬表レース分析</h1>
+          <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="tenkai_analyzer_tab" rel="noopener noreferrer"
+             class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black transition shadow-sm shrink-0">
+            展開予想図
+          </a>
+          <button id="clearCurrentRaceMarksBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 text-xs font-bold transition shrink-0">
+            現在レースの印クリア
+          </button>
+          <button id="exportMarksBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shrink-0">
+            印・分析テキスト出力
+          </button>
           <span id="sourceBadge" class="text-[11px] text-slate-300 font-bold truncate max-w-full sm:max-w-md"></span>
           <div id="statusBanner" role="status" aria-live="polite"
                class="hidden px-2.5 py-1 rounded-lg border text-[11px] font-bold leading-tight min-h-[26px] inline-flex items-center max-w-full sm:max-w-xs truncate"></div>
@@ -125,19 +146,6 @@
       </div>
 
       <div id="upperMenuBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs pt-0.5 border-t border-slate-800/80">
-        <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="tenkai_analyzer_tab" rel="noopener noreferrer"
-           class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black transition shadow-sm">
-          展開予想図
-        </a>
-
-        <button id="clearCurrentRaceMarksBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 font-bold transition">
-          現在レースの印クリア
-        </button>
-
-        <button id="exportMarksBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition">
-          印・分析テキスト出力
-        </button>
-
         <div style="display:inline-flex;align-items:center;">
           <button id="shutubaLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black transition shadow-sm">
             ①出馬表読込
@@ -160,12 +168,25 @@
           キャッシュ削除
         </button>
 
-        <button id="resetSampleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+        <button id="resetSampleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition" style="display:none;">
           サンプル表示
         </button>
       </div>
     </div>
   </header>
+
+  <section id="exportPanel" class="hidden top-fixed-export-panel">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm sm:text-base font-black text-slate-900">印・分析サマリー テキスト出力</h2>
+        <div class="flex items-center gap-2">
+          <button id="copyExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold transition">コピー</button>
+          <button id="closeExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold transition">閉じる</button>
+        </div>
+      </div>
+      <textarea id="exportTextarea" rows="6" class="w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none"></textarea>
+    </div>
+  </section>
 
   <div id="networkConfirmBanner" class="hidden below-header-confirm-banner">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
@@ -273,18 +294,6 @@
 
   <main class="app-main max-w-7xl mx-auto px-4 space-y-5">
     <section id="selectedRaceHeaderCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200"></section>
-
-    <section id="exportPanel" class="hidden bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-amber-400 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-black text-slate-900">印・分析サマリー テキスト出力</h2>
-        <div class="flex items-center gap-2">
-          <button id="copyExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold transition">コピー</button>
-          <button id="closeExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold transition">閉じる</button>
-        </div>
-      </div>
-      <textarea id="exportTextarea" rows="8" class="w-full p-3 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none"></textarea>
-    </section>
-
     <section id="horseCardsContainer" class="space-y-4"></section>
   </main>
 
@@ -589,6 +598,7 @@
       if (!badge) return;
       const recCnt = state.oracleIndex?.records?.length || 0;
       badge.textContent = `出馬表: ${state.shutubaFileName}（${state.shutubaRaces.length}R） / 実績: ${state.oracleFileName}（${recCnt.toLocaleString()}走）`;
+      badge.textContent = ``
       syncFixedBarOffsets();
     }
 
@@ -1930,9 +1940,16 @@
 
     function syncFixedBarOffsets() {
       const headerEl = document.getElementById("topFixedHeader");
+      const exportEl = document.getElementById("exportPanel");
       const bannerEl = document.getElementById("networkConfirmBanner");
       const footerEl = document.getElementById("bottomFixedDock");
-      const topH = headerEl ? Math.max(46, Math.round(headerEl.getBoundingClientRect().height)) : 98;
+      const exportOpen = Boolean(exportEl && !exportEl.classList.contains("hidden"));
+      const exportH = exportOpen ? Math.max(0, Math.round(exportEl.getBoundingClientRect().height)) : 0;
+      const baseTopH = headerEl ? Math.max(46, Math.round(headerEl.getBoundingClientRect().height)) : 98;
+      if (headerEl) {
+        headerEl.style.top = exportOpen ? `${exportH}px` : "0px";
+      }
+      const topH = baseTopH + exportH;
       const bannerH = bannerEl && !bannerEl.classList.contains("hidden")
         ? Math.max(0, Math.round(bannerEl.getBoundingClientRect().height))
         : 0;
@@ -2209,6 +2226,7 @@
         if (!exportPanel || !exportTextarea) return;
         exportTextarea.value = buildExportText();
         exportPanel.classList.remove("hidden");
+        syncFixedBarOffsets();
       });
 
       document.getElementById("copyExportBtn")?.addEventListener("click", async () => {
@@ -2225,6 +2243,7 @@
 
       document.getElementById("closeExportBtn")?.addEventListener("click", () => {
         exportPanel?.classList.add("hidden");
+        syncFixedBarOffsets();
       });
 
       document.getElementById("syncGitHubBtn")?.addEventListener("click", async e => {

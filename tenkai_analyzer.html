@@ -444,11 +444,11 @@
     <div class="controls-bar">
       <button id="toggleParamBtn" type="button">パラメータ表示</button>
       <button id="toggleTableBtn" type="button">馬名一覧表示</button>
-      <label style="font-size:0.8rem; color:var(--muted);">JSON読込:
-        <input type="file" id="jsonFileInput" accept=".json,application/json" />
+      <label style="font-size:0.8rem; color:var(--muted);">
+        <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;" />
       </label>
       <button id="loadDefaultBtn" type="button">input_data/shutuba.json</button>
-      <button id="loadSampleBtn" type="button" class="primary">サンプル表示</button>
+      <button id="loadSampleBtn" type="button" style="display:none;" class="primary">サンプル表示</button>
     </div>
   </header>
 
@@ -745,11 +745,33 @@
       return 0;
     }
 
-    function getHorseWaku(h) {
+    function calcJraWakuFromHorseNo(horseNo, totalHorses = 18) {
+      const hNo = Math.max(1, Number(horseNo) || 1);
+      const total = Math.max(1, Number(totalHorses) || 18);
+      if (total <= 8) return Math.min(8, hNo);
+      if (total <= 15) {
+        const twoHorseFrames = total - 8;
+        const singleHorseFrames = 8 - twoHorseFrames;
+        if (hNo <= singleHorseFrames) return hNo;
+        return singleHorseFrames + Math.ceil((hNo - singleHorseFrames) / 2);
+      }
+      const threeHorseFrames = Math.min(8, total - 16);
+      const twoHorseFrames = 8 - threeHorseFrames;
+      const twoFrameLimit = twoHorseFrames * 2;
+      if (hNo <= twoFrameLimit) return Math.ceil(hNo / 2);
+      return Math.min(8, twoHorseFrames + Math.ceil((hNo - twoFrameLimit) / 3));
+    }
+
+    function getHorseWaku(h, totalHorses = 18) {
       const w = Number(h?.waku ?? h?.frame ?? 0);
-      if (w >= 1 && w <= 8) return w;
       const no = Number(h?.horse_no || 1);
-      return Math.min(8, Math.max(1, Math.ceil(no / 2)));
+      if (w >= 1 && w <= 8) {
+        if (no >= 9 && w === 1 && totalHorses > 8) {
+          return calcJraWakuFromHorseNo(no, totalHorses);
+        }
+        return w;
+      }
+      return calcJraWakuFromHorseNo(no, totalHorses);
     }
 
     function isLeftTurnVenue(venue) {
@@ -789,7 +811,7 @@
       return params.wOver;
     }
 
-    function computeHorsePosition(entry, params) {
+    function computeHorsePosition(entry, params, totalHorses = 18) {
       const past = getHorsePastRaces(entry).slice(0, 4);
       const recencyWeights = params.recentWeight ? [1.25, 1.10, 0.90, 0.75] : [1, 1, 1, 1];
 
@@ -851,7 +873,7 @@
 
       return {
         ...entry,
-        wakuResolved: getHorseWaku(entry),
+        wakuResolved: getHorseWaku(entry, totalHorses),
         baseRatio,
         finalScore,
         style,
@@ -859,7 +881,6 @@
       };
     }
 
-    // 0(前寄り)〜1(後ろ寄り)の分布から展開の傾きと有利候補を算出
     function evaluateDistributionFavorable(computedHorses, params) {
       const n = computedHorses.length;
       if (!n) {
@@ -879,7 +900,6 @@
         return acc + (h.finalScore < 0.35 ? (0.35 - h.finalScore) : 0);
       }, 0) / n;
 
-      // 前寄り分布が多いほど idealScore を後ろ寄り（差し・好位差し側）へシフト
       const rawIdeal = 0.20 + frontRatio * 0.95 + earlyPressure * 0.60;
       const idealScore = Math.min(0.65, Math.max(0.18, rawIdeal));
 
@@ -1033,6 +1053,7 @@
       if (!race) return;
 
       const horsesRaw = getRaceHorses(race);
+      const totalHorses = horsesRaw.length;
       const leftTurn = isLeftTurnVenue(race.venue);
       document.getElementById("rotationLabel").textContent =
         `${race.venue || "競馬場"}：${leftTurn ? "左回り" : "右回り"}`;
@@ -1052,7 +1073,7 @@
       document.getElementById("racePills").innerHTML =
         pills.map(p => `<span class="pill">${p}</span>`).join("");
 
-      const computed = horsesRaw.map(e => computeHorsePosition(e, params));
+      const computed = horsesRaw.map(e => computeHorsePosition(e, params, totalHorses));
       const formation = buildVerticalFormation(computed, params, leftTurn);
       const favEval = evaluateDistributionFavorable(computed, params);
 
@@ -1124,7 +1145,8 @@
       state.selectedHorseNo = horseNo;
       const race = getCurrentRace();
       if (!race) return;
-      const computed = getRaceHorses(race).map(e => computeHorsePosition(e, getParams()));
+      const horsesRaw = getRaceHorses(race);
+      const computed = horsesRaw.map(e => computeHorsePosition(e, getParams(), horsesRaw.length));
       const found = computed.find(x => x.horse_no === horseNo);
       if (found) renderHorseDetail(found);
     }
@@ -1173,7 +1195,7 @@
           if (Array.isArray(parsed?.shutuba_races) && parsed.shutuba_races.length > 0) {
             loadRacesPayload(
               parsed,
-              `oracle連携: ${parsed.fileName || "出馬表"}`,
+              `連携: ${parsed.fileName || "出馬表"}`,
               parsed.selectedShutubaId || ""
             );
             return true;

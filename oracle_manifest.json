@@ -1,8 +1,9 @@
 {
-  "updated_at": "2026-12-06 19:29:41",
+  "updated_at": "2026-12-11 15:00:23",
   "shutuba_file": "shutuba.json",
   "oracle_files": [
     "oracle_master.json",
+    "oracle_umamta.json",
     "oracle_2021.json",
     "oracle_2022.json",
     "oracle_2023.json",

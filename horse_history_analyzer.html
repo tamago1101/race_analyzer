@@ -1680,63 +1680,6 @@
       state.secondMapAll = secondMap;
     }
 
-    async function readCachedHorseKeysFromIDB() {
-      try {
-        const db = await openDB(HORSE_HISTORY_CACHE_DB_NAME, HORSE_HISTORY_CACHE_STORE);
-        return await new Promise(resolve => {
-          const tx = db.transaction(HORSE_HISTORY_CACHE_STORE, "readonly");
-          const store = tx.objectStore(HORSE_HISTORY_CACHE_STORE);
-          if (typeof store.getAll === "function") {
-            const req = store.getAll();
-            req.onsuccess = () => {
-              const items = Array.isArray(req.result) ? req.result : [];
-              resolve(items.map(it => cleanStr(it?.horse_name || "")).filter(Boolean));
-            };
-            req.onerror = () => resolve([]);
-            return;
-          }
-          const names = [];
-          const cursorReq = store.openCursor();
-          cursorReq.onsuccess = e => {
-            const cursor = e.target.result;
-            if (cursor) {
-              const v = cursor.value;
-              const n = cleanStr(v?.horse_name || "");
-              if (n) names.push(n);
-              cursor.continue();
-            } else {
-              resolve(names);
-            }
-          };
-          cursorReq.onerror = () => resolve(names);
-        });
-      } catch (_) {
-        return [];
-      }
-    }
-
-    async function ensureSearchIndexReady(forceReloadIndex = false) {
-      try {
-        if (forceReloadIndex || !(state.horseHistoryIndexMap instanceof Map)) {
-          await getHorseHistoryIndexMap();
-        }
-        const idbNames = await readCachedHorseKeysFromIDB();
-        const set = new Set(state.horseNameIndex || []);
-        for (const n of idbNames) {
-          if (n) set.add(n);
-        }
-        if (state.horseHistoryIndexMap instanceof Map) {
-          for (const entry of state.horseHistoryIndexMap.values()) {
-            if (entry?.horse_name) set.add(entry.horse_name);
-          }
-        }
-        if (state.horseName) set.add(state.horseName);
-        const sorted = Array.from(set).sort((a, b) => a.localeCompare(b, "ja"));
-        state.horseNameIndex = sorted;
-        state.horseNormIndex = sorted.map(name => ({ name, norm: normKey(name) }));
-      } catch (_) {}
-    }
-
     function rebuildHorseNameIndex() {
       const set = new Set();
       for (const hKey of state.recordsByHorseKey.keys()) {
@@ -1745,11 +1688,6 @@
       }
       if (state.horseHistoryIndexMap instanceof Map) {
         for (const entry of state.horseHistoryIndexMap.values()) {
-          if (entry?.horse_name) set.add(entry.horse_name);
-        }
-      }
-      if (state.horseHistoryMemoryCache instanceof Map) {
-        for (const entry of state.horseHistoryMemoryCache.values()) {
           if (entry?.horse_name) set.add(entry.horse_name);
         }
       }
@@ -2010,7 +1948,6 @@
       try {
         if (targetHorse) {
           await activateHorseFromCacheOrHistory(targetHorse, targetPed, true);
-          void ensureSearchIndexReady(false);
         } else {
           state.records = [];
           state.activeHorseRecords = [];
@@ -2018,7 +1955,6 @@
           state.sourceLabel = "未読込";
           populateFilterOptions();
           renderHorseHistory(true);
-          void ensureSearchIndexReady(false);
         }
       } catch (err) {
         state.sourceLabel = "読込エラー";
@@ -2732,52 +2668,19 @@
         if (state.suggestTimer) {
           clearTimeout(state.suggestTimer);
         }
-        state.suggestTimer = setTimeout(async () => {
-          if (!state.horseNormIndex || state.horseNormIndex.length === 0) {
-            await ensureSearchIndexReady(false);
-          }
+        state.suggestTimer = setTimeout(() => {
           renderSuggestDropdown(val);
         }, 80);
       });
 
-      searchInput?.addEventListener("focus", async e => {
+      searchInput?.addEventListener("focus", e => {
         const val = e.target.value || "";
-        if (!state.horseNormIndex || state.horseNormIndex.length === 0) {
-          await ensureSearchIndexReady(false);
-        }
         if (cleanStr(val)) {
           renderSuggestDropdown(val);
         }
       });
 
-      searchInput?.addEventListener("keydown", async e => {
-        if (e.key === "Escape" && dropdown) {
-          dropdown.classList.add("hidden");
-          return;
-        }
-        if (e.key === "Enter") {
-          e.preventDefault();
-          const items = dropdown && !dropdown.classList.contains("hidden")
-            ? Array.from(dropdown.querySelectorAll(".suggest-item"))
-            : [];
-          if (items.length > 0) {
-            const chosen = items[state.suggestIndex] || items[0];
-            const horse = chosen?.getAttribute("data-horse");
-            if (horse) {
-              selectOfficialHorse(horse, true);
-              return;
-            }
-          }
-          const typedName = cleanStr(searchInput.value || "");
-          if (typedName) {
-            if (!state.horseNormIndex || state.horseNormIndex.length === 0) {
-              await ensureSearchIndexReady(false);
-            }
-            const exact = (state.horseNormIndex || []).find(item => item.norm === normKey(typedName));
-            selectOfficialHorse(exact ? exact.name : typedName, true);
-          }
-          return;
-        }
+      searchInput?.addEventListener("keydown", e => {
         if (!dropdown || dropdown.classList.contains("hidden")) return;
         const items = Array.from(dropdown.querySelectorAll(".suggest-item"));
         if (!items.length) return;
@@ -2790,6 +2693,13 @@
           e.preventDefault();
           state.suggestIndex = (state.suggestIndex - 1 + items.length) % items.length;
           items.forEach((el, i) => el.classList.toggle("active", i === state.suggestIndex));
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const chosen = items[state.suggestIndex] || items[0];
+          const horse = chosen?.getAttribute("data-horse");
+          if (horse) selectOfficialHorse(horse, true);
+        } else if (e.key === "Escape") {
+          dropdown.classList.add("hidden");
         }
       });
 

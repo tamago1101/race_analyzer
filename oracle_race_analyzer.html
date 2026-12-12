@@ -1366,28 +1366,29 @@
       return payload;
     }
 
-    function openHorseHistoryTab(horseName, horseObj = null) {
+	function openHorseHistoryTab(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
       notifyHorseHistoryTarget(hName, horseObj);
 
-      const targetUrl = "./horse_history_analyzer.html";
-      try {
-        if (horseHistoryOpenedWin && !horseHistoryOpenedWin.closed) {
-          horseHistoryOpenedWin.focus();
-          return;
-        }
-      } catch (_) {}
-
+      const targetUrl = buildHorseHistoryUrl(hName, horseObj);
       try {
         const winRef = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
         if (winRef) {
           horseHistoryOpenedWin = winRef;
           try { winRef.focus(); } catch (_) {}
+          return;
         }
       } catch (_) {}
-    }
 
+      if (horseHistoryOpenedWin && !horseHistoryOpenedWin.closed) {
+        try {
+          horseHistoryOpenedWin.focus();
+          return;
+        } catch (_) {}
+      }
+    }
+    
     function writePersonHandoffPayload(role, personName, race, horse) {
       try {
         const payload = {

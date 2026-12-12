@@ -846,7 +846,10 @@
     const SHARED_ORACLE_STORE = "oracle_store";
     const SHARED_ORACLE_KEY = "shared_oracle_dataset";
     const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
-
+	const HORSE_HISTORY_INDEX_URL = "./horse_history/horses_index.json";
+    const HORSE_HISTORY_CACHE_DB_NAME = "HorseHistoryPerHorseDB_v1";
+    const HORSE_HISTORY_CACHE_STORE = "horse_cache_store";
+	
     const state = {
       horseName: "",
       pendingHorseSelection: null,
@@ -866,6 +869,12 @@
       secondMapAll: new Map(),
       horseNameIndex: [],
       horseNormIndex: [],
+      horseHistoryIndexMap: null,
+      horseHistoryIndexPromise: null,
+      horseHistoryPartLoadingPromises: new Map(),
+      horseHistoryMemoryCache: new Map(),
+      activeHorseRecords: [],
+      activeHorsePedigreeOverride: null,
       pedigreeMapByHorseKey: new Map(),
       pedigree: {
         sire: "",
@@ -1664,101 +1673,260 @@
       state.horseNameIndex = sorted;
       state.horseNormIndex = sorted.map(name => ({ name, norm: normKey(name) }));
     }
+	
+	function normalizePreformattedHorseRecords(rawRecords, horseName, pedObj = null) {
+      if (!Array.isArray(rawRecords)) return [];
+      const hName = cleanStr(horseName);
+      const hKey = normKey(hName);
+      const ped = pedObj ? parsePedigreeObj(pedObj) : null;
+      const out = [];
 
+      for (let i = 0; i < rawRecords.length; i++) {
+        const r = rawRecords[i];
+        if (!r || typeof r !== "object") continue;
+        const raceId = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
+        const dateInfo = extractRaceDateFromRaceId(raceId);
+        const ymd = cleanStr(r.ymd) || dateInfo.ymd;
+        const dateFormatted = cleanStr(r.dateFormatted) || dateInfo.formatted;
+        const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
+        const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
+        const distNum = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
+        const timeStr = cleanStr(r.time ?? r.TIME ?? "");
+        const timeSec = r.timeSec !== undefined ? r.timeSec : parseTimeToSeconds(timeStr);
+        const winnerName = cleanStr(r.winnerName ?? r.winner_name ?? "");
+        const timeDiff = cleanStr(r.timeDiff ?? r.time_diff ?? "");
+
+        out.push({
+          race_id: raceId,
+          ymd,
+          dateFormatted,
+          venue: cleanStr(r.venue ?? r.VENUE ?? r.KAISAI ?? ""),
+          surface: cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? ""),
+          baba: cleanStr(r.baba ?? r.BABA ?? r.track_condition ?? r.BABA_STATE ?? ""),
+          distance: distNum,
+          race_name: cleanStr(r.race_name ?? r.raceName ?? r.RACENM ?? ""),
+          horse_no: Number(r.horse_no ?? r.horseNo ?? r.HORSE_NO ?? r.UMABAN ?? 0) || 0,
+          horse_name: cleanStr(r.horse_name ?? r.horseName ?? r.UMANM ?? hName),
+          horseNameKey: hKey,
+          sire: cleanStr(r.sire ?? ped?.sire ?? ""),
+          bms: cleanStr(r.bms ?? ped?.bms ?? ""),
+          sireLineage: cleanStr(r.sireLineage ?? ped?.sireLineage ?? ""),
+          sireBmsLineage: cleanStr(r.sireBmsLineage ?? ped?.sireBmsLineage ?? ""),
+          bmsLineage: cleanStr(r.bmsLineage ?? ped?.bmsLineage ?? ""),
+          bmsBmsLineage: cleanStr(r.bmsBmsLineage ?? ped?.bmsBmsLineage ?? ""),
+          finish_rank: finishRank,
+          rankLabel: cleanStr(r.rankLabel) || formatRankLabel(finishRank),
+          jockey: cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? ""),
+          time: timeStr || "-",
+          timeSec,
+          winnerName: winnerName || "-",
+          timeDiff: timeDiff || "-"
+        });
+      }
+
+      out.sort((a, b) => {
+        if (b.ymd !== a.ymd) return b.ymd.localeCompare(a.ymd);
+        return b.race_id.localeCompare(a.race_id);
+      });
+      return out;
+    }
+
+    async function getHorseHistoryIndexMap() {
+      if (state.horseHistoryIndexMap instanceof Map) {
+        return state.horseHistoryIndexMap;
+      }
+      if (state.horseHistoryIndexPromise) {
+        return state.horseHistoryIndexPromise;
+      }
+      state.horseHistoryIndexPromise = (async () => {
+        const indexJson = await fetchGitHubJson(HORSE_HISTORY_INDEX_URL, false);
+        const map = new Map();
+        const horsesObj = indexJson && typeof indexJson === "object" && indexJson.horses && typeof indexJson.horses === "object"
+          ? indexJson.horses
+          : (indexJson && typeof indexJson === "object" ? indexJson : {});
+
+        for (const [rawKey, entry] of Object.entries(horsesObj)) {
+          if (!entry || typeof entry !== "object") continue;
+          const canonicalName = cleanStr(entry.horse_name || entry.horseName || rawKey);
+          const k = normKey(rawKey) || normKey(canonicalName);
+          if (!k) continue;
+          const partRel = cleanStr(entry.part || entry.file || "");
+          map.set(k, {
+            horse_name: canonicalName,
+            part: partRel,
+            pedigree: entry.pedigree ? parsePedigreeObj(entry.pedigree) : null
+          });
+        }
+        state.horseHistoryIndexMap = map;
+        return map;
+      })().finally(() => {
+        state.horseHistoryIndexPromise = null;
+      });
+      return state.horseHistoryIndexPromise;
+    }
+
+    async function readHorseCacheEntry(hKey) {
+      if (!hKey) return null;
+      if (state.horseHistoryMemoryCache.has(hKey)) {
+        return state.horseHistoryMemoryCache.get(hKey);
+      }
+      const idbEntry = await readIDBKey(HORSE_HISTORY_CACHE_DB_NAME, HORSE_HISTORY_CACHE_STORE, hKey);
+      if (idbEntry && typeof idbEntry === "object" && Array.isArray(idbEntry.records)) {
+        const normalized = {
+          horse_name: cleanStr(idbEntry.horse_name || hKey),
+          records: normalizePreformattedHorseRecords(idbEntry.records, idbEntry.horse_name || hKey, idbEntry.pedigree || null),
+          pedigree: idbEntry.pedigree ? parsePedigreeObj(idbEntry.pedigree) : null,
+          sourceLabel: cleanStr(idbEntry.sourceLabel || "horse_historyキャッシュ")
+        };
+        state.horseHistoryMemoryCache.set(hKey, normalized);
+        return normalized;
+      }
+      return null;
+    }
+
+    async function writeHorseCacheEntry(hKey, entry) {
+      if (!hKey || !entry) return;
+      state.horseHistoryMemoryCache.set(hKey, entry);
+      await writeIDBKey(HORSE_HISTORY_CACHE_DB_NAME, HORSE_HISTORY_CACHE_STORE, hKey, {
+        horse_name: entry.horse_name,
+        records: entry.records,
+        pedigree: entry.pedigree || null,
+        sourceLabel: entry.sourceLabel || "horse_historyキャッシュ",
+        cachedAt: Date.now()
+      });
+    }
+
+    async function fetchAndCacheHorseFromPart(horseName, metaEntry = null) {
+      const cleaned = cleanStr(horseName);
+      const hKey = normKey(cleaned);
+      if (!hKey) return null;
+
+      const cached = await readHorseCacheEntry(hKey);
+      if (cached) return cached;
+
+      if (state.horseHistoryPartLoadingPromises.has(hKey)) {
+        return state.horseHistoryPartLoadingPromises.get(hKey);
+      }
+
+      const promise = (async () => {
+        const indexMap = await getHorseHistoryIndexMap();
+        const idxInfo = metaEntry || indexMap.get(hKey) || null;
+        if (!idxInfo || !idxInfo.part) {
+          return null;
+        }
+
+        const partUrl = `./${idxInfo.part.replace(/^\.\//, "")}`;
+        const partJson = await fetchGitHubJson(partUrl, false);
+        const horsesMap = partJson && typeof partJson === "object" && partJson.horses && typeof partJson.horses === "object"
+          ? partJson.horses
+          : null;
+
+        if (!horsesMap) return null;
+
+        let horsePayload = horsesMap[hKey] || null;
+        if (!horsePayload) {
+          for (const [k, v] of Object.entries(horsesMap)) {
+            if (normKey(k) === hKey || normKey(v?.horse_name || v?.horseName || "") === hKey) {
+              horsePayload = v;
+              break;
+            }
+          }
+        }
+        if (!horsePayload || typeof horsePayload !== "object") return null;
+
+        const resolvedName = cleanStr(horsePayload.horse_name || horsePayload.horseName || idxInfo.horse_name || cleaned);
+        const mergedPed = mergePedigreeInfo(
+          idxInfo.pedigree || null,
+          horsePayload.pedigree ? parsePedigreeObj(horsePayload.pedigree) : null
+        );
+        const rawRecs = Array.isArray(horsePayload.records)
+          ? horsePayload.records
+          : (Array.isArray(horsePayload.history) ? horsePayload.history : []);
+        const formattedRecords = normalizePreformattedHorseRecords(rawRecs, resolvedName, mergedPed);
+
+        const entry = {
+          horse_name: resolvedName,
+          records: formattedRecords,
+          pedigree: mergedPed,
+          sourceLabel: `horse_history (${idxInfo.part.split("/").pop()})`
+        };
+
+        await writeHorseCacheEntry(hKey, entry);
+        return entry;
+      })().finally(() => {
+        state.horseHistoryPartLoadingPromises.delete(hKey);
+      });
+
+      state.horseHistoryPartLoadingPromises.set(hKey, promise);
+      return promise;
+    }
+
+    function applyHorseEntryToActiveState(horseName, entry, overridePed = null) {
+      const cleaned = cleanStr(entry?.horse_name || horseName);
+      const hKey = normKey(cleaned);
+      if (!hKey) return;
+
+      state.horseName = cleaned;
+      const mergedPed = mergePedigreeInfo(entry?.pedigree || null, overridePed || null);
+      if (mergedPed) {
+        state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), mergedPed));
+        state.activeHorsePedigreeOverride = mergedPed;
+      } else {
+        state.activeHorsePedigreeOverride = null;
+      }
+
+      const recs = Array.isArray(entry?.records) ? entry.records : [];
+      state.activeHorseRecords = recs;
+      state.records = recs;
+      state.recordsByHorseKey = new Map();
+      state.recordsByHorseKey.set(hKey, recs);
+      state.sourceLabel = entry?.sourceLabel || (recs.length > 0 ? "horse_historyキャッシュ" : "対象馬データなし");
+
+      const searchInput = document.getElementById("horseSearchInput");
+      if (searchInput) {
+        searchInput.value = cleaned;
+      }
+      const dropdown = document.getElementById("horseSuggestDropdown");
+      if (dropdown) {
+        dropdown.classList.add("hidden");
+      }
+      ensureHorseInSelector(cleaned);
+      updateActiveHorsePedigree(mergedPed);
+      populateFilterOptions();
+    }
+    
     async function loadAllData() {
       state.lastQueryString = window.location.search || "";
       const handoff = readHandoffPayload();
       if (handoff.updatedAt > state.lastHandoffUpdatedAt) {
         state.lastHandoffUpdatedAt = handoff.updatedAt;
       }
-      const hName = readHorseNameParam();
-      if (hName) state.horseName = hName;
+      const qPed = readQueryPedigreeParam();
+      const mergedParamPed = mergePedigreeInfo(handoff.pedigree, qPed);
 
-      state.records = [];
-      state.masterRows = [];
-      state.umaMasterRows = [];
-      state.recordsByHorseKey = new Map();
-      state.winnerMapAll = new Map();
-      state.secondMapAll = new Map();
-      state.sourceLabel = "未読込";
-
-      let masterRows = [];
-      let umaMasterRows = [];
-
-      const analyzerCache = await readIDBKey(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
-      if (analyzerCache) {
-        if (Array.isArray(analyzerCache.shutubaRaces) && analyzerCache.shutubaRaces.length > 0) {
-          state.shutubaRaces = analyzerCache.shutubaRaces;
-        }
-        if (Array.isArray(analyzerCache.compactMaster) && analyzerCache.compactMaster.length > 0) {
-          masterRows = analyzerCache.compactMaster;
-        }
-        if (Array.isArray(analyzerCache.compactUmaMaster) && analyzerCache.compactUmaMaster.length > 0) {
-          umaMasterRows = analyzerCache.compactUmaMaster;
-        }
-        if (Array.isArray(analyzerCache.compactOracleRecords) && analyzerCache.compactOracleRecords.length > 0) {
-          state.records = normalizeRecords(analyzerCache.compactOracleRecords);
-          state.sourceLabel = analyzerCache.oracleFileName || "分析画面キャッシュ";
-        } else if (analyzerCache.rawOracleData) {
-          const normRaw = normalizeOracleDB(analyzerCache.rawOracleData);
-          if (Array.isArray(normRaw.master) && normRaw.master.length > 0) {
-            masterRows = normRaw.master;
-          }
-          if (Array.isArray(normRaw.umaMaster) && normRaw.umaMaster.length > 0) {
-            umaMasterRows = normRaw.umaMaster;
-          }
-          if (normRaw.records.length > 0) {
-            state.records = normalizeRecords(normRaw.records);
-            state.sourceLabel = analyzerCache.oracleFileName || "分析画面キャッシュ";
-          }
-        }
-      }
-
-      const sharedCache = await readIDBKey(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE, SHARED_ORACLE_KEY);
-      if (sharedCache) {
-        if (!masterRows.length && Array.isArray(sharedCache.horse_master) && sharedCache.horse_master.length > 0) {
-          masterRows = sharedCache.horse_master;
-        }
-        if (!umaMasterRows.length && Array.isArray(sharedCache.uma_master) && sharedCache.uma_master.length > 0) {
-          umaMasterRows = sharedCache.uma_master;
-        }
-        if (state.records.length === 0 && Array.isArray(sharedCache.race_records) && sharedCache.race_records.length > 0) {
-          state.records = normalizeRecords(sharedCache.race_records);
-          state.sourceLabel = sharedCache.fileName || "共有実績キャッシュ";
-        }
-      }
-
-      state.masterRows = masterRows;
-      state.umaMasterRows = umaMasterRows;
-
-      rebuildLookupMaps();
-      rebuildPedigreeIndex(masterRows, umaMasterRows);
-      rebuildHorseNameIndex();
-      populateHorseSelector();
-      const searchInput = document.getElementById("horseSearchInput");
-      if (searchInput && state.horseName) {
-        searchInput.value = state.horseName;
-      }
-      restoreFiltersFromStorage();
-      populateFilterOptions();
+      let targetHorse = readHorseNameParam();
+      let targetPed = mergedParamPed;
       if (state.pendingHorseSelection && state.pendingHorseSelection.horseName) {
-        const pending = state.pendingHorseSelection;
+        targetHorse = state.pendingHorseSelection.horseName;
+        targetPed = mergePedigreeInfo(mergedParamPed, state.pendingHorseSelection.pedigree);
         state.pendingHorseSelection = null;
-        state.horseName = pending.horseName;
-        if (pending.pedigree) {
-          const hKey = normKey(pending.horseName);
-          state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), pending.pedigree));
-        }
-        const sInput = document.getElementById("horseSearchInput");
-        if (sInput) sInput.value = state.horseName;
-        ensureHorseInSelector(state.horseName);
-        updateActiveHorsePedigree(pending.pedigree);
       }
-      renderHorseHistory(true);
+
+      restoreFiltersFromStorage();
+      if (targetHorse) {
+        await activateHorseFromCacheOrHistory(targetHorse, targetPed, true);
+      } else {
+        state.records = [];
+        state.activeHorseRecords = [];
+        state.recordsByHorseKey = new Map();
+        state.sourceLabel = "未読込";
+        populateFilterOptions();
+        renderHorseHistory(true);
+      }
       state.isMemoryLoaded = true;
       syncFixedLayoutOffsets();
     }
-
+    
     function ensureHorseInSelector(horseName) {
       const cleaned = cleanStr(horseName);
       if (!cleaned) return;
@@ -1776,53 +1944,42 @@
     let isApplyingHandoffHorse = false;
 
     function applyHandoffHorseIfUpdated() {
-      if (!state.isMemoryLoaded || isApplyingHandoffHorse) return false;
-      isApplyingHandoffHorse = true;
-      try {
-        const currentQuery = window.location.search || "";
-        const queryChanged = currentQuery !== state.lastQueryString;
-        if (queryChanged) {
-          state.lastQueryString = currentQuery;
-        }
-
-        const handoff = readHandoffPayload();
-        const qHorse = readQueryHorseName();
-        const hasNewHandoff = Boolean(handoff.horseName) && (
-          (handoff.updatedAt > 0 && handoff.updatedAt > state.lastHandoffUpdatedAt) ||
-          (handoff.updatedAt === 0 && normKey(handoff.horseName) !== normKey(state.horseName))
-        );
-
-        let nextHorse = "";
-        let nextPed = null;
-
-        if (hasNewHandoff) {
-          if (handoff.updatedAt > 0) {
-            state.lastHandoffUpdatedAt = handoff.updatedAt;
-          }
-          nextHorse = handoff.horseName;
-          nextPed = handoff.pedigree;
-        } else if (queryChanged && qHorse) {
-          nextHorse = qHorse;
-          nextPed = readQueryPedigreeParam();
-        } else {
-          return false;
-        }
-
-        if (!nextHorse) return false;
-        const sameHorse = normKey(nextHorse) === normKey(state.horseName);
-        if (sameHorse && !hasNewHandoff && !queryChanged) return false;
-
-        if (nextPed) {
-          const hKey = normKey(nextHorse);
-          const existingPed = state.pedigreeMapByHorseKey.get(hKey);
-          state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(existingPed, nextPed));
-        }
-
-        selectOfficialHorse(nextHorse, true);
-        return true;
-      } finally {
-        isApplyingHandoffHorse = false;
+      if (!state.isMemoryLoaded) return false;
+      const currentQuery = window.location.search || "";
+      const queryChanged = currentQuery !== state.lastQueryString;
+      if (queryChanged) {
+        state.lastQueryString = currentQuery;
       }
+
+      const handoff = readHandoffPayload();
+      const qHorse = readQueryHorseName();
+      const hasNewHandoff = Boolean(handoff.horseName) && (
+        (handoff.updatedAt > 0 && handoff.updatedAt !== state.lastHandoffUpdatedAt) ||
+        (handoff.updatedAt === 0 && normKey(handoff.horseName) !== normKey(state.horseName))
+      );
+
+      let nextHorse = "";
+      let nextPed = null;
+
+      if (hasNewHandoff) {
+        if (handoff.updatedAt > 0) {
+          state.lastHandoffUpdatedAt = handoff.updatedAt;
+        }
+        nextHorse = handoff.horseName;
+        nextPed = handoff.pedigree;
+      } else if (queryChanged && qHorse) {
+        nextHorse = qHorse;
+        nextPed = readQueryPedigreeParam();
+      } else {
+        return false;
+      }
+
+      if (!nextHorse) return false;
+      const sameHorse = normKey(nextHorse) === normKey(state.horseName);
+      if (sameHorse && !hasNewHandoff && !queryChanged) return false;
+
+      void activateHorseFromCacheOrHistory(nextHorse, nextPed, false);
+      return true;
     }
 
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
@@ -2051,13 +2208,39 @@
         });
       });
     }
+	
+	async function activateHorseFromCacheOrHistory(name, overridePed = null, shouldSyncLayout = false) {
+      const cleaned = cleanStr(name);
+      if (!cleaned) return;
+      const hKey = normKey(cleaned);
 
+      // まず保存済みキャッシュを確認（あれば再取得・再計算せず即表示）
+      const cached = await readHorseCacheEntry(hKey);
+      if (cached) {
+        applyHorseEntryToActiveState(cleaned, cached, overridePed);
+        renderHorseHistory(shouldSyncLayout);
+        return;
+      }
+
+      // 未キャッシュ時のみ horse_history フォルダから対象馬のチャンクを取得してキャッシュ保存
+      const fetched = await fetchAndCacheHorseFromPart(cleaned, null);
+      if (fetched) {
+        applyHorseEntryToActiveState(cleaned, fetched, overridePed);
+      } else {
+        applyHorseEntryToActiveState(cleaned, {
+          horse_name: cleaned,
+          records: [],
+          pedigree: overridePed || null,
+          sourceLabel: "horse_history未登録"
+        }, overridePed);
+      }
+      renderHorseHistory(shouldSyncLayout);
+    }
+    
     function selectOfficialHorse(name, hideDropdown = false) {
       const cleaned = cleanStr(name);
       if (!cleaned) return;
       state.horseName = cleaned;
-      updateActiveHorsePedigree();
-      ensureHorseInSelector(cleaned);
       const searchInput = document.getElementById("horseSearchInput");
       if (searchInput && hideDropdown) {
         searchInput.value = cleaned;
@@ -2066,7 +2249,7 @@
         const dropdown = document.getElementById("horseSuggestDropdown");
         if (dropdown) dropdown.classList.add("hidden");
       }
-      renderHorseHistory(false);
+      void activateHorseFromCacheOrHistory(cleaned, null, false);
     }
 
     function populateFilterOptions() {
@@ -2304,12 +2487,15 @@
         const r = horseRows[i];
         const winner = r.race_id ? state.winnerMapAll.get(r.race_id) : null;
         const second = r.race_id ? state.secondMapAll.get(r.race_id) : null;
-        const winnerName = winner?.horse_name || "-";
+        const winnerName = r.winnerName && r.winnerName !== "-" ? r.winnerName : (winner?.horse_name || "-");
         const winnerSec = winner ? (winner.timeSec ?? null) : null;
         const secondSec = second ? (second.timeSec ?? null) : null;
         const horseSec = r.timeSec ?? null;
         const timeText = formatTimeDisplay(r.time);
-        const timeDiffText = formatTimeDiff(horseSec, winnerSec, secondSec, r.finish_rank, r.rawTimeDiff);
+        const timeDiffText = r.timeDiff && r.timeDiff !== "-"
+          ? r.timeDiff
+          : formatTimeDiff(horseSec, winnerSec, secondSec, r.finish_rank, r.rawTimeDiff);
+
         const rankClass = getRankBadgeClass(r.finish_rank);
         const rankText = formatRankLabel(r.finish_rank);
         const distText = r.distance > 0 ? `${r.distance}m` : "-";
@@ -2337,22 +2523,16 @@
     function handleIncomingHorseSelection(horseName, pedObj = null) {
       const cleaned = cleanStr(horseName);
       if (!cleaned) return;
-      state.horseName = cleaned;
-      let mergedPed = null;
-      if (pedObj && typeof pedObj === "object") {
-        const hKey = normKey(cleaned);
-        const parsedPed = parsePedigreeObj(pedObj);
-        mergedPed = mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), parsedPed);
-        state.pedigreeMapByHorseKey.set(hKey, mergedPed);
-      }
+      const parsedPed = pedObj && typeof pedObj === "object" ? parsePedigreeObj(pedObj) : null;
       const searchInput = document.getElementById("horseSearchInput");
       if (searchInput) {
         searchInput.value = cleaned;
       }
       if (state.isMemoryLoaded) {
-        selectOfficialHorse(cleaned, true);
+        void activateHorseFromCacheOrHistory(cleaned, parsedPed, false);
       } else {
-        state.pendingHorseSelection = { horseName: cleaned, pedigree: mergedPed };
+        state.horseName = cleaned;
+        state.pendingHorseSelection = { horseName: cleaned, pedigree: parsedPed };
       }
     }
 

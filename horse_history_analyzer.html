@@ -846,10 +846,10 @@
     const SHARED_ORACLE_STORE = "oracle_store";
     const SHARED_ORACLE_KEY = "shared_oracle_dataset";
     const GITHUB_MANIFEST_URL = "./oracle_manifest.json";
-	const HORSE_HISTORY_INDEX_URL = "./horse_history/horses_index.json";
+    const HORSE_HISTORY_INDEX_URL = "./horse_history/horses_index.json";
     const HORSE_HISTORY_CACHE_DB_NAME = "HorseHistoryPerHorseDB_v1";
     const HORSE_HISTORY_CACHE_STORE = "horse_cache_store";
-	
+
     const state = {
       horseName: "",
       pendingHorseSelection: null,
@@ -1125,6 +1125,20 @@
       }
     }
 
+    async function writeIDBKey(dbName, storeName, key, value) {
+      try {
+        const db = await openDB(dbName, storeName);
+        return await new Promise(resolve => {
+          const tx = db.transaction(storeName, "readwrite");
+          tx.objectStore(storeName).put(value, key);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {
+        return false;
+      }
+    }
+
     function buildCompactSharedRecords(records) {
       return (records || []).map(r => ({
         race_id: r.race_id || "",
@@ -1200,6 +1214,7 @@
     async function clearAllCachedData() {
       try { localStorage.removeItem(LOCAL_ORACLE_FALLBACK_KEY); } catch (_) {}
       try { localStorage.removeItem(TENKAI_SHARED_SHUTUBA_KEY); } catch (_) {}
+      state.horseHistoryMemoryCache.clear();
       try {
         const db = await openDB(ANALYZER_DB_NAME, ANALYZER_STORE);
         await new Promise(resolve => {
@@ -1214,6 +1229,15 @@
         await new Promise(resolve => {
           const tx = sdb.transaction(SHARED_ORACLE_STORE, "readwrite");
           tx.objectStore(SHARED_ORACLE_STORE).clear();
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      } catch (_) {}
+      try {
+        const hdb = await openDB(HORSE_HISTORY_CACHE_DB_NAME, HORSE_HISTORY_CACHE_STORE);
+        await new Promise(resolve => {
+          const tx = hdb.transaction(HORSE_HISTORY_CACHE_STORE, "readwrite");
+          tx.objectStore(HORSE_HISTORY_CACHE_STORE).clear();
           tx.oncomplete = () => resolve(true);
           tx.onerror = () => resolve(false);
         });
@@ -1418,6 +1442,9 @@
       );
       combined = mergePedigreeInfo(combined, fromShutuba);
       combined = mergePedigreeInfo(combined, fromMap);
+      if (state.activeHorsePedigreeOverride) {
+        combined = mergePedigreeInfo(combined, state.activeHorsePedigreeOverride);
+      }
       if (overridePed) {
         combined = mergePedigreeInfo(combined, overridePed);
       }
@@ -1659,6 +1686,11 @@
         const arr = state.recordsByHorseKey.get(hKey);
         if (arr && arr[0]?.horse_name) set.add(arr[0].horse_name);
       }
+      if (state.horseHistoryIndexMap instanceof Map) {
+        for (const entry of state.horseHistoryIndexMap.values()) {
+          if (entry?.horse_name) set.add(entry.horse_name);
+        }
+      }
       for (const u of (state.umaMasterRows || [])) {
         const uName = cleanStr(u?.horse_name ?? u?.HORSE_NAME ?? u?.UMANM ?? u?.name ?? "");
         if (uName) set.add(uName);
@@ -1673,8 +1705,8 @@
       state.horseNameIndex = sorted;
       state.horseNormIndex = sorted.map(name => ({ name, norm: normKey(name) }));
     }
-	
-	function normalizePreformattedHorseRecords(rawRecords, horseName, pedObj = null) {
+
+    function normalizePreformattedHorseRecords(rawRecords, horseName, pedObj = null) {
       if (!Array.isArray(rawRecords)) return [];
       const hName = cleanStr(horseName);
       const hKey = normKey(hName);
@@ -1894,7 +1926,7 @@
       updateActiveHorsePedigree(mergedPed);
       populateFilterOptions();
     }
-    
+
     async function loadAllData() {
       state.lastQueryString = window.location.search || "";
       const handoff = readHandoffPayload();
@@ -1913,20 +1945,28 @@
       }
 
       restoreFiltersFromStorage();
-      if (targetHorse) {
-        await activateHorseFromCacheOrHistory(targetHorse, targetPed, true);
-      } else {
-        state.records = [];
-        state.activeHorseRecords = [];
-        state.recordsByHorseKey = new Map();
-        state.sourceLabel = "未読込";
+      try {
+        if (targetHorse) {
+          await activateHorseFromCacheOrHistory(targetHorse, targetPed, true);
+        } else {
+          state.records = [];
+          state.activeHorseRecords = [];
+          state.recordsByHorseKey = new Map();
+          state.sourceLabel = "未読込";
+          populateFilterOptions();
+          renderHorseHistory(true);
+        }
+      } catch (err) {
+        state.sourceLabel = "読込エラー";
         populateFilterOptions();
         renderHorseHistory(true);
+        showBanner(`初期データ読込中にエラーが発生しました: ${err?.message || err}`, "error");
+      } finally {
+        state.isMemoryLoaded = true;
+        syncFixedLayoutOffsets();
       }
-      state.isMemoryLoaded = true;
-      syncFixedLayoutOffsets();
     }
-    
+
     function ensureHorseInSelector(horseName) {
       const cleaned = cleanStr(horseName);
       if (!cleaned) return;
@@ -1940,8 +1980,6 @@
       }
       sel.value = cleaned;
     }
-
-    let isApplyingHandoffHorse = false;
 
     function applyHandoffHorseIfUpdated() {
       if (!state.isMemoryLoaded) return false;
@@ -2017,6 +2055,7 @@
     async function fetchGitHubJson(relativePath, forceRefresh = false) {
       const cleanPath = cleanStr(relativePath);
       if (!cleanPath) return null;
+      if (window.location.protocol === "file:") return null;
       if (navigator.onLine === false && !forceRefresh) return null;
       const targetUrl = forceRefresh
         ? `${cleanPath}${cleanPath.includes("?") ? "&" : "?"}t=${Date.now()}`
@@ -2037,7 +2076,12 @@
     }
 
     async function syncFromGitHubManifest(forceRefresh = false) {
-      if (window.location.protocol === "file:") return false;
+      if (window.location.protocol === "file:") {
+        if (forceRefresh) {
+          showBanner("ローカルファイル（file://）環境のためGitHub同期はスキップされました。JSON読込をご利用ください。", "info");
+        }
+        return false;
+      }
       if (navigator.onLine === false) {
         await loadAllData();
         showBanner("オフライン中のため、保存済みキャッシュからデータを読み込みました。", "info");
@@ -2127,7 +2171,12 @@
     }
 
     async function syncFromGitHubManifestWithNetworkCheck(forceRefresh = false) {
-      if (window.location.protocol === "file:") return false;
+      if (window.location.protocol === "file:") {
+        if (forceRefresh) {
+          showBanner("ローカルファイル（file://）環境のためGitHub同期はスキップされました。JSON読込をご利用ください。", "info");
+        }
+        return false;
+      }
       if (navigator.onLine === false) return syncFromGitHubManifest(forceRefresh);
       const permitted = await requestGitHubSyncConfirmation(forceRefresh);
       if (!permitted) {
@@ -2208,13 +2257,12 @@
         });
       });
     }
-	
-	async function activateHorseFromCacheOrHistory(name, overridePed = null, shouldSyncLayout = false) {
+
+    async function activateHorseFromCacheOrHistory(name, overridePed = null, shouldSyncLayout = false) {
       const cleaned = cleanStr(name);
       if (!cleaned) return;
       const hKey = normKey(cleaned);
 
-      // まず保存済みキャッシュを確認（あれば再取得・再計算せず即表示）
       const cached = await readHorseCacheEntry(hKey);
       if (cached) {
         applyHorseEntryToActiveState(cleaned, cached, overridePed);
@@ -2222,7 +2270,6 @@
         return;
       }
 
-      // 未キャッシュ時のみ horse_history フォルダから対象馬のチャンクを取得してキャッシュ保存
       const fetched = await fetchAndCacheHorseFromPart(cleaned, null);
       if (fetched) {
         applyHorseEntryToActiveState(cleaned, fetched, overridePed);
@@ -2236,7 +2283,7 @@
       }
       renderHorseHistory(shouldSyncLayout);
     }
-    
+
     function selectOfficialHorse(name, hideDropdown = false) {
       const cleaned = cleanStr(name);
       if (!cleaned) return;

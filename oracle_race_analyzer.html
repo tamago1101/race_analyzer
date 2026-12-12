@@ -1311,12 +1311,75 @@
       return `./horse_history_analyzer.html?${params.toString()}`;
     }
 
-    function saveHorseHandoffQuick(horseName, horseObj = null) {
+async function fetchHorseHistoryDisplayDataForName(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
-      if (!hName) return;
+      const hKey = normKey(hName);
       const ped = buildHorsePedigreePayload(horseObj || { horse_name: hName });
+      let horseHistoryIndex = null;
+      let horseDisplayRecords = null;
+      let mergedPed = {
+        sire: ped.sire || "",
+        bms: ped.bms || "",
+        sire_lineage: ped.sire_lineage || "",
+        sire_bms_lineage: ped.sire_bms_lineage || "",
+        bms_lineage: ped.bms_lineage || "",
+        bms_bms_lineage: ped.bms_bms_lineage || ""
+      };
+
+      if (hKey && window.location.protocol !== "file:" && navigator.onLine !== false) {
+        try {
+          const idxRes = await fetch("./horse_history/horses_index.json", { cache: "force-cache" });
+          if (idxRes.ok) {
+            horseHistoryIndex = await idxRes.json();
+            const entry = horseHistoryIndex?.horses?.[hKey];
+            if (entry) {
+              mergedPed = {
+                sire: mergedPed.sire || cleanStr(entry.pedigree?.sire || ""),
+                bms: mergedPed.bms || cleanStr(entry.pedigree?.bms || ""),
+                sire_lineage: mergedPed.sire_lineage || cleanStr(entry.pedigree?.sireLineage || entry.pedigree?.sire_lineage || ""),
+                sire_bms_lineage: mergedPed.sire_bms_lineage || cleanStr(entry.pedigree?.sireBmsLineage || entry.pedigree?.sire_bms_lineage || ""),
+                bms_lineage: mergedPed.bms_lineage || cleanStr(entry.pedigree?.bmsLineage || entry.pedigree?.bms_lineage || ""),
+                bms_bms_lineage: mergedPed.bms_bms_lineage || cleanStr(entry.pedigree?.bmsBmsLineage || entry.pedigree?.bms_bms_lineage || "")
+              };
+              if (entry.part) {
+                const partPath = `./${String(entry.part).replace(/^\.\//, "")}`;
+                const partRes = await fetch(partPath, { cache: "force-cache" });
+                if (partRes.ok) {
+                  const partJson = await partRes.json();
+                  const hData = partJson?.horses?.[hKey];
+                  if (hData && Array.isArray(hData.records)) {
+                    horseDisplayRecords = hData.records;
+                  }
+                  if (hData?.pedigree) {
+                    mergedPed = {
+                      sire: mergedPed.sire || cleanStr(hData.pedigree.sire || ""),
+                      bms: mergedPed.bms || cleanStr(hData.pedigree.bms || ""),
+                      sire_lineage: mergedPed.sire_lineage || cleanStr(hData.pedigree.sireLineage || hData.pedigree.sire_lineage || ""),
+                      sire_bms_lineage: mergedPed.sire_bms_lineage || cleanStr(hData.pedigree.sireBmsLineage || hData.pedigree.sire_bms_lineage || ""),
+                      bms_lineage: mergedPed.bms_lineage || cleanStr(hData.pedigree.bmsLineage || hData.pedigree.bms_lineage || ""),
+                      bms_bms_lineage: mergedPed.bms_bms_lineage || cleanStr(hData.pedigree.bmsBmsLineage || hData.pedigree.bms_bms_lineage || "")
+                    };
+                  }
+                }
+              }
+            }
+          }
+        } catch (_) {}
+      }
+
+      return {
+        ped: mergedPed,
+        horseHistoryIndex,
+        horseDisplayRecords
+      };
+    }
+
+    function writeHorseHandoffStoragePayload(horseName, ped, extra = {}) {
+      const hName = cleanStr(horseName);
+      if (!hName) return null;
+      const updatedAt = Date.now();
       const payload = {
-        updatedAt: Date.now(),
+        updatedAt,
         horse_name: hName,
         horseName: hName,
         sire: ped.sire,
@@ -1324,11 +1387,21 @@
         sire_lineage: ped.sire_lineage,
         sire_bms_lineage: ped.sire_bms_lineage,
         bms_lineage: ped.bms_lineage,
-        bms_bms_lineage: ped.bms_bms_lineage
+        bms_bms_lineage: ped.bms_bms_lineage,
+        ...(extra.horseHistoryIndex ? { horseHistoryIndex: extra.horseHistoryIndex } : {}),
+        ...(Array.isArray(extra.horseDisplayRecords) ? { horseDisplayRecords: extra.horseDisplayRecords } : {})
       };
       const serialized = JSON.stringify(payload);
       try { localStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
       try { sessionStorage.setItem(HANDOFF_STORAGE_KEY, serialized); } catch (_) {}
+      return { updatedAt, payload };
+    }
+
+    function saveHorseHandoffQuick(horseName, horseObj = null) {
+      const hName = cleanStr(horseName);
+      if (!hName) return;
+      const ped = buildHorsePedigreePayload(horseObj || { horse_name: hName });
+      writeHorseHandoffStoragePayload(hName, ped);
     }
 
     let horseHistoryOpenedWin = null;
@@ -1345,47 +1418,56 @@
       }
     }
 
-    function notifyHorseHistoryTarget(horseName, horseObj = null) {
+    function notifyHorseHistoryTarget(horseName, horseObj = null, extra = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
-      saveHorseHandoffQuick(hName, horseObj);
+      const ped = extra?.ped || buildHorsePedigreePayload(horseObj || { horse_name: hName });
+      const written = writeHorseHandoffStoragePayload(hName, ped, extra || {});
       const ch = getHorseHistoryChannel();
-      if (ch) {
+      if (ch && written) {
         try {
-          const ped = buildHorsePedigreePayload(horseObj || { horse_name: hName });
           ch.postMessage({
             type: "SELECT_HORSE",
-            updatedAt: Date.now(),
+            updatedAt: written.updatedAt,
             horse_name: hName,
             horseName: hName,
-            pedigree: ped
+            pedigree: ped,
+            ...(extra?.horseHistoryIndex ? { horseHistoryIndex: extra.horseHistoryIndex } : {}),
+            ...(Array.isArray(extra?.horseDisplayRecords) ? { horseDisplayRecords: extra.horseDisplayRecords } : {})
           });
         } catch (_) {}
       }
     }
 
-    function openHorseHistoryTab(horseName, horseObj = null) {
+    async function openHorseHistoryTab(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
-      notifyHorseHistoryTarget(hName, horseObj);
+      const initialPed = buildHorsePedigreePayload(horseObj || { horse_name: hName });
+      writeHorseHandoffStoragePayload(hName, initialPed);
 
       const targetUrl = "./horse_history_analyzer.html";
+      let targetWin = null;
       if (horseHistoryOpenedWin && !horseHistoryOpenedWin.closed) {
         try {
           horseHistoryOpenedWin.focus();
-          return;
+          targetWin = horseHistoryOpenedWin;
+        } catch (_) {}
+      }
+      if (!targetWin) {
+        try {
+          const winRef = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
+          if (winRef) {
+            horseHistoryOpenedWin = winRef;
+            targetWin = winRef;
+            try { winRef.focus(); } catch (_) {}
+          }
         } catch (_) {}
       }
 
-      try {
-        const winRef = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
-        if (winRef) {
-          horseHistoryOpenedWin = winRef;
-          try { winRef.focus(); } catch (_) {}
-        }
-      } catch (_) {}
+      const fetched = await fetchHorseHistoryDisplayDataForName(hName, horseObj);
+      notifyHorseHistoryTarget(hName, horseObj, fetched);
     }
-
+    
     function writePersonHandoffPayload(role, personName, race, horse) {
       try {
         const payload = {
@@ -2511,6 +2593,7 @@
         showBanner(`初期化エラー: ${err?.message || err}`, "error");
       }
     }
+    
 
     if (document.readyState === "loading") {
       window.addEventListener("DOMContentLoaded", initApp);

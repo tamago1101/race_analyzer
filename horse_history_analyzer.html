@@ -836,6 +836,7 @@
 
   <script>
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
+    const HORSE_HISTORY_CHANNEL_NAME = "horse_history_handoff_channel_v1";
     const TENKAI_SHARED_SHUTUBA_KEY = "tenkai_shared_shutuba_races_v1";
     const LOCAL_ORACLE_FALLBACK_KEY = "keiba_shared_oracle_ls_v1";
     const ANALYZER_DB_NAME = "OracleRaceAnalyzerDB_v1";
@@ -882,7 +883,8 @@
       },
       suggestIndex: -1,
       suggestTimer: null,
-      handoffPollTimer: null
+      handoffPollTimer: null,
+      broadcastChannel: null
     };
 
     function syncFixedLayoutOffsets() {
@@ -1555,7 +1557,8 @@
 
     function normalizeRecords(rawArr) {
       if (!Array.isArray(rawArr)) return [];
-      const out = [];
+      const out = new Array(rawArr.length);
+      let writeIdx = 0;
       for (let i = 0; i < rawArr.length; i++) {
         const r = rawArr[i];
         if (!r || typeof r !== "object") continue;
@@ -1570,7 +1573,7 @@
         const horseNameVal = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
         const raceNameVal = extractRaceNameField(r);
 
-        out.push({
+        out[writeIdx++] = {
           race_id: raceId,
           ymd: dateInfo.ymd,
           dateFormatted: dateInfo.formatted,
@@ -1593,8 +1596,9 @@
           time: timeVal,
           timeSec: parseTimeToSeconds(timeVal),
           rawTimeDiff: rawDiffVal
-        });
+        };
       }
+      out.length = writeIdx;
       return out;
     }
 
@@ -1744,13 +1748,25 @@
       if (!cleaned) return;
       const sel = document.getElementById("horseSelect");
       if (!sel) return;
-      if (!Array.from(sel.options).some(o => o.value === cleaned)) {
-        const opt = document.createElement("option");
-        opt.value = cleaned;
-        opt.textContent = cleaned;
-        sel.prepend(opt);
+      sel.innerHTML = `<option value="${cleaned}" selected>${cleaned}</option>`;
+    }
+
+    function handleIncomingHorseSelection(horseName, pedObj = null) {
+      const cleaned = cleanStr(horseName);
+      if (!cleaned) return;
+      state.horseName = cleaned;
+      if (pedObj && typeof pedObj === "object") {
+        const hKey = normKey(cleaned);
+        const parsedPed = parsePedigreeObj(pedObj);
+        state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), parsedPed));
       }
-      sel.value = cleaned;
+      const searchInput = document.getElementById("horseSearchInput");
+      if (searchInput) {
+        searchInput.value = cleaned;
+      }
+      if (state.isMemoryLoaded) {
+        selectOfficialHorse(cleaned, true);
+      }
     }
 
     function applyHandoffHorseIfUpdated() {
@@ -1958,7 +1974,6 @@
     }
 
     function populateHorseSelector() {
-      const sel = document.getElementById("horseSelect");
       const countBadge = document.getElementById("availableHorseCountBadge");
       const allNames = getAllAvailableHorseNames();
 
@@ -1970,10 +1985,8 @@
         state.horseName = allNames[0];
       }
 
-      if (sel) {
-        const cur = state.horseName;
-        const opts = cur && !allNames.includes(cur) ? [cur, ...allNames] : allNames;
-        sel.innerHTML = opts.map(n => `<option value="${n}" ${n === cur ? "selected" : ""}>${n}</option>`).join("");
+      if (state.horseName) {
+        ensureHorseInSelector(state.horseName);
       }
     }
 
@@ -2308,13 +2321,26 @@
     }
 
     function startHandoffWatcher() {
+      if ("BroadcastChannel" in window && !state.broadcastChannel) {
+        try {
+          state.broadcastChannel = new BroadcastChannel(HORSE_HISTORY_CHANNEL_NAME);
+          state.broadcastChannel.onmessage = event => {
+            const data = event && event.data;
+            if (!data || data.type !== "SELECT_HORSE") return;
+            const ts = Number(data.updatedAt || 0) || 0;
+            if (ts > 0 && ts <= state.lastHandoffUpdatedAt) return;
+            if (ts > 0) state.lastHandoffUpdatedAt = ts;
+            handleIncomingHorseSelection(data.horse_name || data.horseName || "", data.pedigree || null);
+          };
+        } catch (_) {}
+      }
       if (state.handoffPollTimer) {
         clearInterval(state.handoffPollTimer);
       }
       state.handoffPollTimer = setInterval(() => {
         if (!state.isMemoryLoaded) return;
         applyHandoffHorseIfUpdated();
-      }, 250);
+      }, 400);
     }
 
     function setupEvents() {

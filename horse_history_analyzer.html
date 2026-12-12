@@ -1249,14 +1249,14 @@
         if (raw) {
           const p = JSON.parse(raw);
           if (p && typeof p === "object") {
+            const roleStr = cleanStr(p.role || "").toLowerCase();
+            if (p.source !== "horse_history" && (roleStr === "jockey" || roleStr === "trainer")) {
+              return { horseName: "", updatedAt: 0, pedigree: parsePedigreeObj(null) };
+            }
             return {
               horseName: cleanStr(p.horse_name || p.horseName || p.name || ""),
               updatedAt: Number(p.updatedAt || 0) || 0,
-              pedigree: parsePedigreeObj(p),
-              horseHistoryIndex: p.horseHistoryIndex || p.horsesIndex || p.horses_index || null,
-              horseDisplayRecords: Array.isArray(p.horseDisplayRecords)
-                ? p.horseDisplayRecords
-                : (Array.isArray(p.records) ? p.records : null)
+              pedigree: parsePedigreeObj(p)
             };
           }
         }
@@ -1772,106 +1772,57 @@
       }
       sel.value = cleaned;
     }
-    
-    function applyHandoffDisplayPayload(payload) {
-      if (!payload || typeof payload !== "object") return false;
-      let applied = false;
 
-      const idxObj = payload.horseHistoryIndex || payload.horsesIndex || payload.horses_index;
-      if (idxObj && typeof idxObj === "object" && idxObj.horses && typeof idxObj.horses === "object") {
-        for (const [k, info] of Object.entries(idxObj.horses)) {
-          if (!info || typeof info !== "object") continue;
-          const hKey = normKey(k) || normKey(info.horse_name);
-          if (!hKey) continue;
-          const ped = parsePedigreeObj(info.pedigree);
-          state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), ped));
-        }
-        applied = true;
-      }
+    let isApplyingHandoffHorse = false;
 
-      const targetName = cleanStr(payload.horse_name || payload.horseName || payload.name || "");
-      const targetKey = normKey(targetName);
-      const handedRecords = Array.isArray(payload.horseDisplayRecords)
-        ? payload.horseDisplayRecords
-        : (Array.isArray(payload.records) ? payload.records : null);
-
-      if (targetKey && Array.isArray(handedRecords) && handedRecords.length > 0) {
-        const normalizedHanded = normalizeRecords(handedRecords);
-        const existingRows = state.recordsByHorseKey.get(targetKey) || [];
-        const byKey = new Map();
-        for (const row of existingRows) {
-          byKey.set(`${row.ymd}_${row.race_id}_${row.horse_no}`, row);
-        }
-        for (const row of normalizedHanded) {
-          byKey.set(`${row.ymd}_${row.race_id}_${row.horse_no}`, {
-            ...row,
-            horse_name: row.horse_name || targetName,
-            horseNameKey: row.horseNameKey || targetKey
-          });
-        }
-        const mergedHorseRows = Array.from(byKey.values()).sort((a, b) => {
-          if (b.ymd !== a.ymd) return b.ymd.localeCompare(a.ymd);
-          return b.race_id.localeCompare(a.race_id);
-        });
-        state.recordsByHorseKey.set(targetKey, mergedHorseRows);
-
-        if (!state.horseNameIndex.includes(targetName)) {
-          state.horseNameIndex = [...state.horseNameIndex, targetName].sort((a, b) => a.localeCompare(b, "ja"));
-          state.horseNormIndex = state.horseNameIndex.map(name => ({ name, norm: normKey(name) }));
-          populateHorseSelector();
-        }
-        populateFilterOptions();
-        applied = true;
-      }
-
-      return applied;
-    }
-    
     function applyHandoffHorseIfUpdated() {
-      if (!state.isMemoryLoaded) return false;
-      const currentQuery = window.location.search || "";
-      const queryChanged = currentQuery !== state.lastQueryString;
-      if (queryChanged) {
-        state.lastQueryString = currentQuery;
-      }
-
-      const handoff = readHandoffPayload();
-      const qHorse = readQueryHorseName();
-      const hasNewHandoff = Boolean(handoff.horseName) && (
-        (handoff.updatedAt > 0 && handoff.updatedAt !== state.lastHandoffUpdatedAt) ||
-        (handoff.updatedAt === 0 && normKey(handoff.horseName) !== normKey(state.horseName))
-      );
-
-      let nextHorse = "";
-      let nextPed = null;
-
-      if (hasNewHandoff) {
-        applyHandoffDisplayPayload(data);
-		handleIncomingHorseSelection(data.horse_name || data.horseName || "", data.pedigree || null);
-        if (handoff.updatedAt > 0) {
-          state.lastHandoffUpdatedAt = handoff.updatedAt;
+      if (!state.isMemoryLoaded || isApplyingHandoffHorse) return false;
+      isApplyingHandoffHorse = true;
+      try {
+        const currentQuery = window.location.search || "";
+        const queryChanged = currentQuery !== state.lastQueryString;
+        if (queryChanged) {
+          state.lastQueryString = currentQuery;
         }
-        nextHorse = handoff.horseName;
-        nextPed = handoff.pedigree;
-      } else if (queryChanged && qHorse) {
-        nextHorse = qHorse;
-        nextPed = readQueryPedigreeParam();
-      } else {
-        return false;
+
+        const handoff = readHandoffPayload();
+        const qHorse = readQueryHorseName();
+        const hasNewHandoff = Boolean(handoff.horseName) && (
+          (handoff.updatedAt > 0 && handoff.updatedAt > state.lastHandoffUpdatedAt) ||
+          (handoff.updatedAt === 0 && normKey(handoff.horseName) !== normKey(state.horseName))
+        );
+
+        let nextHorse = "";
+        let nextPed = null;
+
+        if (hasNewHandoff) {
+          if (handoff.updatedAt > 0) {
+            state.lastHandoffUpdatedAt = handoff.updatedAt;
+          }
+          nextHorse = handoff.horseName;
+          nextPed = handoff.pedigree;
+        } else if (queryChanged && qHorse) {
+          nextHorse = qHorse;
+          nextPed = readQueryPedigreeParam();
+        } else {
+          return false;
+        }
+
+        if (!nextHorse) return false;
+        const sameHorse = normKey(nextHorse) === normKey(state.horseName);
+        if (sameHorse && !hasNewHandoff && !queryChanged) return false;
+
+        if (nextPed) {
+          const hKey = normKey(nextHorse);
+          const existingPed = state.pedigreeMapByHorseKey.get(hKey);
+          state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(existingPed, nextPed));
+        }
+
+        selectOfficialHorse(nextHorse, true);
+        return true;
+      } finally {
+        isApplyingHandoffHorse = false;
       }
-
-      if (!nextHorse) return false;
-      const sameHorse = normKey(nextHorse) === normKey(state.horseName);
-      if (sameHorse && !hasNewHandoff && !queryChanged) return false;
-
-      if (nextPed) {
-        const hKey = normKey(nextHorse);
-        const existingPed = state.pedigreeMapByHorseKey.get(hKey);
-        state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(existingPed, nextPed));
-      }
-
-      selectOfficialHorse(nextHorse, true);
-      return true;
     }
 
     function requestGitHubSyncConfirmation(isManualRefresh = true) {
@@ -2415,7 +2366,6 @@
             const ts = Number(data.updatedAt || 0) || 0;
             if (ts > 0 && ts <= state.lastHandoffUpdatedAt) return;
             if (ts > 0) state.lastHandoffUpdatedAt = ts;
-            applyHandoffDisplayPayload(data);
             handleIncomingHorseSelection(data.horse_name || data.horseName || "", data.pedigree || null);
           };
         } catch (_) {}
@@ -2426,7 +2376,7 @@
       state.handoffPollTimer = setInterval(() => {
         if (!state.isMemoryLoaded) return;
         applyHandoffHorseIfUpdated();
-      }, 400);
+      }, 1200);
     }
 
     function setupEvents() {

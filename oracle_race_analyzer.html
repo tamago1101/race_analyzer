@@ -399,6 +399,7 @@
     const MARK_ORDER_MAP = new Map(MARKS.slice(1).map((m, i) => [m, i]));
     const HANDOFF_STORAGE_KEY = "jockey_trainer_handoff";
     const SIRE_BMS_HANDOFF_STORAGE_KEY = "sire_bms_handoff";
+    const HORSE_HISTORY_CHANNEL_NAME = "horse_history_handoff_channel_v1";
     const JOCKEY_TRAINER_WINDOW_NAME = "jockey_trainer_analyzer_tab";
     const SIRE_BMS_WINDOW_NAME = "sire_bms_analyzer_tab";
     const HORSE_HISTORY_WINDOW_NAME = "horse_history_analyzer_tab";
@@ -1331,38 +1332,58 @@
     }
 
     let horseHistoryOpenedWin = null;
+    let horseHistoryBroadcastChannel = null;
+
+    function getHorseHistoryChannel() {
+      try {
+        if ("BroadcastChannel" in window && !horseHistoryBroadcastChannel) {
+          horseHistoryBroadcastChannel = new BroadcastChannel(HORSE_HISTORY_CHANNEL_NAME);
+        }
+        return horseHistoryBroadcastChannel;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function notifyHorseHistoryTarget(horseName, horseObj = null) {
+      const hName = cleanStr(horseName);
+      if (!hName) return;
+      saveHorseHandoffQuick(hName, horseObj);
+      const ch = getHorseHistoryChannel();
+      if (ch) {
+        try {
+          const ped = buildHorsePedigreePayload(horseObj || { horse_name: hName });
+          ch.postMessage({
+            type: "SELECT_HORSE",
+            updatedAt: Date.now(),
+            horse_name: hName,
+            horseName: hName,
+            pedigree: ped
+          });
+        } catch (_) {}
+      }
+    }
 
     function openHorseHistoryTab(horseName, horseObj = null) {
       const hName = cleanStr(horseName);
       if (!hName) return;
-      saveHorseHandoffQuick(hName, horseObj);
+      notifyHorseHistoryTarget(hName, horseObj);
+
       const targetUrl = "./horse_history_analyzer.html";
-      try {
-        if (horseHistoryOpenedWin && !horseHistoryOpenedWin.closed) {
-          let isTargetHref = false;
-          try {
-            const curHref = String(horseHistoryOpenedWin.location && horseHistoryOpenedWin.location.href || "");
-            isTargetHref = Boolean(curHref && curHref !== "about:blank" && curHref.includes("horse_history_analyzer.html"));
-          } catch (_) {
-            isTargetHref = true;
-          }
-          if (!isTargetHref) {
-            try { horseHistoryOpenedWin.location.href = targetUrl; } catch (_) {}
-          }
-          try { horseHistoryOpenedWin.focus(); } catch (_) {}
+      if (horseHistoryOpenedWin && !horseHistoryOpenedWin.closed) {
+        try {
+          horseHistoryOpenedWin.focus();
           return;
-        }
-      } catch (_) {}
+        } catch (_) {}
+      }
 
       try {
-        const openedWin = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
-        if (openedWin) {
-          horseHistoryOpenedWin = openedWin;
-          try { openedWin.focus(); } catch (_) {}
-          return;
+        const winRef = window.open(targetUrl, HORSE_HISTORY_WINDOW_NAME);
+        if (winRef) {
+          horseHistoryOpenedWin = winRef;
+          try { winRef.focus(); } catch (_) {}
         }
       } catch (_) {}
-      window.location.href = targetUrl;
     }
 
     function writePersonHandoffPayload(role, personName, race, horse) {
@@ -1672,11 +1693,9 @@
           const horseName = link.getAttribute("data-horse-name") || "";
           const hNo = Number(link.getAttribute("data-horse-no") || 0);
           const horseObj = (race.horses || []).find(x => Number(x.horse_no) === hNo) || { horse_name: horseName };
-          saveHorseHandoffQuick(horseName, horseObj);
-          if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
-            e.preventDefault();
-            openHorseHistoryTab(horseName, horseObj);
-          }
+          e.preventDefault();
+          e.stopPropagation();
+          openHorseHistoryTab(horseName, horseObj);
         });
       });
 

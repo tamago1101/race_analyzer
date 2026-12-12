@@ -849,9 +849,11 @@
 
     const state = {
       horseName: "",
+      pendingHorseSelection: null,
       lastHandoffUpdatedAt: 0,
       lastQueryString: "",
       isMemoryLoaded: false,
+      broadcastChannel: null,
       shutubaRaces: [],
       records: [],
       masterRows: [],
@@ -883,8 +885,7 @@
       },
       suggestIndex: -1,
       suggestTimer: null,
-      handoffPollTimer: null,
-      broadcastChannel: null
+      handoffPollTimer: null
     };
 
     function syncFixedLayoutOffsets() {
@@ -1557,8 +1558,7 @@
 
     function normalizeRecords(rawArr) {
       if (!Array.isArray(rawArr)) return [];
-      const out = new Array(rawArr.length);
-      let writeIdx = 0;
+      const out = [];
       for (let i = 0; i < rawArr.length; i++) {
         const r = rawArr[i];
         if (!r || typeof r !== "object") continue;
@@ -1573,7 +1573,7 @@
         const horseNameVal = cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
         const raceNameVal = extractRaceNameField(r);
 
-        out[writeIdx++] = {
+        out.push({
           race_id: raceId,
           ymd: dateInfo.ymd,
           dateFormatted: dateInfo.formatted,
@@ -1596,9 +1596,8 @@
           time: timeVal,
           timeSec: parseTimeToSeconds(timeVal),
           rawTimeDiff: rawDiffVal
-        };
+        });
       }
-      out.length = writeIdx;
       return out;
     }
 
@@ -1738,6 +1737,19 @@
       }
       restoreFiltersFromStorage();
       populateFilterOptions();
+      if (state.pendingHorseSelection && state.pendingHorseSelection.horseName) {
+        const pending = state.pendingHorseSelection;
+        state.pendingHorseSelection = null;
+        state.horseName = pending.horseName;
+        if (pending.pedigree) {
+          const hKey = normKey(pending.horseName);
+          state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), pending.pedigree));
+        }
+        const sInput = document.getElementById("horseSearchInput");
+        if (sInput) sInput.value = state.horseName;
+        ensureHorseInSelector(state.horseName);
+        updateActiveHorsePedigree(pending.pedigree);
+      }
       renderHorseHistory(true);
       state.isMemoryLoaded = true;
       syncFixedLayoutOffsets();
@@ -1748,25 +1760,13 @@
       if (!cleaned) return;
       const sel = document.getElementById("horseSelect");
       if (!sel) return;
-      sel.innerHTML = `<option value="${cleaned}" selected>${cleaned}</option>`;
-    }
-
-    function handleIncomingHorseSelection(horseName, pedObj = null) {
-      const cleaned = cleanStr(horseName);
-      if (!cleaned) return;
-      state.horseName = cleaned;
-      if (pedObj && typeof pedObj === "object") {
-        const hKey = normKey(cleaned);
-        const parsedPed = parsePedigreeObj(pedObj);
-        state.pedigreeMapByHorseKey.set(hKey, mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), parsedPed));
+      if (!Array.from(sel.options).some(o => o.value === cleaned)) {
+        const opt = document.createElement("option");
+        opt.value = cleaned;
+        opt.textContent = cleaned;
+        sel.prepend(opt);
       }
-      const searchInput = document.getElementById("horseSearchInput");
-      if (searchInput) {
-        searchInput.value = cleaned;
-      }
-      if (state.isMemoryLoaded) {
-        selectOfficialHorse(cleaned, true);
-      }
+      sel.value = cleaned;
     }
 
     function applyHandoffHorseIfUpdated() {
@@ -1974,6 +1974,7 @@
     }
 
     function populateHorseSelector() {
+      const sel = document.getElementById("horseSelect");
       const countBadge = document.getElementById("availableHorseCountBadge");
       const allNames = getAllAvailableHorseNames();
 
@@ -1985,8 +1986,10 @@
         state.horseName = allNames[0];
       }
 
-      if (state.horseName) {
-        ensureHorseInSelector(state.horseName);
+      if (sel) {
+        const cur = state.horseName;
+        const opts = cur && !allNames.includes(cur) ? [cur, ...allNames] : allNames;
+        sel.innerHTML = opts.map(n => `<option value="${n}" ${n === cur ? "selected" : ""}>${n}</option>`).join("");
       }
     }
 
@@ -2318,6 +2321,28 @@
         `;
       }
       tbody.innerHTML = htmlParts.join("");
+    }
+
+    function handleIncomingHorseSelection(horseName, pedObj = null) {
+      const cleaned = cleanStr(horseName);
+      if (!cleaned) return;
+      state.horseName = cleaned;
+      let mergedPed = null;
+      if (pedObj && typeof pedObj === "object") {
+        const hKey = normKey(cleaned);
+        const parsedPed = parsePedigreeObj(pedObj);
+        mergedPed = mergePedigreeInfo(state.pedigreeMapByHorseKey.get(hKey), parsedPed);
+        state.pedigreeMapByHorseKey.set(hKey, mergedPed);
+      }
+      const searchInput = document.getElementById("horseSearchInput");
+      if (searchInput) {
+        searchInput.value = cleaned;
+      }
+      if (state.isMemoryLoaded) {
+        selectOfficialHorse(cleaned, true);
+      } else {
+        state.pendingHorseSelection = { horseName: cleaned, pedigree: mergedPed };
+      }
     }
 
     function startHandoffWatcher() {

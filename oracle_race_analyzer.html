@@ -2391,20 +2391,20 @@
       return syncFromGitHubManifest(forceRefresh);
     }
 
-    async function fetchGitHubJson(relativePath, forceRefresh = false) {
+    async function fetchGitHubJson(relativePath, forceRefresh = false, bustCache = false) {
       const cleanPath = cleanStr(relativePath);
       if (!cleanPath) return null;
       if (navigator.onLine === false && !forceRefresh) return null;
-      const targetUrl = forceRefresh
+      const targetUrl = bustCache
         ? `${cleanPath}${cleanPath.includes("?") ? "&" : "?"}t=${Date.now()}`
         : cleanPath;
       try {
-        const res = await fetch(targetUrl, { cache: forceRefresh ? "reload" : "force-cache" });
+        const res = await fetch(targetUrl, { cache: forceRefresh ? "no-store" : "default" });
         if (!res.ok) return null;
         return parseJsonText(await res.text());
       } catch (_) {
         try {
-          const fallbackRes = await fetch(cleanPath, { cache: "force-cache" });
+          const fallbackRes = await fetch(cleanPath, { cache: "default" });
           if (!fallbackRes.ok) return null;
           return parseJsonText(await fallbackRes.text());
         } catch (__) {
@@ -2428,7 +2428,7 @@
 
       try {
         if (forceRefresh) showBanner("GitHub最新データ確認中...", "info");
-        const manifest = await fetchGitHubJson(GITHUB_MANIFEST_URL, forceRefresh);
+        const manifest = await fetchGitHubJson(GITHUB_MANIFEST_URL, forceRefresh, forceRefresh);
         if (!manifest || typeof manifest !== "object") {
           if (forceRefresh) showBanner("oracle_manifest.json が見つかりません", "error");
           return false;
@@ -2437,7 +2437,7 @@
         let updatedAnything = false;
         const shutubaFile = cleanStr(manifest.shutuba_file || "shutuba.json");
         if (shutubaFile) {
-          const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh);
+          const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh, false);
           if (shutubaRaw) {
             const normalizedShutuba = normalizeShutubaJSON(shutubaRaw);
             if (normalizedShutuba.length > 0) {
@@ -2478,7 +2478,7 @@
             showBanner(`実績データ取得中（${i + 1}/${fetchTargets.length}）...`, "info");
             await yieldToMainThread();
 
-            const partRaw = await fetchGitHubJson(`./${fname.replace(/^\.\//, "")}`, forceRefresh);
+            const partRaw = await fetchGitHubJson(`./${fname.replace(/^\.\//, "")}`, forceRefresh, false);
             if (!partRaw) continue;
             const normPart = normalizeOracleDB(partRaw);
             if (normPart.records.length > 0) mergedRecords.push(...normPart.records);

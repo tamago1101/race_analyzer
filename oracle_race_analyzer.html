@@ -1897,27 +1897,75 @@
       }
     }
 
+    function deleteIndexedDbSafe(dbName) {
+      if (!("indexedDB" in window) || !window.indexedDB || !dbName) return Promise.resolve(false);
+      return new Promise(resolve => {
+        try {
+          const req = indexedDB.deleteDatabase(dbName);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+          req.onblocked = () => resolve(false);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    }
+
     async function clearAllCachedData() {
-      try { localStorage.removeItem(LOCAL_ORACLE_FALLBACK_KEY); } catch (_) {}
-      try { localStorage.removeItem(TENKAI_SHARED_SHUTUBA_KEY); } catch (_) {}
+      const lsKeys = [
+        LOCAL_ORACLE_FALLBACK_KEY,
+        TENKAI_SHARED_SHUTUBA_KEY,
+        HANDOFF_STORAGE_KEY,
+        SIRE_BMS_HANDOFF_STORAGE_KEY
+      ];
+      for (const k of lsKeys) {
+        try { localStorage.removeItem(k); } catch (_) {}
+      }
+      try { sessionStorage.clear(); } catch (_) {}
+
+      if ("caches" in window && typeof caches?.keys === "function") {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        } catch (_) {}
+      }
+
       try {
         const db = await openAnalyzerDB();
         await new Promise(resolve => {
           const tx = db.transaction(IDB_STORE, "readwrite");
           tx.objectStore(IDB_STORE).clear();
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => resolve(false);
+          tx.oncomplete = () => { try { db.close(); } catch (_) {} resolve(true); };
+          tx.onerror = () => { try { db.close(); } catch (_) {} resolve(false); };
         });
       } catch (_) {}
+
       try {
         const sdb = await openAnalyzerDB(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE);
         await new Promise(resolve => {
           const tx = sdb.transaction(SHARED_ORACLE_STORE, "readwrite");
           tx.objectStore(SHARED_ORACLE_STORE).clear();
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => resolve(false);
+          tx.oncomplete = () => { try { sdb.close(); } catch (_) {} resolve(true); };
+          tx.onerror = () => { try { sdb.close(); } catch (_) {} resolve(false); };
         });
       } catch (_) {}
+
+      let dbNames = [IDB_NAME, SHARED_ORACLE_DB_NAME, "HorseHistoryPerHorseDB_v1"];
+      if (typeof indexedDB.databases === "function") {
+        try {
+          const found = await indexedDB.databases();
+          const extra = (found || []).map(d => d && d.name).filter(Boolean);
+          dbNames = Array.from(new Set([...dbNames, ...extra]));
+        } catch (_) {}
+      }
+
+      await Promise.all(dbNames.map(name => deleteIndexedDbSafe(name)));
+
+      state.compactOracleCache = null;
+      state.compactMasterCache = null;
+      state.compactUmaMasterCache = null;
+      state.oracleIndex = null;
+      state.marksByRace = {};
     }
 
     function buildExportText() {

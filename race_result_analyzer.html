@@ -392,6 +392,12 @@
             <span>母父系（BRSIRELINEA）を表示</span>
           </label>
 
+          <!-- 常時表示：リンクをChromeで開く切替チェックボックス（OFF時は通常リンクとして開く） -->
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer select-none transition">
+            <input type="checkbox" id="openLinksInChromeToggle" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
+            <span>リンクをChromeで開く</span>
+          </label>
+
           <!-- 上部コントロール群の表示切替ボタン -->
           <button id="toggleTopControlsBtn" type="button" aria-expanded="true" aria-controls="topControlsBar"
                   class="bar-toggle-btn bar-toggle-btn-dark">
@@ -2018,6 +2024,20 @@
 
   <script>
     (function initRaceMediaAndJraLinks() {
+      const CHROME_LINK_PREF_KEY = "race_result_analyzer_open_in_chrome_v1";
+      const chromeToggleEl = document.getElementById("openLinksInChromeToggle");
+      if (chromeToggleEl) {
+        try {
+          chromeToggleEl.checked = localStorage.getItem(CHROME_LINK_PREF_KEY) === "1";
+        } catch (_) {
+          chromeToggleEl.checked = false;
+        }
+        chromeToggleEl.addEventListener("change", () => {
+          try {
+            localStorage.setItem(CHROME_LINK_PREF_KEY, chromeToggleEl.checked ? "1" : "0");
+          } catch (_) {}
+        });
+      }
       function buildMediaLinks(raceName, extra = {}) {
         const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim() || "競馬";
         const venue = String(extra.venue || "").replace(/\u3000/g, " ").trim();
@@ -2124,7 +2144,12 @@
 
         if (isIOS) {
           const chromeUrl = httpsUrl.replace(/^https:\/\//i, "googlechromes://").replace(/^http:\/\//i, "googlechrome://");
-          window.location.href = chromeUrl;
+          const a = document.createElement("a");
+          a.href = chromeUrl;
+          a.rel = "noopener noreferrer";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
           return;
         }
         if (isAndroid) {
@@ -2135,11 +2160,16 @@
         window.open(httpsUrl, "_blank", "noopener,noreferrer");
       }
 
+      function shouldOpenLinksInChrome() {
+        const cb = document.getElementById("openLinksInChromeToggle");
+        return Boolean(cb && cb.checked);
+      }
+
       document.addEventListener("click", e => {
-        const jraLink = e.target.closest(".jra-race-link");
-        if (jraLink) {
-          const targetUrl = jraLink.getAttribute("href");
-          if (targetUrl && /^https?:\/\//i.test(targetUrl)) {
+        const externalLink = e.target.closest(".jra-race-link, .ext-chrome-link");
+        if (externalLink) {
+          const targetUrl = externalLink.getAttribute("href");
+          if (shouldOpenLinksInChrome() && targetUrl && /^https?:\/\//i.test(targetUrl)) {
             e.preventDefault();
             e.stopPropagation();
             openUrlInChrome(targetUrl);

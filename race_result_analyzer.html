@@ -1335,9 +1335,14 @@
             const firstR = list[0];
             const metaInfo = `${firstR.venue || ""} ${firstR.courseLabel || ""}`.trim();
             const rawRaceId = normText(firstR.race_id || "");
-            const raceNoAttr = Number(firstR.race_no || 0) > 0 ? String(Number(firstR.race_no)) : "";
-            const jraLinkHtml = rawRaceId
-              ? `<a href="#" data-jra-race-id="${rawRaceId.replace(/"/g, "&quot;")}" data-race-no="${raceNoAttr}" class="jra-race-link ml-2 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-black underline shrink-0">JRAレース ↗</a>`
+            const jraCname = rawRaceId
+              ? (rawRaceId.startsWith("pw01sde") ? rawRaceId : `pw01sde${rawRaceId}`)
+              : "";
+            const jraUrl = jraCname
+              ? `https://jra.jp/JRADB/accessS.html?CNAME=${encodeURI(jraCname)}`
+              : "";
+            const jraLinkHtml = jraUrl
+              ? `<a href="${jraUrl}" target="_blank" rel="noopener noreferrer" class="jra-race-link ml-2 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-black underline shrink-0">JRAレース ↗</a>`
               : "";
             return `
               <div class="rounded-xl border border-slate-200 overflow-hidden">
@@ -2079,7 +2084,7 @@
         titleEl.textContent = `${cleanName}（YouTube・関連記事）`;
 
         ytListEl.innerHTML = youtubeLinks.map((item, idx) => `
-          <a href="${item.url}" data-ext-url="${item.url.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer" class="media-link-row yt-row ext-chrome-link">
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="media-link-row yt-row ext-chrome-link">
             <div class="min-w-0">
               <div class="text-xs font-black text-slate-900 truncate">${idx + 1}. ${item.title}</div>
               <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
@@ -2089,7 +2094,7 @@
         `).join("");
 
         artListEl.innerHTML = articleLinks.map((item, idx) => `
-          <a href="${item.url}" data-ext-url="${item.url.replace(/"/g, "&quot;")}" target="_blank" rel="noopener noreferrer" class="media-link-row ext-chrome-link">
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="media-link-row ext-chrome-link">
             <div class="min-w-0">
               <div class="text-xs font-black text-slate-900 truncate">${idx + 1}. ${item.title}</div>
               <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
@@ -2112,98 +2117,7 @@
       });
 
 
-      function isMobileDevice() {
-        const ua = navigator.userAgent || "";
-        const isSmallTouch =
-          (window.matchMedia && window.matchMedia("(max-width: 767px)").matches) &&
-          ("ontouchstart" in window || navigator.maxTouchPoints > 0);
-        return /iPhone|iPod|Android.*Mobile|Windows Phone|BlackBerry|BB10/i.test(ua) || isSmallTouch;
-      }
-
-      function buildJraRaceUrl(rawRaceId, recordObj = null) {
-        const cleanId = String(rawRaceId || "").replace(/\u3000/g, " ").trim();
-        if (!cleanId) return "";
-        const mobile = isMobileDevice();
-        const host = mobile ? "https://sp.jra.jp" : "https://jra.jp";
-        let cname = cleanId;
-
-        if (mobile) {
-          if (cname.startsWith("pw01sde")) {
-            cname = "sw01sde" + cname.slice("pw01sde".length);
-          } else if (!cname.startsWith("sw01sde")) {
-            cname = "sw01sde" + cname;
-          }
-          if (!cname.includes("/")) {
-            const rno = recordObj && Number(recordObj.race_no) > 0
-              ? String(Number(recordObj.race_no)).padStart(2, "0")
-              : "";
-            if (rno) {
-              cname = `${cname}/${rno}`;
-            }
-          }
-        } else {
-          if (cname.startsWith("sw01sde")) {
-            cname = "pw01sde" + cname.slice("sw01sde".length);
-          } else if (!cname.startsWith("pw01sde")) {
-            cname = "pw01sde" + cname;
-          }
-        }
-
-        return `${host}/JRADB/accessS.html?CNAME=${encodeURI(cname)}`;
-      }
-
-      function openUrlPreferChrome(url) {
-        if (!url) return;
-        const ua = navigator.userAgent || "";
-        const isIOS = /iPhone|iPad|iPod/i.test(ua);
-        const isAndroid = /Android/i.test(ua);
-
-        if (isIOS) {
-          const stripped = url.replace(/^https:\/\//i, "");
-          const chromeScheme = `googlechromes://${stripped}`;
-          const start = Date.now();
-          const fallbackTimer = setTimeout(() => {
-            if (Date.now() - start < 2200) {
-              window.open(url, "_blank", "noopener,noreferrer");
-            }
-          }, 900);
-          window.addEventListener("pagehide", () => clearTimeout(fallbackTimer), { once: true });
-          window.location.href = chromeScheme;
-          return;
-        }
-
-        if (isAndroid) {
-          const stripped = url.replace(/^https?:\/\//i, "");
-          const intentUrl = `intent://${stripped}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(url)};end`;
-          window.location.href = intentUrl;
-          return;
-        }
-
-        window.open(url, "_blank", "noopener,noreferrer");
-      }
-
       document.addEventListener("click", e => {
-        const jraLink = e.target.closest(".jra-race-link");
-        if (jraLink) {
-          e.preventDefault();
-          e.stopPropagation();
-          const rawRaceId = jraLink.getAttribute("data-jra-race-id") || "";
-          const raceNo = jraLink.getAttribute("data-race-no") || "";
-          const targetUrl = buildJraRaceUrl(rawRaceId, { race_no: raceNo });
-          if (targetUrl) openUrlPreferChrome(targetUrl);
-          return;
-        }
-        const extLink = e.target.closest(".ext-chrome-link");
-        if (extLink) {
-          const extUrl = extLink.getAttribute("data-ext-url") || extLink.getAttribute("href") || "";
-          if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent || "") && extUrl) {
-            e.preventDefault();
-            e.stopPropagation();
-            openUrlPreferChrome(extUrl);
-          }
-          return;
-        }
-
         const mediaBtn = e.target.closest(".race-media-popup-btn");
         if (mediaBtn) {
           e.preventDefault();

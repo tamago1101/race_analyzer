@@ -139,6 +139,7 @@
     .ml-1 { margin-left: 0.25rem; }
     .mb-1\.5 { margin-bottom: 0.375rem; }
     .mb-2 { margin-bottom: 0.5rem; }
+    .pt-0\.5 { padding-top: 0.125rem; }
     .pt-2 { padding-top: 0.5rem; }
     .pt-3 { padding-top: 0.75rem; }
     .pb-3 { padding-bottom: 0.75rem; }
@@ -167,6 +168,7 @@
     .flex-wrap { flex-wrap: wrap; }
     .items-center { align-items: center; }
     .items-start { align-items: flex-start; }
+    .items-end { align-items: flex-end; }
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
     .gap-1\.5 { gap: 0.375rem; }
@@ -176,6 +178,7 @@
     .gap-4 { gap: 1rem; }
     .gap-5 { gap: 1.25rem; }
     .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
     .space-y-2 > * + * { margin-top: 0.5rem; }
     .space-y-4 > * + * { margin-top: 1rem; }
     .space-y-5 > * + * { margin-top: 1.25rem; }
@@ -295,6 +298,81 @@
       background: rgba(245, 158, 11, 0.24);
       border-color: rgba(251, 191, 36, 0.8);
       color: #fef08a;
+    }
+
+    button, a[href], .race-media-popup-btn, #closeRaceMediaBtn, .media-link-row, .jra-race-link {
+      cursor: pointer;
+    }
+    .media-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.5);
+      backdrop-filter: blur(1px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .media-modal-card {
+      width: 100%;
+      max-width: 28rem;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
+      color: #0f172a;
+    }
+    .media-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .media-link-row:hover {
+      background: #eef2ff;
+      border-color: #a5b4fc;
+    }
+    .media-link-row.yt-row:hover {
+      background: #fff1f2;
+      border-color: #fda4af;
+    }
+
+    .gap-x-3 { column-gap: 0.75rem; }
+    .gap-x-4 { column-gap: 1rem; }
+    .gap-y-0\.5 { row-gap: 0.125rem; }
+    .gap-y-1 { row-gap: 0.25rem; }
+    .ml-2 { margin-left: 0.5rem; }
+    .mr-2 { margin-right: 0.5rem; }
+    .underline { text-decoration: underline; }
+    .text-emerald-800 { color: #065f46; }
+    .hover\:bg-emerald-100:hover { background-color: #d1fae5; }
+    .hover\:bg-indigo-100:hover { background-color: #e0e7ff; }
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background-color: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+    .meta-chip-label {
+      color: #64748b;
+      font-weight: 700;
     }
   </style>
 </head>
@@ -502,6 +580,7 @@
           bms: "ディープインパクト",
           jockey: "C.ルメール",
           trainer: "木村 哲也",
+          time: "2:23.5",
           finish_rank: 1
         },
         {
@@ -520,6 +599,7 @@
           bms: "Vindication",
           jockey: "川田 将雅",
           trainer: "友道 康夫",
+          time: "2:23.7",
           finish_rank: 2
         },
         {
@@ -538,6 +618,7 @@
           bms: "キングカメハメハ",
           jockey: "武 豊",
           trainer: "国枝 栄",
+          time: "2:23.9",
           finish_rank: 3
         },
         {
@@ -556,6 +637,7 @@
           bms: "Vindication",
           jockey: "C.ルメール",
           trainer: "友道 康夫",
+          time: "2:25.1",
           finish_rank: 2
         }
       ],
@@ -714,6 +796,7 @@
         const bms = normText(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
         const jockey = normText(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
         const trainer = normText(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
+        const timeStr = normText(r.time ?? r.TIME ?? "");
         const rankVal = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
         const finishRank = Number.isFinite(rankVal) && rankVal > 0 ? rankVal : 99;
         const year = extractYearStr(r);
@@ -742,6 +825,7 @@
           bms,
           jockey,
           trainer,
+          time: timeStr,
           sireLineage,
           sireBmsLineage,
           bmsLineage,
@@ -801,6 +885,7 @@
           const bms = normText(r.bms ?? r.BMS ?? r.BROODMARE ?? "");
           const jockey = normText(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? "");
           const trainer = normText(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
+          const timeStr = normText(r.time ?? r.TIME ?? "");
           const rankVal = Number(r.finish_rank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
           const finishRank = Number.isFinite(rankVal) && rankVal > 0 ? rankVal : 99;
           const year = extractYearStr(r);
@@ -829,6 +914,7 @@
             bms,
             jockey,
             trainer,
+            time: timeStr,
             sireLineage,
             sireBmsLineage,
             bmsLineage,
@@ -1197,12 +1283,10 @@
       const venueLabel = state.selectedVenue === "ALL" ? "全開催場" : state.selectedVenue;
       const courseLabel = state.selectedCourse === "ALL" ? "全馬場・距離" : state.selectedCourse;
 
-	if (summaryEl) {
+      if (summaryEl) {
         const safeRaceName = catalogItem.normRaceName.replace(/"/g, "&quot;");
-        const safeSampleName = (catalogItem.sampleRaceName || catalogItem.normRaceName).replace(/"/g, "&quot;");
         const safeVenue = (state.selectedVenue !== "ALL" ? state.selectedVenue : "").replace(/"/g, "&quot;");
         const safeCourse = (state.selectedCourse !== "ALL" ? state.selectedCourse : "").replace(/"/g, "&quot;");
-
         summaryEl.innerHTML = `
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
@@ -1210,7 +1294,6 @@
                 <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${catalogItem.normRaceName}</span>
                 <button type="button"
                         data-race-name="${safeRaceName}"
-                        data-sample-name="${safeSampleName}"
                         data-venue="${safeVenue}"
                         data-course="${safeCourse}"
                         class="race-media-popup-btn px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black transition shrink-0">
@@ -1228,7 +1311,7 @@
           </div>
         `;
       }
-      
+
       if (top3Badge) {
         top3Badge.textContent = `${top3Rows.length}頭`;
       }
@@ -1258,11 +1341,24 @@
           top3Container.innerHTML = noticeHtml + Array.from(groupedByYear.entries()).map(([yrLabel, list]) => {
             const firstR = list[0];
             const metaInfo = `${firstR.venue || ""} ${firstR.courseLabel || ""}`.trim();
+            const rawRaceId = normText(firstR.race_id || "");
+            const jraCname = rawRaceId
+              ? (rawRaceId.startsWith("pw01sde") ? rawRaceId : `pw01sde${rawRaceId}`)
+              : "";
+            const jraUrl = jraCname
+              ? `https://jra.jp/JRADB/accessS.html?CNAME=${encodeURI(jraCname)}`
+              : "";
+            const jraLinkHtml = jraUrl
+              ? `<a href="${jraUrl}" target="_blank" rel="noopener noreferrer" class="jra-race-link ml-2 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-black underline shrink-0">JRAレース ↗</a>`
+              : "";
             return `
               <div class="rounded-xl border border-slate-200 overflow-hidden">
-                <div class="bg-slate-100 px-3.5 py-2 flex items-center justify-between text-xs font-black text-slate-700">
+                <div class="bg-slate-100 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-black text-slate-700">
                   <span>${yrLabel} <span class="text-slate-500 font-bold ml-1">${metaInfo}</span></span>
-                  <span class="text-slate-500">${firstR.race_name}</span>
+                  <span class="flex flex-wrap items-center text-slate-500">
+                    <span>${firstR.race_name}</span>
+                    ${jraLinkHtml}
+                  </span>
                 </div>
                 <div class="divide-y divide-slate-100">
                   ${list.map(h => {
@@ -1282,6 +1378,11 @@
                             <div class="flex flex-wrap items-center gap-2">
                               <span class="text-sm font-black text-slate-900">${h.horse_name || "馬名不明"}</span>
                               ${h.horse_no ? `<span class="text-[11px] font-bold text-slate-400">(${h.horse_no}番)</span>` : ""}
+                            </div>
+                            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                              <span class="meta-chip"><span class="meta-chip-label">騎手:</span>${h.jockey || "-"}</span>
+                              <span class="meta-chip"><span class="meta-chip-label">調教師:</span>${h.trainer || "-"}</span>
+                              <span class="meta-chip"><span class="meta-chip-label">タイム:</span>${h.time || "-"}</span>
                             </div>
                             <div class="text-slate-700 font-bold">
                               <span class="text-indigo-700">父:</span> ${h.sire || "不明"}
@@ -1541,7 +1642,14 @@
             db.createObjectStore(IDB_STORE);
           }
         };
-        req.onsuccess = e => resolve(e.target.result);
+        req.onsuccess = e => {
+          activeAppDbRef = e.target.result;
+          activeAppDbRef.onversionchange = () => {
+            try { activeAppDbRef.close(); } catch (_) {}
+            activeAppDbRef = null;
+          };
+          resolve(activeAppDbRef);
+        };
         req.onerror = e => reject(e.target.error || new Error("IndexedDBオープン失敗"));
       });
     }
@@ -1580,18 +1688,67 @@
       }
     }
 
+    let activeAppDbRef = null;
+
     async function clearAllIDBCache() {
+      let allCleared = true;
+
       try {
+        if (activeAppDbRef) {
+          try { activeAppDbRef.close(); } catch (_) {}
+          activeAppDbRef = null;
+        }
         const db = await openAppDB();
-        return await new Promise((resolve, reject) => {
+        activeAppDbRef = db;
+        await new Promise((resolve, reject) => {
           const tx = db.transaction(IDB_STORE, "readwrite");
           tx.objectStore(IDB_STORE).clear();
           tx.oncomplete = () => resolve(true);
           tx.onerror = e => reject(e.target.error);
         });
-      } catch (err) {
-        return false;
+        try { db.close(); } catch (_) {}
+        activeAppDbRef = null;
+      } catch (_) {
+        allCleared = false;
       }
+
+      try {
+        if (window.indexedDB && typeof indexedDB.deleteDatabase === "function") {
+          await new Promise(resolve => {
+            const delReq = indexedDB.deleteDatabase(IDB_NAME);
+            delReq.onsuccess = () => resolve(true);
+            delReq.onerror = () => resolve(false);
+            delReq.onblocked = () => resolve(true);
+          });
+        }
+      } catch (_) {
+        allCleared = false;
+      }
+
+      try {
+        if (window.localStorage) {
+          localStorage.clear();
+        }
+      } catch (_) {
+        allCleared = false;
+      }
+
+      try {
+        if (window.sessionStorage) {
+          sessionStorage.clear();
+        }
+      } catch (_) {
+        allCleared = false;
+      }
+
+      try {
+        if ("caches" in window && typeof caches.keys === "function") {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (_) {}
+
+      return allCleared;
     }
 
     function applyNormalizedData(normalized, isCustom, fileName) {
@@ -1789,7 +1946,7 @@
       if (clearCacheBtn) {
         clearCacheBtn.addEventListener("click", async () => {
           await clearAllIDBCache();
-          showBanner("IndexedDBキャッシュを削除しました。", "info");
+          showBanner("IndexedDB・LocalStorage等のキャッシュを削除しました。", "info");
         });
       }
 
@@ -1835,55 +1992,6 @@
 
     init();
   </script>
-  <style>
-    .media-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(2, 6, 23, 0.5);
-      backdrop-filter: blur(1px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-    .media-modal-card {
-      width: 100%;
-      max-width: 28rem;
-      max-height: 86vh;
-      overflow-y: auto;
-      border-radius: 16px;
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
-      color: #0f172a;
-    }
-    .media-link-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 9px 11px;
-      border-radius: 12px;
-      border: 1px solid #e2e8f0;
-      background: #f8fafc;
-      text-decoration: none;
-      transition: all 0.15s ease;
-    }
-    .media-link-row:hover {
-      background: #eef2ff;
-      border-color: #a5b4fc;
-    }
-    .media-link-row.yt-row:hover {
-      background: #fff1f2;
-      border-color: #fda4af;
-    }
-    .race-media-popup-btn,
-	#closeRaceMediaBtn,
-	.media-link-row {
-	  cursor: pointer;
-	}
-  </style>
 
   <!-- レース YouTube・関連記事 統合ポップアップ -->
   <div id="raceMediaBackdrop" class="media-modal-backdrop hidden">
@@ -1916,7 +2024,7 @@
   </div>
 
   <script>
-    (function initRaceMediaPopup() {
+    (function initRaceMediaAndJraLinks() {
       function buildMediaLinks(raceName, extra = {}) {
         const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim() || "競馬";
         const venue = String(extra.venue || "").replace(/\u3000/g, " ").trim();
@@ -2016,18 +2124,19 @@
       });
 
       document.addEventListener("click", e => {
-        const btn = e.target.closest(".race-media-popup-btn");
-        if (!btn) return;
-        e.preventDefault();
-        e.stopPropagation();
-
-        openRaceMediaModal(
-          btn.getAttribute("data-race-name") || "",
-          {
-            venue: btn.getAttribute("data-venue") || "",
-            course: btn.getAttribute("data-course") || ""
-          }
-        );
+        const mediaBtn = e.target.closest(".race-media-popup-btn");
+        if (mediaBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          openRaceMediaModal(
+            mediaBtn.getAttribute("data-race-name") || "",
+            {
+              venue: mediaBtn.getAttribute("data-venue") || "",
+              course: mediaBtn.getAttribute("data-course") || ""
+            }
+          );
+          return;
+        }
       }, true);
     })();
   </script>

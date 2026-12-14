@@ -2117,7 +2117,36 @@
       });
 
 
+      function openUrlInChrome(httpsUrl) {
+        const ua = navigator.userAgent || "";
+        const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+
+        if (isIOS) {
+          const chromeUrl = httpsUrl.replace(/^https:\/\//i, "googlechromes://").replace(/^http:\/\//i, "googlechrome://");
+          window.location.href = chromeUrl;
+          return;
+        }
+        if (isAndroid) {
+          const withoutScheme = httpsUrl.replace(/^https?:\/\//i, "");
+          window.location.href = `intent://${withoutScheme}#Intent;scheme=https;package=com.android.chrome;end`;
+          return;
+        }
+        window.open(httpsUrl, "_blank", "noopener,noreferrer");
+      }
+
       document.addEventListener("click", e => {
+        const jraLink = e.target.closest(".jra-race-link");
+        if (jraLink) {
+          const targetUrl = jraLink.getAttribute("href");
+          if (targetUrl && /^https?:\/\//i.test(targetUrl)) {
+            e.preventDefault();
+            e.stopPropagation();
+            openUrlInChrome(targetUrl);
+          }
+          return;
+        }
+
         const mediaBtn = e.target.closest(".race-media-popup-btn");
         if (mediaBtn) {
           e.preventDefault();

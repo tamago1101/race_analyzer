@@ -1197,12 +1197,25 @@
       const venueLabel = state.selectedVenue === "ALL" ? "全開催場" : state.selectedVenue;
       const courseLabel = state.selectedCourse === "ALL" ? "全馬場・距離" : state.selectedCourse;
 
-      if (summaryEl) {
+	if (summaryEl) {
+        const safeRaceName = catalogItem.normRaceName.replace(/"/g, "&quot;");
+        const safeSampleName = (catalogItem.sampleRaceName || catalogItem.normRaceName).replace(/"/g, "&quot;");
+        const safeVenue = (state.selectedVenue !== "ALL" ? state.selectedVenue : "").replace(/"/g, "&quot;");
+        const safeCourse = (state.selectedCourse !== "ALL" ? state.selectedCourse : "").replace(/"/g, "&quot;");
+
         summaryEl.innerHTML = `
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${catalogItem.normRaceName}</span>
+                <button type="button"
+                        data-race-name="${safeRaceName}"
+                        data-sample-name="${safeSampleName}"
+                        data-venue="${safeVenue}"
+                        data-course="${safeCourse}"
+                        class="race-media-popup-btn px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black transition shrink-0">
+                  YouTube・関連記事
+                </button>
                 <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">${venueLabel}</span>
                 <span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 text-xs font-bold">${courseLabel}</span>
               </div>
@@ -1215,7 +1228,7 @@
           </div>
         `;
       }
-
+      
       if (top3Badge) {
         top3Badge.textContent = `${top3Rows.length}頭`;
       }
@@ -1821,6 +1834,202 @@
     }
 
     init();
+  </script>
+  <style>
+    .media-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(2, 6, 23, 0.5);
+      backdrop-filter: blur(1px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .media-modal-card {
+      width: 100%;
+      max-width: 28rem;
+      max-height: 86vh;
+      overflow-y: auto;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
+      color: #0f172a;
+    }
+    .media-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .media-link-row:hover {
+      background: #eef2ff;
+      border-color: #a5b4fc;
+    }
+    .media-link-row.yt-row:hover {
+      background: #fff1f2;
+      border-color: #fda4af;
+    }
+    .race-media-popup-btn,
+	#closeRaceMediaBtn,
+	.media-link-row {
+	  cursor: pointer;
+	}
+  </style>
+
+  <!-- レース YouTube・関連記事 統合ポップアップ -->
+  <div id="raceMediaBackdrop" class="media-modal-backdrop hidden">
+    <div id="raceMediaModal" role="dialog" aria-modal="true" aria-labelledby="raceMediaTitle" class="media-modal-card">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] font-black" style="color:#fbbf24; letter-spacing:0.06em;">YOUTUBE &amp; ARTICLES</div>
+          <h3 id="raceMediaTitle" class="text-sm font-black truncate" style="margin:0;">レース動画・関連記事</h3>
+        </div>
+        <button id="closeRaceMediaBtn" type="button"
+                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold transition shrink-0">
+          閉じる ✕
+        </button>
+      </div>
+      <div class="p-3.5 space-y-4">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-1.5 text-xs font-black text-rose-700">
+            <span>▶ YouTube 検索</span>
+          </div>
+          <div id="raceMediaYoutubeList" class="space-y-1.5"></div>
+        </div>
+        <div class="space-y-1.5 border-t border-slate-200 pt-3">
+          <div class="flex items-center gap-1.5 text-xs font-black text-indigo-700">
+            <span>📰 関連記事・ニュース検索</span>
+          </div>
+          <div id="raceMediaArticleList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function initRaceMediaPopup() {
+      function buildMediaLinks(raceName, extra = {}) {
+        const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim() || "競馬";
+        const venue = String(extra.venue || "").replace(/\u3000/g, " ").trim();
+        const course = String(extra.course || "").replace(/\u3000/g, " ").trim();
+        const condText = `${venue}${course}`.trim();
+
+        const ytBase = `jra ${cleanName}`;
+        const youtubeLinks = [
+          {
+            title: "YouTube検索（jra レース名）",
+            meta: ytBase,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(ytBase)}`
+          },
+          {
+            title: "YouTube検索（過去レース・結果）",
+            meta: `${ytBase} 過去 レース`,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${ytBase} 過去 レース`)}`
+          },
+          {
+            title: condText ? "YouTube検索（条件・コース込み）" : "YouTube検索（調教・追い切り）",
+            meta: condText ? `${ytBase} ${condText}` : `${ytBase} 調教 追い切り`,
+            url: `https://www.youtube.com/results?search_query=${encodeURIComponent(
+              condText ? `${ytBase} ${condText}` : `${ytBase} 調教 追い切り`
+            )}`
+          }
+        ];
+
+        const articleLinks = [
+          {
+            title: "Google ニュース（直近記事）",
+            meta: `${cleanName} 競馬 ニュース`,
+            url: `https://www.google.com/search?q=${encodeURIComponent(`${cleanName} 競馬 ニュース`)}&tbm=nws`
+          },
+          {
+            title: "Google 検索（過去傾向・データ分析）",
+            meta: `${cleanName} 過去 傾向 データ 血統`,
+            url: `https://www.google.com/search?q=${encodeURIComponent(`${cleanName} 過去 傾向 データ 血統`)}`
+          },
+          {
+            title: "netkeiba ニュース検索",
+            meta: `site:news.netkeiba.com ${cleanName}`,
+            url: `https://www.google.com/search?q=${encodeURIComponent(`site:news.netkeiba.com ${cleanName}`)}`
+          }
+        ];
+
+        return { youtubeLinks, articleLinks };
+      }
+
+      function closeRaceMediaModal() {
+        const backdrop = document.getElementById("raceMediaBackdrop");
+        if (backdrop) backdrop.classList.add("hidden");
+      }
+
+      function openRaceMediaModal(raceName, extra = {}) {
+        const backdrop = document.getElementById("raceMediaBackdrop");
+        const titleEl = document.getElementById("raceMediaTitle");
+        const ytListEl = document.getElementById("raceMediaYoutubeList");
+        const artListEl = document.getElementById("raceMediaArticleList");
+        if (!backdrop || !titleEl || !ytListEl || !artListEl) return;
+
+        const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim() || "対象レース";
+        const { youtubeLinks, articleLinks } = buildMediaLinks(cleanName, extra);
+
+        titleEl.textContent = `${cleanName}（YouTube・関連記事）`;
+
+        ytListEl.innerHTML = youtubeLinks.map((item, idx) => `
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="media-link-row yt-row">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-slate-900 truncate">${idx + 1}. ${item.title}</div>
+              <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-white border border-rose-200 text-[11px] font-black text-rose-700 shrink-0">開く ↗</span>
+          </a>
+        `).join("");
+
+        artListEl.innerHTML = articleLinks.map((item, idx) => `
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="media-link-row">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-slate-900 truncate">${idx + 1}. ${item.title}</div>
+              <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-white border border-indigo-200 text-[11px] font-black text-indigo-700 shrink-0">開く ↗</span>
+          </a>
+        `).join("");
+
+        backdrop.classList.remove("hidden");
+      }
+
+      document.getElementById("closeRaceMediaBtn")?.addEventListener("click", closeRaceMediaModal);
+      document.getElementById("raceMediaBackdrop")?.addEventListener("click", e => {
+        if (e.target && e.target.id === "raceMediaBackdrop") {
+          closeRaceMediaModal();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeRaceMediaModal();
+      });
+
+      document.addEventListener("click", e => {
+        const btn = e.target.closest(".race-media-popup-btn");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        openRaceMediaModal(
+          btn.getAttribute("data-race-name") || "",
+          {
+            venue: btn.getAttribute("data-venue") || "",
+            course: btn.getAttribute("data-course") || ""
+          }
+        );
+      }, true);
+    })();
   </script>
 </body>
 </html>

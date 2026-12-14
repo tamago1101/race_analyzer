@@ -139,7 +139,6 @@
     .ml-1 { margin-left: 0.25rem; }
     .mb-1\.5 { margin-bottom: 0.375rem; }
     .mb-2 { margin-bottom: 0.5rem; }
-    .pt-0\.5 { padding-top: 0.125rem; }
     .pt-2 { padding-top: 0.5rem; }
     .pt-3 { padding-top: 0.75rem; }
     .pb-3 { padding-bottom: 0.75rem; }
@@ -168,7 +167,6 @@
     .flex-wrap { flex-wrap: wrap; }
     .items-center { align-items: center; }
     .items-start { align-items: flex-start; }
-    .items-end { align-items: flex-end; }
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
     .gap-1\.5 { gap: 0.375rem; }
@@ -178,7 +176,6 @@
     .gap-4 { gap: 1rem; }
     .gap-5 { gap: 1.25rem; }
     .space-y-1 > * + * { margin-top: 0.25rem; }
-    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
     .space-y-2 > * + * { margin-top: 0.5rem; }
     .space-y-4 > * + * { margin-top: 1rem; }
     .space-y-5 > * + * { margin-top: 1.25rem; }
@@ -580,7 +577,6 @@
           bms: "ディープインパクト",
           jockey: "C.ルメール",
           trainer: "木村 哲也",
-          time: "2:23.5",
           finish_rank: 1
         },
         {
@@ -599,7 +595,6 @@
           bms: "Vindication",
           jockey: "川田 将雅",
           trainer: "友道 康夫",
-          time: "2:23.7",
           finish_rank: 2
         },
         {
@@ -618,7 +613,6 @@
           bms: "キングカメハメハ",
           jockey: "武 豊",
           trainer: "国枝 栄",
-          time: "2:23.9",
           finish_rank: 3
         },
         {
@@ -637,7 +631,6 @@
           bms: "Vindication",
           jockey: "C.ルメール",
           trainer: "友道 康夫",
-          time: "2:25.1",
           finish_rank: 2
         }
       ],
@@ -1342,8 +1335,9 @@
             const firstR = list[0];
             const metaInfo = `${firstR.venue || ""} ${firstR.courseLabel || ""}`.trim();
             const rawRaceId = normText(firstR.race_id || "");
+            const raceNoAttr = Number(firstR.race_no || 0) > 0 ? String(Number(firstR.race_no)) : "";
             const jraLinkHtml = rawRaceId
-              ? `<a href="#" data-jra-race-id="${rawRaceId.replace(/"/g, "&quot;")}" class="jra-race-link ml-2 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-black underline shrink-0">JRAレース ↗</a>`
+              ? `<a href="#" data-jra-race-id="${rawRaceId.replace(/"/g, "&quot;")}" data-race-no="${raceNoAttr}" class="jra-race-link ml-2 px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-black underline shrink-0">JRAレース ↗</a>`
               : "";
             return `
               <div class="rounded-xl border border-slate-200 overflow-hidden">
@@ -2126,17 +2120,26 @@
         return /iPhone|iPod|Android.*Mobile|Windows Phone|BlackBerry|BB10/i.test(ua) || isSmallTouch;
       }
 
-      function buildJraRaceUrl(rawRaceId) {
-        const cleanId = String(rawRaceId || "").replace(/　/g, " ").trim();
+      function buildJraRaceUrl(rawRaceId, recordObj = null) {
+        const cleanId = String(rawRaceId || "").replace(/\u3000/g, " ").trim();
         if (!cleanId) return "";
         const mobile = isMobileDevice();
         const host = mobile ? "https://sp.jra.jp" : "https://jra.jp";
         let cname = cleanId;
+
         if (mobile) {
           if (cname.startsWith("pw01sde")) {
             cname = "sw01sde" + cname.slice("pw01sde".length);
           } else if (!cname.startsWith("sw01sde")) {
             cname = "sw01sde" + cname;
+          }
+          if (!cname.includes("/")) {
+            const rno = recordObj && Number(recordObj.race_no) > 0
+              ? String(Number(recordObj.race_no)).padStart(2, "0")
+              : "";
+            if (rno) {
+              cname = `${cname}/${rno}`;
+            }
           }
         } else {
           if (cname.startsWith("sw01sde")) {
@@ -2145,6 +2148,7 @@
             cname = "pw01sde" + cname;
           }
         }
+
         return `${host}/JRADB/accessS.html?CNAME=${encodeURI(cname)}`;
       }
 
@@ -2184,7 +2188,8 @@
           e.preventDefault();
           e.stopPropagation();
           const rawRaceId = jraLink.getAttribute("data-jra-race-id") || "";
-          const targetUrl = buildJraRaceUrl(rawRaceId);
+          const raceNo = jraLink.getAttribute("data-race-no") || "";
+          const targetUrl = buildJraRaceUrl(rawRaceId, { race_no: raceNo });
           if (targetUrl) openUrlPreferChrome(targetUrl);
           return;
         }
@@ -2212,6 +2217,8 @@
           );
           return;
         }
+
+
       }, true);
     })();
   </script>

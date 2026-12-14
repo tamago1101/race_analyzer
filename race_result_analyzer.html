@@ -275,13 +275,19 @@
     }
 
     .bar-toggle-btn {
-      padding: 4px 10px;
-      border-radius: 9999px;
+      padding: 2px 8px;
+      border-radius: 6px;
       font-size: 11px;
       font-weight: 900;
       cursor: pointer;
       transition: all 0.15s ease;
       white-space: nowrap;
+    }
+    .top-compact-btn, .top-compact-pill {
+      min-height: 24px !important;
+      line-height: 1.2 !important;
+      padding-top: 2px !important;
+      padding-bottom: 2px !important;
     }
     .bar-toggle-btn-dark {
       border: 1px solid rgba(255, 255, 255, 0.3);
@@ -374,53 +380,53 @@
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
-  <!-- 画面上部固定ヘッダー -->
+  <!-- 画面上部固定ヘッダー（iPhone等でも圧迫しないコンパクト設計） -->
   <header id="topFixedHeader" class="fixed-top-header">
-    <div class="max-w-7xl mx-auto px-4 py-2.5 space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2 min-w-0">
-          <h1 class="text-base sm:text-xl font-black tracking-tight text-white">
+    <div class="max-w-7xl mx-auto px-2.5 sm:px-4 py-1.5 space-y-1">
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <h1 class="text-sm sm:text-base font-black tracking-tight text-white truncate">
             レース名別 血統・系統分析
           </h1>
-          <span id="dataBadge" class="text-xs font-bold text-slate-300">サンプルデータ表示中</span>
+          <span id="dataBadge" class="text-[10px] sm:text-xs font-bold text-slate-300 truncate">サンプルデータ表示中</span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- 常時表示：母父系表示チェックボックス -->
-          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer select-none transition">
-            <input type="checkbox" id="showBmsLineageToggle" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
-            <span>母父系（BRSIRELINEA）を表示</span>
+        <div class="flex flex-wrap items-center gap-1">
+          <!-- 常時表示：母父系表示チェックボックス（コンパクト） -->
+          <label title="母父系（BRSIRELINEA）を表示" class="top-compact-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-bold cursor-pointer select-none transition">
+            <input type="checkbox" id="showBmsLineageToggle" class="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
+            <span>母父系表示</span>
           </label>
 
-          <!-- 常時表示：リンクをChromeで開く切替チェックボックス（OFF時は通常リンクとして開く） -->
-          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-bold cursor-pointer select-none transition">
-            <input type="checkbox" id="openLinksInChromeToggle" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
-            <span>リンクをChromeで開く</span>
+          <!-- 常時表示：リンクをChromeで開く切替チェックボックス（コンパクト） -->
+          <label title="外部リンクをChromeで開く（PCでもChrome起動を試行）" class="top-compact-pill inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-bold cursor-pointer select-none transition">
+            <input type="checkbox" id="openLinksInChromeToggle" class="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-400 cursor-pointer" />
+            <span>Chromeで開く</span>
           </label>
 
           <!-- 上部コントロール群の表示切替ボタン -->
           <button id="toggleTopControlsBtn" type="button" aria-expanded="true" aria-controls="topControlsBar"
-                  class="bar-toggle-btn bar-toggle-btn-dark">
-            上部メニュー: 表示中
+                  class="bar-toggle-btn bar-toggle-btn-dark top-compact-btn">
+            メニュー: 表示
           </button>
         </div>
       </div>
 
-      <!-- 表示切替対象：JSON読み込み、GitHub取得、キャッシュ削除、サンプルもどす -->
-      <div id="topControlsBar" class="flex flex-wrap items-center gap-2 text-xs pt-0.5">
-        <label class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer transition shadow-sm">
-          過去実績読込
+      <!-- 表示切替対象：JSON読み込み、GitHub取得、キャッシュ削除、サンプルもどす（コンパクト） -->
+      <div id="topControlsBar" class="flex flex-wrap items-center gap-1 text-[11px]">
+        <label class="top-compact-pill px-2 py-0.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-black cursor-pointer transition shadow-sm">
+          実績読込
           <input type="file" id="oracleJsonInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </label>
-        <span id="loadedFileName" class="text-slate-300 max-w-[180px] truncate">未選択</span>
-        <button id="syncGitHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
-          GitHub最新取得
+        <span id="loadedFileName" class="text-slate-300 text-[10px] max-w-[110px] sm:max-w-[180px] truncate">未選択</span>
+        <button id="syncGitHubBtn" type="button" class="top-compact-btn px-2 py-0.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
+          GitHub取得
         </button>
-        <button id="clearCacheBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
+        <button id="clearCacheBtn" type="button" class="top-compact-btn px-2 py-0.5 rounded-md bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
           キャッシュ削除
         </button>
-        <button id="resetSampleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
-          サンプルに戻す
+        <button id="resetSampleBtn" type="button" class="top-compact-btn px-2 py-0.5 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition">
+          サンプル戻す
         </button>
       </div>
     </div>
@@ -1781,7 +1787,7 @@
         if (!topControlsBar || !toggleTopControlsBtn) return;
         const willHide = !topControlsBar.classList.contains("hidden");
         topControlsBar.classList.toggle("hidden", willHide);
-        toggleTopControlsBtn.textContent = willHide ? "上部メニュー: 非表示" : "上部メニュー: 表示中";
+        toggleTopControlsBtn.textContent = willHide ? "メニュー: 非表示" : "メニュー: 表示";
         toggleTopControlsBtn.classList.toggle("is-off", willHide);
         toggleTopControlsBtn.setAttribute("aria-expanded", willHide ? "false" : "true");
         syncFixedBarOffsets();
@@ -2137,10 +2143,24 @@
       });
 
 
+      function isRunningInChrome() {
+        const ua = navigator.userAgent || "";
+        // Edge (Edg/), Opera (OPR/), Brave等は除外して純粋なChromeを判定
+        const hasChrome = /Chrome\//i.test(ua) || /CriOS\//i.test(ua);
+        const isOtherChromium = /Edg\//i.test(ua) || /OPR\//i.test(ua) || /SamsungBrowser/i.test(ua);
+        return hasChrome && !isOtherChromium;
+      }
+
       function openUrlInChrome(httpsUrl) {
         const ua = navigator.userAgent || "";
         const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
         const isAndroid = /Android/i.test(ua);
+
+        // すでにChrome上で開いている場合はそのまま新規タブで開く（確実にChromeで開く）
+        if (isRunningInChrome()) {
+          window.open(httpsUrl, "_blank", "noopener,noreferrer");
+          return;
+        }
 
         if (isIOS) {
           const chromeUrl = httpsUrl.replace(/^https:\/\//i, "googlechromes://").replace(/^http:\/\//i, "googlechrome://");
@@ -2157,7 +2177,38 @@
           window.location.href = `intent://${withoutScheme}#Intent;scheme=https;package=com.android.chrome;end`;
           return;
         }
-        window.open(httpsUrl, "_blank", "noopener,noreferrer");
+
+        // Windows / デスクトップの他ブラウザ（Edge / Firefox等）から開く場合：
+        // 1) googlechrome:// スキーム起動を試行し、フォーカス移動（外部アプリ起動）を検知
+        // 2) Windowsの仕様上、ブラウザから別ブラウザ(.exe)の直接指定起動はセキュリティ制限されるため、
+        //    起動しなかった場合は通常タブで開きつつURLをクリップボードへコピーして案内する
+        let launched = false;
+        const onBlur = () => { launched = true; };
+        window.addEventListener("blur", onBlur, { once: true });
+
+        try {
+          const chromeSchemeUrl = httpsUrl
+            .replace(/^https:\/\//i, "googlechromes://")
+            .replace(/^http:\/\//i, "googlechrome://");
+          const iframe = document.createElement("iframe");
+          iframe.style.display = "none";
+          iframe.src = chromeSchemeUrl;
+          document.body.appendChild(iframe);
+          setTimeout(() => { try { iframe.remove(); } catch (_) {} }, 1000);
+        } catch (_) {}
+
+        setTimeout(() => {
+          window.removeEventListener("blur", onBlur);
+          if (!launched && document.hasFocus()) {
+            window.open(httpsUrl, "_blank", "noopener,noreferrer");
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(httpsUrl).catch(() => {});
+            }
+            if (typeof showBanner === "function") {
+              showBanner("Windowsのセキュリティ制限により別ブラウザからChromeを直接起動できないため、現在のブラウザで開きました（URLをコピー済み・Chromeで本ページを開くと直接Chromeで開けます）。", "info");
+            }
+          }
+        }, 550);
       }
 
       function shouldOpenLinksInChrome() {

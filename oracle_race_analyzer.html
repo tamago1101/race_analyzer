@@ -2588,287 +2588,46 @@
     }
   </script>
   
-  <!-- 関連記事リンク ポップアップ -->
-  <div id="relatedArticlesBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px] flex items-center justify-center p-3">
-    <div id="relatedArticlesModal" role="dialog" aria-modal="true" aria-labelledby="relatedArticlesTitle"
-         class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900">
-      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="text-[10px] font-black tracking-wider text-amber-400">RELATED ARTICLES</div>
-          <h3 id="relatedArticlesTitle" class="text-sm font-black truncate">関連記事リンク</h3>
-        </div>
-        <button id="closeRelatedArticlesBtn" type="button"
-                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0">
-          閉じる ✕
-        </button>
-      </div>
-      <div class="p-3.5 space-y-2.5">
-        <p id="relatedArticlesSub" class="text-[11px] font-bold text-slate-500"></p>
-        <div id="relatedArticlesList" class="space-y-1.5"></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function initRelatedArticlesFeature() {
-      function buildHorseArticleLinks(horseName, horseObj = null, raceObj = null) {
-        const name = String(horseName || "").replace(/\u3000/g, " ").trim();
-        if (!name) return [];
-        const sire = String(horseObj?.sire || "").replace(/\u3000/g, " ").trim();
-        const jockey = String(horseObj?.jockey || "").replace(/\u3000/g, " ").trim();
-        const raceName = String(raceObj?.race_name || "").replace(/\u3000/g, " ").trim();
-
-        const qNews = encodeURIComponent(`${name} 競馬 ニュース`);
-        const qCondition = encodeURIComponent(`${name} 近況 調教 追い切り`);
-        const qNetkeiba = encodeURIComponent(`site:news.netkeiba.com ${name}`);
-        const qRaceOrSire = encodeURIComponent(
-          sire ? `${name} ${sire} 競馬` : (raceName ? `${name} ${raceName}` : `${name} 競馬 戦績`)
-        );
-        const qYahoo = encodeURIComponent(`${name} 競馬`);
-
-        const links = [
-          {
-            title: "Google ニュース（直近ニュース）",
-            meta: `${name} 競馬 ニュース`,
-            url: `https://www.google.com/search?q=${qNews}&tbm=nws`
-          },
-          {
-            title: "Google 検索（近況・調教・追い切り）",
-            meta: `${name} 近況 調教 追い切り`,
-            url: `https://www.google.com/search?q=${qCondition}`
-          },
-          {
-            title: "netkeiba ニュース検索",
-            meta: `site:news.netkeiba.com ${name}`,
-            url: `https://www.google.com/search?q=${qNetkeiba}`
-          },
-          {
-            title: sire ? `父名＋馬名で関連記事検索` : "レース・戦績関連記事検索",
-            meta: sire ? `${name} × ${sire}` : `${name} 競馬 戦績`,
-            url: `https://www.google.com/search?q=${qRaceOrSire}`
-          },
-          {
-            title: "Yahoo! 検索（話題・速報）",
-            meta: jockey ? `${name}（${jockey}）` : `${name} 競馬`,
-            url: `https://search.yahoo.co.jp/search?p=${qYahoo}`
-          }
-        ];
-
-        return links.slice(0, 5);
-      }
-
-      function closeRelatedArticlesModal() {
-        const backdrop = document.getElementById("relatedArticlesBackdrop");
-        if (backdrop) backdrop.classList.add("hidden");
-      }
-
-      function openRelatedArticlesModal(horseName, horseObj = null, raceObj = null) {
-        const backdrop = document.getElementById("relatedArticlesBackdrop");
-        const titleEl = document.getElementById("relatedArticlesTitle");
-        const subEl = document.getElementById("relatedArticlesSub");
-        const listEl = document.getElementById("relatedArticlesList");
-        if (!backdrop || !titleEl || !subEl || !listEl) return;
-
-        const name = String(horseName || "").replace(/\u3000/g, " ").trim() || "対象馬";
-        const links = buildHorseArticleLinks(name, horseObj, raceObj);
-
-        titleEl.textContent = `${name} の関連記事`;
-        subEl.textContent = "押すと別タブで検索・記事一覧を開きます（直近数件の検索リンク）";
-
-        listEl.innerHTML = links.map((item, idx) => `
-          <a href="${item.url}" target="_blank" rel="noopener noreferrer"
-             class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 transition group">
-            <div class="min-w-0">
-              <div class="text-xs font-black text-slate-900 group-hover:text-indigo-700 truncate">
-                ${idx + 1}. ${item.title}
-              </div>
-              <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
-            </div>
-            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-black text-indigo-700 shrink-0">
-              開く ↗
-            </span>
-          </a>
-        `).join("");
-
-        backdrop.classList.remove("hidden");
-      }
-
-      document.getElementById("closeRelatedArticlesBtn")?.addEventListener("click", closeRelatedArticlesModal);
-      document.getElementById("relatedArticlesBackdrop")?.addEventListener("click", e => {
-        if (e.target && e.target.id === "relatedArticlesBackdrop") {
-          closeRelatedArticlesModal();
-        }
-      });
-      document.addEventListener("keydown", e => {
-        if (e.key === "Escape") closeRelatedArticlesModal();
-      });
-
-      document.addEventListener("click", e => {
-        const btn = e.target.closest(".related-articles-btn");
-        if (!btn) return;
-        e.preventDefault();
-        e.stopPropagation();
-
-        const horseName = btn.getAttribute("data-horse-name") || "";
-        const hNo = Number(btn.getAttribute("data-horse-no") || 0);
-        const currentRace = (typeof state !== "undefined" && Array.isArray(state.shutubaRaces))
-          ? state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId)
-          : null;
-        const horseObj = currentRace?.horses?.find(x => Number(x.horse_no) === hNo) || { horse_name: horseName };
-        openRelatedArticlesModal(horseName, horseObj, currentRace);
-      }, true);
-    })();
-  </script>
-  <!-- レース YouTube 検索ポップアップ -->
-  <div id="raceYoutubeBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px] flex items-center justify-center p-3">
-    <div id="raceYoutubeModal" role="dialog" aria-modal="true" aria-labelledby="raceYoutubeTitle"
-         class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900">
-      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="text-[10px] font-black tracking-wider text-rose-400">YOUTUBE RACE SEARCH</div>
-          <h3 id="raceYoutubeTitle" class="text-sm font-black truncate">レース動画検索</h3>
-        </div>
-        <button id="closeRaceYoutubeBtn" type="button"
-                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0">
-          閉じる ✕
-        </button>
-      </div>
-      <div class="p-3.5 space-y-2.5">
-        <p id="raceYoutubeSub" class="text-[11px] font-bold text-slate-500"></p>
-        <div id="raceYoutubeList" class="space-y-1.5"></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    (function initRaceYoutubePopupFeature() {
-      function buildRaceYoutubeLinks(raceName, extra = {}) {
-        const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim();
-        const venue = String(extra.venue || "").replace(/\u3000/g, " ").trim();
-        const surface = String(extra.surface || "").replace(/\u3000/g, " ").trim();
-        const distance = String(extra.distance || "").replace(/\u3000/g, " ").trim();
-        const courseShort = `${venue}${surface}${distance ? distance + "m" : ""}`.trim();
-
-        const baseQuery = cleanName ? `jra ${cleanName}` : `jra ${courseShort}`;
-        const qBasic = encodeURIComponent(baseQuery);
-        const qPast = encodeURIComponent(`${baseQuery} 過去 レース`);
-        const qCourse = encodeURIComponent(
-          cleanName && courseShort ? `jra ${cleanName} ${courseShort}` : `${baseQuery} 競馬`
-        );
-        const qPrep = encodeURIComponent(`${baseQuery} 調教 追い切り`);
-
-        return [
-          {
-            title: "YouTube検索（jra レース名）",
-            meta: baseQuery,
-            url: `https://www.youtube.com/results?search_query=${qBasic}`
-          },
-          {
-            title: "YouTube検索（過去レース・結果）",
-            meta: `${baseQuery} 過去 レース`,
-            url: `https://www.youtube.com/results?search_query=${qPast}`
-          },
-          {
-            title: "YouTube検索（条件・コース込み）",
-            meta: cleanName && courseShort ? `jra ${cleanName} ${courseShort}` : `${baseQuery} 競馬`,
-            url: `https://www.youtube.com/results?search_query=${qCourse}`
-          },
-          {
-            title: "YouTube検索（調教・追い切り）",
-            meta: `${baseQuery} 調教 追い切り`,
-            url: `https://www.youtube.com/results?search_query=${qPrep}`
-          }
-        ];
-      }
-
-      function closeRaceYoutubeModal() {
-        const backdrop = document.getElementById("raceYoutubeBackdrop");
-        if (backdrop) backdrop.classList.add("hidden");
-      }
-
-      function openRaceYoutubeModal(raceName, extra = {}) {
-        const backdrop = document.getElementById("raceYoutubeBackdrop");
-        const titleEl = document.getElementById("raceYoutubeTitle");
-        const subEl = document.getElementById("raceYoutubeSub");
-        const listEl = document.getElementById("raceYoutubeList");
-        if (!backdrop || !titleEl || !subEl || !listEl) return;
-
-        const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim() || "対象レース";
-        const links = buildRaceYoutubeLinks(cleanName, extra);
-
-        titleEl.textContent = `${cleanName} のYouTube検索`;
-        subEl.textContent = "押すと別タブでYouTubeの検索結果を開きます";
-
-        listEl.innerHTML = links.map((item, idx) => `
-          <a href="${item.url}" target="_blank" rel="noopener noreferrer"
-             class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-300 transition group">
-            <div class="min-w-0">
-              <div class="text-xs font-black text-slate-900 group-hover:text-rose-700 truncate">
-                ${idx + 1}. ${item.title}
-              </div>
-              <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
-            </div>
-            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-black text-rose-700 shrink-0">
-              開く ↗
-            </span>
-          </a>
-        `).join("");
-
-        backdrop.classList.remove("hidden");
-      }
-
-      document.getElementById("closeRaceYoutubeBtn")?.addEventListener("click", closeRaceYoutubeModal);
-      document.getElementById("raceYoutubeBackdrop")?.addEventListener("click", e => {
-        if (e.target && e.target.id === "raceYoutubeBackdrop") {
-          closeRaceYoutubeModal();
-        }
-      });
-      document.addEventListener("keydown", e => {
-        if (e.key === "Escape") closeRaceYoutubeModal();
-      });
-
-      document.addEventListener("click", e => {
-        const btn = e.target.closest(".race-youtube-btn");
-        if (!btn) return;
-        e.preventDefault();
-        e.stopPropagation();
-
-        const currentRace = (typeof state !== "undefined" && Array.isArray(state.shutubaRaces))
-          ? state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId)
-          : null;
-
-        openRaceYoutubeModal(
-          btn.getAttribute("data-race-name") || currentRace?.race_name || "",
-          {
-            venue: btn.getAttribute("data-venue") || currentRace?.venue || "",
-            surface: btn.getAttribute("data-surface") || currentRace?.surface || "",
-            distance: btn.getAttribute("data-distance") || currentRace?.distance || ""
-          }
-        );
-      }, true);
-    })();
-  </script>
   <!-- レース名検索 ﾚｰｽ分析 ポップアップ -->
   <div id="raceAnalysisBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-2 sm:p-4">
     <div id="raceAnalysisModal" role="dialog" aria-modal="true" aria-labelledby="raceAnalysisTitle"
          class="w-full max-w-6xl max-h-[90vh] rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900 flex flex-col">
-      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+      <div class="px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
           <div class="text-[10px] font-black tracking-wider text-amber-400">RACE NAME ANALYSIS</div>
           <h3 id="raceAnalysisTitle" class="text-sm sm:text-base font-black truncate">レース分析</h3>
         </div>
-        <button id="closeRaceAnalysisBtn" type="button"
-                class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0">
-          閉じる ✕
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="toggleRaceAnalysisFilterBtn" type="button" aria-expanded="true"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0">
+            ソート表示: ON
+          </button>
+          <button id="closeRaceAnalysisBtn" type="button"
+                  class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0">
+            閉じる ✕
+          </button>
+        </div>
       </div>
 
-      <div class="p-3 sm:p-4 border-b border-slate-200 bg-slate-50 space-y-2.5 shrink-0">
+      <div id="raceAnalysisFilterPanel" class="p-2.5 sm:p-3.5 border-b border-slate-200 bg-slate-50 space-y-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <label for="raceAnalysisNameInput" class="font-black text-slate-700 shrink-0">レース名:</label>
+          <input id="raceAnalysisNameInput" type="text" list="raceAnalysisOpenSuggestList"
+                 placeholder="レース名を入力またはオープン候補から選択"
+                 class="flex-1 min-w-[180px] px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <datalist id="raceAnalysisOpenSuggestList"></datalist>
+          <button id="raceAnalysisResetNameBtn" type="button"
+                  class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-bold text-slate-700 shrink-0">
+            元に戻す
+          </button>
+          <span id="raceAnalysisOpenSuggestCount" class="text-[11px] font-bold text-slate-500 shrink-0"></span>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div id="raceAnalysisSummary" class="text-xs font-bold text-slate-600"></div>
+          <div id="raceAnalysisSummary" class="text-[11px] font-bold text-slate-600"></div>
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
             <label for="raceAnalysisSortKey" class="font-black text-slate-700">ソート:</label>
-            <select id="raceAnalysisSortKey" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+            <select id="raceAnalysisSortKey" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
               <option value="horse_no">馬番順</option>
               <option value="sire">①SIRE</option>
               <option value="bms">②BMS</option>
@@ -2880,12 +2639,12 @@
               <option value="trainer">⑧調教師</option>
               <option value="j_t">⑨騎*師</option>
             </select>
-            <select id="raceAnalysisSortMetric" class="px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
+            <select id="raceAnalysisSortMetric" class="px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-slate-800">
               <option value="placeRate">複勝率順</option>
               <option value="winRate">勝率順</option>
             </select>
             <button id="raceAnalysisSortDirBtn" type="button" data-dir="desc"
-                    class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-black text-slate-800">
+                    class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-black text-slate-800">
               降順 ↓
             </button>
           </div>
@@ -2893,16 +2652,16 @@
 
         <div class="flex flex-wrap items-center gap-1">
           <span class="text-[11px] font-black text-slate-500 mr-1">クイックソート:</span>
-          <button type="button" data-sort-key="horse_no" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">馬番</button>
-          <button type="button" data-sort-key="sire" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">①SIRE</button>
-          <button type="button" data-sort-key="bms" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">②BMS</button>
-          <button type="button" data-sort-key="si_bms" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">③Si*BMS</button>
-          <button type="button" data-sort-key="s_line" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">④SLine</button>
-          <button type="button" data-sort-key="bms_line" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑤BmsLine</button>
-          <button type="button" data-sort-key="s_b_line" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑥S*BLine</button>
-          <button type="button" data-sort-key="jockey" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑦騎手</button>
-          <button type="button" data-sort-key="trainer" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑧調教師</button>
-          <button type="button" data-sort-key="j_t" class="ra-sort-chip px-2 py-1 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑨騎*師</button>
+          <button type="button" data-sort-key="horse_no" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">馬番</button>
+          <button type="button" data-sort-key="sire" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">①SIRE</button>
+          <button type="button" data-sort-key="bms" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">②BMS</button>
+          <button type="button" data-sort-key="si_bms" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">③Si*BMS</button>
+          <button type="button" data-sort-key="s_line" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">④SLine</button>
+          <button type="button" data-sort-key="bms_line" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑤BmsLine</button>
+          <button type="button" data-sort-key="s_b_line" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑥S*BLine</button>
+          <button type="button" data-sort-key="jockey" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑦騎手</button>
+          <button type="button" data-sort-key="trainer" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑧調教師</button>
+          <button type="button" data-sort-key="j_t" class="ra-sort-chip px-2 py-0.5 rounded-md border border-slate-300 bg-white hover:bg-indigo-50 text-[11px] font-black text-slate-700">⑨騎*師</button>
         </div>
       </div>
 
@@ -2910,17 +2669,17 @@
         <table id="raceAnalysisTable" class="min-w-full border-collapse text-left text-xs">
           <thead>
             <tr class="bg-slate-800 text-white">
-              <th class="sticky top-0 left-0 z-30 bg-slate-800 px-2.5 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">馬番</th>
-              <th class="sticky top-0 left-[48px] z-30 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap min-w-[130px]">馬名</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">①SIRE</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">②BMS</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">③Si*BMS</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">④SLine</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">⑤BmsLine</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">⑥S*BLine</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">⑦騎手</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-r border-slate-700 font-black whitespace-nowrap">⑧調教師</th>
-              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2.5 border-b border-slate-700 font-black whitespace-nowrap">⑨騎*師</th>
+              <th class="sticky top-0 left-0 z-30 bg-slate-800 px-2 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap text-center w-10">馬番</th>
+              <th class="sticky top-0 left-[40px] z-30 bg-slate-800 px-2 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap min-w-[96px] sm:min-w-[112px]">馬名</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">①SIRE</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">②BMS</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">③Si*BMS</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">④SLine</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">⑤BmsLine</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">⑥S*BLine</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">⑦騎手</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-r border-slate-700 font-black whitespace-nowrap">⑧調教師</th>
+              <th class="sticky top-0 z-20 bg-slate-800 px-3 py-2 border-b border-slate-700 font-black whitespace-nowrap">⑨騎*師</th>
             </tr>
           </thead>
           <tbody id="raceAnalysisTbody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -2931,30 +2690,124 @@
 
   <script>
     (function initRaceAnalysisPopupFeature() {
+      const MAX_SUGGEST_ITEMS = 200;
       const raState = {
         sortKey: "horse_no",
         sortMetric: "placeRate",
         sortDir: "desc",
-        activeRaceName: ""
+        filterRaceName: "",
+        defaultRaceName: "",
+        filterVisible: true,
+        cachedOracleRef: null,
+        cachedOpenNamesAll: [],
+        cachedCourseKey: "",
+        cachedCourseOpenNames: []
       };
 
-      function normalizeRaceNameForMatch(name) {
+      function normalizeForMatch(name) {
         if (typeof normKey === "function") return normKey(name);
         return String(name || "").replace(/\u3000/g, " ").replace(/\s+/g, "").trim().toLowerCase();
+      }
+
+      function isRaceNamePartialMatch(recordRaceName, targetRaceName) {
+        const recKey = normalizeForMatch(recordRaceName);
+        const tgtKey = normalizeForMatch(targetRaceName);
+        if (!recKey || !tgtKey) return false;
+        return recKey.includes(tgtKey) || tgtKey.includes(recKey);
+      }
+
+      function isOpenSyubetu(syubetuVal) {
+        const s = String(syubetuVal || "").replace(/\u3000/g, " ").trim();
+        return s.includes("オープン");
+      }
+
+      function ensureOpenRaceNameCache(race) {
+        const oracleObj = (typeof state !== "undefined" && state.oracleIndex) ? state.oracleIndex : null;
+        const records = Array.isArray(oracleObj?.records) ? oracleObj.records : [];
+
+        if (raState.cachedOracleRef !== oracleObj) {
+          raState.cachedOracleRef = oracleObj;
+          const seen = new Set();
+          const list = [];
+          for (let i = 0; i < records.length; i++) {
+            const r = records[i];
+            if (!isOpenSyubetu(r.syubetu)) continue;
+            const rawName = String(r.race_name ?? r.raceName ?? r.RACENM ?? "").replace(/\u3000/g, " ").trim();
+            if (!rawName) continue;
+            const k = normalizeForMatch(rawName);
+            if (!k || seen.has(k)) continue;
+            seen.add(k);
+            list.push(rawName);
+            if (list.length >= MAX_SUGGEST_ITEMS) break;
+          }
+          raState.cachedOpenNamesAll = list;
+          raState.cachedCourseKey = "";
+          raState.cachedCourseOpenNames = [];
+        }
+
+        const venue = String(race?.venue || "").replace(/\u3000/g, " ").trim();
+        const surface = String(race?.surface || "").replace(/\u3000/g, " ").trim();
+        const distance = Number(race?.distance || 0);
+        const courseKey = `${venue}|${surface}|${distance}`;
+
+        if (raState.cachedCourseKey !== courseKey) {
+          raState.cachedCourseKey = courseKey;
+          const seenCourse = new Set();
+          const courseList = [];
+          for (let i = 0; i < records.length; i++) {
+            const r = records[i];
+            if (!isOpenSyubetu(r.syubetu)) continue;
+            if (venue && String(r.venue || "").replace(/\u3000/g, " ").trim() !== venue) continue;
+            if (surface && String(r.surface || "").replace(/\u3000/g, " ").trim() !== surface) continue;
+            if (distance > 0 && Number(r.distance || 0) !== distance) continue;
+            const rawName = String(r.race_name ?? r.raceName ?? r.RACENM ?? "").replace(/\u3000/g, " ").trim();
+            if (!rawName) continue;
+            const k = normalizeForMatch(rawName);
+            if (!k || seenCourse.has(k)) continue;
+            seenCourse.add(k);
+            courseList.push(rawName);
+            if (courseList.length >= MAX_SUGGEST_ITEMS) break;
+          }
+          raState.cachedCourseOpenNames = courseList;
+        }
+
+        const primary = raState.cachedCourseOpenNames.length > 0
+          ? raState.cachedCourseOpenNames
+          : raState.cachedOpenNamesAll;
+
+        return {
+          suggestions: primary,
+          isCourseScoped: raState.cachedCourseOpenNames.length > 0
+        };
+      }
+
+      function refreshOpenSuggestDatalist(race) {
+        const dl = document.getElementById("raceAnalysisOpenSuggestList");
+        const cntEl = document.getElementById("raceAnalysisOpenSuggestCount");
+        if (!dl) return;
+
+        const { suggestions, isCourseScoped } = ensureOpenRaceNameCache(race);
+        dl.innerHTML = suggestions.map(name => `<option value="${name.replace(/"/g, "&quot;")}"></option>`).join("");
+        if (cntEl) {
+          const scopeLabel = isCourseScoped ? "同条件" : "全場";
+          cntEl.textContent = suggestions.length > 0
+            ? `オープン候補(${scopeLabel}): ${suggestions.length}件${suggestions.length >= MAX_SUGGEST_ITEMS ? "+" : ""}`
+            : "オープン候補なし";
+        }
       }
 
       function getSireLineageKey(sireName) {
         if (!sireName) return "";
         const info = typeof getLineageInfo === "function" ? getLineageInfo(sireName) : { sireLineage: "", bmsLineage: "" };
         const lin = info.sireLineage || info.bmsLineage || "";
-        return normalizeRaceNameForMatch(lin);
+        return normalizeForMatch(lin);
       }
 
       function getBmsLineageKey(bmsName) {
         if (!bmsName) return "";
         const info = typeof getLineageInfo === "function" ? getLineageInfo(bmsName) : { sireLineage: "", bmsLineage: "" };
         const lin = info.bmsLineage || info.sireLineage || "";
-        return normalizeRaceNameForMatch(lin);
+        return normalizeForMatch(lin);
       }
 
       function calcSimpleStats(records, pred) {
@@ -2980,24 +2833,35 @@
         };
       }
 
-      function getMatchedRaceNameRecords(raceName) {
-        const targetKey = normalizeRaceNameForMatch(raceName);
-        if (!targetKey) return [];
+      function getMatchedRaceRecords(race, overrideRaceName) {
+        const raceName = String(overrideRaceName ?? raState.filterRaceName ?? race?.race_name ?? "").trim();
+        const targetVenue = String(race?.venue || "").replace(/\u3000/g, " ").trim();
+        const targetSurface = String(race?.surface || "").replace(/\u3000/g, " ").trim();
+        const targetDistance = Number(race?.distance || 0);
+
+        if (!normalizeForMatch(raceName)) return [];
         const all = (typeof state !== "undefined" && state.oracleIndex?.records) ? state.oracleIndex.records : [];
         const matched = [];
+
         for (let i = 0; i < all.length; i++) {
           const r = all[i];
           const rName = r.race_name ?? r.raceName ?? r.RACENM ?? "";
-          if (normalizeRaceNameForMatch(rName) === targetKey) {
-            matched.push(r);
-          }
+          if (!isRaceNamePartialMatch(rName, raceName)) continue;
+
+          const rVenue = String(r.venue || "").replace(/\u3000/g, " ").trim();
+          const rSurface = String(r.surface || "").replace(/\u3000/g, " ").trim();
+          const rDist = Number(r.distance || 0);
+
+          if (targetVenue && rVenue !== targetVenue) continue;
+          if (targetSurface && rSurface !== targetSurface) continue;
+          if (targetDistance > 0 && rDist !== targetDistance) continue;
+
+          matched.push(r);
         }
         return matched;
       }
 
-      function buildHorseAnalysisRows(race) {
-        const raceName = race?.race_name || raState.activeRaceName || "";
-        const matchedRecords = getMatchedRaceNameRecords(raceName);
+      function buildHorseAnalysisRows(race, matchedRecords) {
         const horses = Array.isArray(race?.horses) ? race.horses : [];
 
         return horses.map((h, idx) => {
@@ -3007,23 +2871,23 @@
           const jockey = String(h.jockey || "").trim();
           const trainer = String(h.trainer || "").trim();
 
-          const sKey = normalizeRaceNameForMatch(sire);
-          const bKey = normalizeRaceNameForMatch(bms);
-          const jKey = normalizeRaceNameForMatch(jockey);
-          const tKey = normalizeRaceNameForMatch(trainer);
+          const sKey = normalizeForMatch(sire);
+          const bKey = normalizeForMatch(bms);
+          const jKey = normalizeForMatch(jockey);
+          const tKey = normalizeForMatch(trainer);
           const sLinKey = getSireLineageKey(sire);
           const bLinKey = getBmsLineageKey(bms);
 
           const stats = {
-            sire: calcSimpleStats(matchedRecords, r => sKey && normalizeRaceNameForMatch(r.sire) === sKey),
-            bms: calcSimpleStats(matchedRecords, r => bKey && normalizeRaceNameForMatch(r.bms) === bKey),
-            si_bms: calcSimpleStats(matchedRecords, r => sKey && bKey && normalizeRaceNameForMatch(r.sire) === sKey && normalizeRaceNameForMatch(r.bms) === bKey),
+            sire: calcSimpleStats(matchedRecords, r => sKey && normalizeForMatch(r.sire) === sKey),
+            bms: calcSimpleStats(matchedRecords, r => bKey && normalizeForMatch(r.bms) === bKey),
+            si_bms: calcSimpleStats(matchedRecords, r => sKey && bKey && normalizeForMatch(r.sire) === sKey && normalizeForMatch(r.bms) === bKey),
             s_line: calcSimpleStats(matchedRecords, r => sLinKey && getSireLineageKey(r.sire) === sLinKey),
             bms_line: calcSimpleStats(matchedRecords, r => bLinKey && getBmsLineageKey(r.bms) === bLinKey),
             s_b_line: calcSimpleStats(matchedRecords, r => sLinKey && bLinKey && getSireLineageKey(r.sire) === sLinKey && getBmsLineageKey(r.bms) === bLinKey),
-            jockey: calcSimpleStats(matchedRecords, r => jKey && normalizeRaceNameForMatch(r.jockey) === jKey),
-            trainer: calcSimpleStats(matchedRecords, r => tKey && normalizeRaceNameForMatch(r.trainer) === tKey),
-            j_t: calcSimpleStats(matchedRecords, r => jKey && tKey && normalizeRaceNameForMatch(r.jockey) === jKey && normalizeRaceNameForMatch(r.trainer) === tKey)
+            jockey: calcSimpleStats(matchedRecords, r => jKey && normalizeForMatch(r.jockey) === jKey),
+            trainer: calcSimpleStats(matchedRecords, r => tKey && normalizeForMatch(r.trainer) === tKey),
+            j_t: calcSimpleStats(matchedRecords, r => jKey && tKey && normalizeForMatch(r.jockey) === jKey && normalizeForMatch(r.trainer) === tKey)
           };
 
           return {
@@ -3038,14 +2902,33 @@
         });
       }
 
-      function renderStatCellHtml(st, subLabel = "") {
+      function getRateTextClass(rate, starts) {
+        if (!starts || starts <= 0) return "text-slate-800";
+        if (rate > 30) return "text-rose-600 font-black";
+        if (rate <= 10) return "text-blue-600 font-black";
+        return "text-slate-800";
+      }
+
+      function renderStatCellHtml(st, subLabel = "", isLast = false) {
+        const winCls = getRateTextClass(st.winRate, st.starts);
+        const placeCls = getRateTextClass(st.placeRate, st.starts);
         return `
-          <td class="px-3 py-2 border-r border-slate-200 whitespace-nowrap align-top">
+          <td class="px-3 py-2 ${isLast ? "" : "border-r border-slate-200"} whitespace-nowrap align-top">
             <div class="font-black text-slate-900">${st.recordStr} <span class="text-[11px] font-bold text-slate-500">(${st.starts}走)</span></div>
-            <div class="text-[11px] font-bold text-slate-700">勝率 ${st.winRate.toFixed(1)}% / 複勝率 <span class="font-black text-indigo-700">${st.placeRate.toFixed(1)}%</span></div>
+            <div class="text-[11px] font-bold text-slate-700">勝率 <span class="${winCls}">${st.winRate.toFixed(1)}%</span> / 複勝率 <span class="${placeCls}">${st.placeRate.toFixed(1)}%</span></div>
             ${subLabel ? `<div class="text-[10px] text-slate-400 truncate max-w-[160px]" title="${subLabel}">${subLabel}</div>` : ""}
           </td>
         `;
+      }
+
+      function syncFilterPanelVisibility() {
+        const panel = document.getElementById("raceAnalysisFilterPanel");
+        const btn = document.getElementById("toggleRaceAnalysisFilterBtn");
+        if (panel) panel.classList.toggle("hidden", !raState.filterVisible);
+        if (btn) {
+          btn.setAttribute("aria-expanded", raState.filterVisible ? "true" : "false");
+          btn.textContent = raState.filterVisible ? "ソート表示: ON" : "ソート表示: OFF";
+        }
       }
 
       function renderRaceAnalysisTable() {
@@ -3057,16 +2940,20 @@
         const currentRace = (typeof state !== "undefined" && Array.isArray(state.shutubaRaces))
           ? state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId)
           : null;
-        const raceName = currentRace?.race_name || raState.activeRaceName || "対象レース";
-        raState.activeRaceName = raceName;
+        const activeRaceName = raState.filterRaceName || currentRace?.race_name || "対象レース";
 
-        const matchedCount = getMatchedRaceNameRecords(raceName).length;
-        if (titleEl) titleEl.textContent = `レース分析：${raceName}`;
+        const condText = [
+          currentRace?.venue || "",
+          `${currentRace?.surface || ""}${currentRace?.distance ? currentRace.distance + "m" : ""}`
+        ].filter(Boolean).join("・");
+
+        const matchedRecords = getMatchedRaceRecords(currentRace || { race_name: activeRaceName }, activeRaceName);
+        if (titleEl) titleEl.textContent = `レース分析：${activeRaceName}`;
         if (summaryEl) {
-          summaryEl.textContent = `検索レース名「${raceName}」の読み込み実績一致数: ${matchedCount.toLocaleString()}走 / 出走馬: ${(currentRace?.horses?.length || 0)}頭`;
+          summaryEl.textContent = `条件「${activeRaceName}（部分一致）/ ${condText || "条件指定なし"}」一致: ${matchedRecords.length.toLocaleString()}走 / 出走馬: ${(currentRace?.horses?.length || 0)}頭`;
         }
 
-        const rows = buildHorseAnalysisRows(currentRace);
+        const rows = buildHorseAnalysisRows(currentRace, matchedRecords);
         const key = raState.sortKey;
         const metric = raState.sortMetric === "winRate" ? "winRate" : "placeRate";
         const dirFactor = raState.sortDir === "asc" ? 1 : -1;
@@ -3103,8 +2990,8 @@
 
         tbody.innerHTML = rows.map(r => `
           <tr class="hover:bg-amber-50/50">
-            <td class="sticky left-0 z-10 bg-white px-2.5 py-2 border-r border-slate-200 font-black text-slate-900 text-center whitespace-nowrap">${r.horse_no}</td>
-            <td class="sticky left-[48px] z-10 bg-white px-3 py-2 border-r border-slate-200 font-black text-slate-900 whitespace-nowrap">${r.horse_name}</td>
+            <td class="sticky left-0 z-10 bg-white px-2 py-2 border-r border-slate-200 font-black text-slate-900 text-center whitespace-nowrap text-[11px] sm:text-xs">${r.horse_no}</td>
+            <td class="sticky left-[40px] z-10 bg-white px-2 py-2 border-r border-slate-200 font-black text-slate-900 whitespace-nowrap text-[11px] sm:text-xs max-w-[104px] sm:max-w-[124px] truncate" title="${r.horse_name}">${r.horse_name}</td>
             ${renderStatCellHtml(r.stats.sire, r.sire || "-")}
             ${renderStatCellHtml(r.stats.bms, r.bms || "-")}
             ${renderStatCellHtml(r.stats.si_bms, `${r.sire || "-"} × ${r.bms || "-"}`)}
@@ -3113,11 +3000,7 @@
             ${renderStatCellHtml(r.stats.s_b_line, `${r.sire ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.sire).sireLineage : "") || "-") : "-"} × ${r.bms ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.bms).bmsLineage : "") || "-") : "-"}`)}
             ${renderStatCellHtml(r.stats.jockey, r.jockey || "-")}
             ${renderStatCellHtml(r.stats.trainer, r.trainer || "-")}
-            <td class="px-3 py-2 whitespace-nowrap align-top">
-              <div class="font-black text-slate-900">${r.stats.j_t.recordStr} <span class="text-[11px] font-bold text-slate-500">(${r.stats.j_t.starts}走)</span></div>
-              <div class="text-[11px] font-bold text-slate-700">勝率 ${r.stats.j_t.winRate.toFixed(1)}% / 複勝率 <span class="font-black text-indigo-700">${r.stats.j_t.placeRate.toFixed(1)}%</span></div>
-              <div class="text-[10px] text-slate-400 truncate max-w-[160px]" title="${r.jockey || "-"} × ${r.trainer || "-"}">${r.jockey || "-"} × ${r.trainer || "-"}</div>
-            </td>
+            ${renderStatCellHtml(r.stats.j_t, `${r.jockey || "-"} × ${r.trainer || "-"}`, true)}
           </tr>
         `).join("");
       }
@@ -3125,7 +3008,18 @@
       function openRaceAnalysisModal(raceName = "") {
         const backdrop = document.getElementById("raceAnalysisBackdrop");
         if (!backdrop) return;
-        raState.activeRaceName = raceName || raState.activeRaceName || "";
+
+        const currentRace = (typeof state !== "undefined" && Array.isArray(state.shutubaRaces))
+          ? state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId)
+          : null;
+
+        const baseName = String(raceName || currentRace?.race_name || "").trim();
+        raState.defaultRaceName = baseName;
+        raState.filterRaceName = baseName;
+
+        const nameInput = document.getElementById("raceAnalysisNameInput");
+        if (nameInput) nameInput.value = baseName;
+
         const keySel = document.getElementById("raceAnalysisSortKey");
         const metSel = document.getElementById("raceAnalysisSortMetric");
         const dirBtn = document.getElementById("raceAnalysisSortDirBtn");
@@ -3135,6 +3029,9 @@
           dirBtn.setAttribute("data-dir", raState.sortDir);
           dirBtn.textContent = raState.sortDir === "asc" ? "昇順 ↑" : "降順 ↓";
         }
+
+        syncFilterPanelVisibility();
+        refreshOpenSuggestDatalist(currentRace);
         renderRaceAnalysisTable();
         backdrop.classList.remove("hidden");
       }
@@ -3143,6 +3040,38 @@
         const backdrop = document.getElementById("raceAnalysisBackdrop");
         if (backdrop) backdrop.classList.add("hidden");
       }
+
+      let nameInputTimer = null;
+      document.getElementById("raceAnalysisNameInput")?.addEventListener("input", e => {
+        const val = String(e.target.value || "");
+        raState.filterRaceName = val;
+        if (nameInputTimer) clearTimeout(nameInputTimer);
+        nameInputTimer = setTimeout(() => {
+          renderRaceAnalysisTable();
+        }, 80);
+      });
+
+      document.getElementById("raceAnalysisNameInput")?.addEventListener("change", e => {
+        if (nameInputTimer) clearTimeout(nameInputTimer);
+        raState.filterRaceName = String(e.target.value || "");
+        renderRaceAnalysisTable();
+      });
+
+      document.getElementById("raceAnalysisResetNameBtn")?.addEventListener("click", () => {
+        const currentRace = (typeof state !== "undefined" && Array.isArray(state.shutubaRaces))
+          ? state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId)
+          : null;
+        const resetName = raState.defaultRaceName || currentRace?.race_name || "";
+        raState.filterRaceName = resetName;
+        const nameInput = document.getElementById("raceAnalysisNameInput");
+        if (nameInput) nameInput.value = resetName;
+        renderRaceAnalysisTable();
+      });
+
+      document.getElementById("toggleRaceAnalysisFilterBtn")?.addEventListener("click", () => {
+        raState.filterVisible = !raState.filterVisible;
+        syncFilterPanelVisibility();
+      });
 
       document.getElementById("closeRaceAnalysisBtn")?.addEventListener("click", closeRaceAnalysisModal);
       document.getElementById("raceAnalysisBackdrop")?.addEventListener("click", e => {

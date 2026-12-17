@@ -117,16 +117,16 @@
             ☰ フィルタ
           </button>
           <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[11px] font-black tracking-wide shrink-0"  style="display:none;">ORACLE × SHUTUBA</span>
-          <h1 class="text-sm sm:text-base font-black tracking-tight shrink-0">出馬表レース分析</h1>
+          <h1 class="text-sm sm:text-base font-black tracking-tight shrink-0">出馬表</h1>
           <a id="openTenkaiTabBtn" href="./tenkai_analyzer.html" target="tenkai_analyzer_tab" rel="noopener noreferrer"
              class="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black transition shadow-sm shrink-0">
-            展開予想図
+            展開図
           </a>
           <button id="clearCurrentRaceMarksBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 text-xs font-bold transition shrink-0">
             印ｸﾘｱ
           </button>
           <button id="exportMarksBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shrink-0">
-            ﾃｷｽﾄ出力
+            印出力
           </button>
           <span id="sourceBadge" class="text-[11px] text-slate-300 font-bold truncate max-w-full sm:max-w-md"></span>
           <div id="statusBanner" role="status" aria-live="polite"
@@ -148,24 +148,24 @@
       <div id="upperMenuBar" class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs pt-0.5 border-t border-slate-800/80">
         <div style="display:inline-flex;align-items:center;">
           <button id="shutubaLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-black transition shadow-sm">
-            ①出馬表読込
+            出馬読込
           </button>
           <input type="file" id="shutubaFileInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </div>
 
         <div style="display:inline-flex;align-items:center;">
           <button id="oracleLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow-sm">
-            ②過去実績読込
+            実績読込
           </button>
           <input type="file" id="oracleFileInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
         </div>
 
         <button id="syncGitHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-sm">
-          GitHub最新取得
+          最新取得
         </button>
 
         <button id="clearCacheBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-700/80 hover:bg-rose-600 text-white font-bold transition">
-          キャッシュ削除
+          ｷｬｯｼｭ削除
         </button>
 
         <button id="resetSampleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 font-bold transition" style="display:none;">
@@ -1535,7 +1535,7 @@
             </div>          </div>
           <div class="flex flex-wrap items-center gap-2 text-xs font-black">
             <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800">出走頭数: ${race.horses.length}頭</span>
-            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200">父・母父母数（${exactCourseLabel}）: ${sireBmsRecords.length.toLocaleString()}走</span>
+            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-900 border border-indigo-200" style="display:none;">父・母父母数（${exactCourseLabel}）: ${sireBmsRecords.length.toLocaleString()}走</span>
             <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200">騎手×調教師母数（${comboCourseLabel}）: ${comboRecords.length.toLocaleString()}走</span>
           </div>
         </div>
@@ -3129,5 +3129,265 @@
       }, true);
     })();
   </script>
+  <!-- 関連記事リンク ポップアップ -->
+  <div id="relatedArticlesBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px] flex items-center justify-center p-3">
+    <div id="relatedArticlesModal" role="dialog" aria-modal="true" aria-labelledby="relatedArticlesTitle"
+         class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] font-black tracking-wider text-amber-400">RELATED ARTICLES</div>
+          <h3 id="relatedArticlesTitle" class="text-sm font-black truncate">関連記事リンク</h3>
+        </div>
+        <button id="closeRelatedArticlesBtn" type="button"
+                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0">
+          閉じる ✕
+        </button>
+      </div>
+      <div class="p-3.5 space-y-2.5">
+        <p id="relatedArticlesSub" class="text-[11px] font-bold text-slate-500"></p>
+        <div id="relatedArticlesList" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function initRelatedArticlesFeature() {
+      function buildHorseArticleLinks(horseName, horseObj = null, raceObj = null) {
+        const name = String(horseName || "").replace(/\u3000/g, " ").trim();
+        if (!name) return [];
+        const sire = String(horseObj?.sire || "").replace(/\u3000/g, " ").trim();
+        const jockey = String(horseObj?.jockey || "").replace(/\u3000/g, " ").trim();
+        const raceName = String(raceObj?.race_name || "").replace(/\u3000/g, " ").trim();
+
+        const qNews = encodeURIComponent(`${name} 競馬 ニュース`);
+        const qCondition = encodeURIComponent(`${name} 近況 調教 追い切り`);
+        const qNetkeiba = encodeURIComponent(`site:news.netkeiba.com ${name}`);
+        const qRaceOrSire = encodeURIComponent(
+          sire ? `${name} ${sire} 競馬` : (raceName ? `${name} ${raceName}` : `${name} 競馬 戦績`)
+        );
+        const qYahoo = encodeURIComponent(`${name} 競馬`);
+
+        const links = [
+          {
+            title: "Google ニュース（直近ニュース）",
+            meta: `${name} 競馬 ニュース`,
+            url: `https://www.google.com/search?q=${qNews}&tbm=nws`
+          },
+          {
+            title: "Google 検索（近況・調教・追い切り）",
+            meta: `${name} 近況 調教 追い切り`,
+            url: `https://www.google.com/search?q=${qCondition}`
+          },
+          {
+            title: "netkeiba ニュース検索",
+            meta: `site:news.netkeiba.com ${name}`,
+            url: `https://www.google.com/search?q=${qNetkeiba}`
+          },
+          {
+            title: sire ? `父名＋馬名で関連記事検索` : "レース・戦績関連記事検索",
+            meta: sire ? `${name} × ${sire}` : `${name} 競馬 戦績`,
+            url: `https://www.google.com/search?q=${qRaceOrSire}`
+          },
+          {
+            title: "Yahoo! 検索（話題・速報）",
+            meta: jockey ? `${name}（${jockey}）` : `${name} 競馬`,
+            url: `https://search.yahoo.co.jp/search?p=${qYahoo}`
+          }
+        ];
+
+        return links.slice(0, 5);
+      }
+
+      function closeRelatedArticlesModal() {
+        const backdrop = document.getElementById("relatedArticlesBackdrop");
+        if (backdrop) backdrop.classList.add("hidden");
+      }
+
+      function openRelatedArticlesModal(horseName, horseObj = null, raceObj = null) {
+        const backdrop = document.getElementById("relatedArticlesBackdrop");
+        const titleEl = document.getElementById("relatedArticlesTitle");
+        const subEl = document.getElementById("relatedArticlesSub");
+        const listEl = document.getElementById("relatedArticlesList");
+        if (!backdrop || !titleEl || !subEl || !listEl) return;
+
+        const name = String(horseName || "").replace(/\u3000/g, " ").trim() || "対象馬";
+        const links = buildHorseArticleLinks(name, horseObj, raceObj);
+
+        titleEl.textContent = `${name} の関連記事`;
+        subEl.textContent = "押すと別タブで検索・記事一覧を開きます（直近数件の検索リンク）";
+
+        listEl.innerHTML = links.map((item, idx) => `
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+             class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-300 transition group">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-slate-900 group-hover:text-indigo-700 truncate">
+                ${idx + 1}. ${item.title}
+              </div>
+              <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-black text-indigo-700 shrink-0">
+              開く ↗
+            </span>
+          </a>
+        `).join("");
+
+        backdrop.classList.remove("hidden");
+      }
+
+      document.getElementById("closeRelatedArticlesBtn")?.addEventListener("click", closeRelatedArticlesModal);
+      document.getElementById("relatedArticlesBackdrop")?.addEventListener("click", e => {
+        if (e.target && e.target.id === "relatedArticlesBackdrop") {
+          closeRelatedArticlesModal();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeRelatedArticlesModal();
+      });
+
+      document.addEventListener("click", e => {
+        const btn = e.target.closest(".related-articles-btn");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const horseName = btn.getAttribute("data-horse-name") || "";
+        const hNo = Number(btn.getAttribute("data-horse-no") || 0);
+        const currentRace = (typeof state !== "undefined" && Array.isArray(state.shutubaRaces))
+          ? state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId)
+          : null;
+        const horseObj = currentRace?.horses?.find(x => Number(x.horse_no) === hNo) || { horse_name: horseName };
+        openRelatedArticlesModal(horseName, horseObj, currentRace);
+      }, true);
+    })();
+  </script>
+  <!-- レース YouTube 検索ポップアップ -->
+  <div id="raceYoutubeBackdrop" class="hidden fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px] flex items-center justify-center p-3">
+    <div id="raceYoutubeModal" role="dialog" aria-modal="true" aria-labelledby="raceYoutubeTitle"
+         class="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden text-slate-900">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[10px] font-black tracking-wider text-rose-400">YOUTUBE RACE SEARCH</div>
+          <h3 id="raceYoutubeTitle" class="text-sm font-black truncate">レース動画検索</h3>
+        </div>
+        <button id="closeRaceYoutubeBtn" type="button"
+                class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition shrink-0">
+          閉じる ✕
+        </button>
+      </div>
+      <div class="p-3.5 space-y-2.5">
+        <p id="raceYoutubeSub" class="text-[11px] font-bold text-slate-500"></p>
+        <div id="raceYoutubeList" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function initRaceYoutubePopupFeature() {
+      function buildRaceYoutubeLinks(raceName, extra = {}) {
+        const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim();
+        const venue = String(extra.venue || "").replace(/\u3000/g, " ").trim();
+        const surface = String(extra.surface || "").replace(/\u3000/g, " ").trim();
+        const distance = String(extra.distance || "").replace(/\u3000/g, " ").trim();
+        const courseShort = `${venue}${surface}${distance ? distance + "m" : ""}`.trim();
+
+        const baseQuery = cleanName ? `jra ${cleanName}` : `jra ${courseShort}`;
+        const qBasic = encodeURIComponent(baseQuery);
+        const qPast = encodeURIComponent(`${baseQuery} 過去 レース`);
+        const qCourse = encodeURIComponent(
+          cleanName && courseShort ? `jra ${cleanName} ${courseShort}` : `${baseQuery} 競馬`
+        );
+        const qPrep = encodeURIComponent(`${baseQuery} 調教 追い切り`);
+
+        return [
+          {
+            title: "YouTube検索（jra レース名）",
+            meta: baseQuery,
+            url: `https://www.youtube.com/results?search_query=${qBasic}`
+          },
+          {
+            title: "YouTube検索（過去レース・結果）",
+            meta: `${baseQuery} 過去 レース`,
+            url: `https://www.youtube.com/results?search_query=${qPast}`
+          },
+          {
+            title: "YouTube検索（条件・コース込み）",
+            meta: cleanName && courseShort ? `jra ${cleanName} ${courseShort}` : `${baseQuery} 競馬`,
+            url: `https://www.youtube.com/results?search_query=${qCourse}`
+          },
+          {
+            title: "YouTube検索（調教・追い切り）",
+            meta: `${baseQuery} 調教 追い切り`,
+            url: `https://www.youtube.com/results?search_query=${qPrep}`
+          }
+        ];
+      }
+
+      function closeRaceYoutubeModal() {
+        const backdrop = document.getElementById("raceYoutubeBackdrop");
+        if (backdrop) backdrop.classList.add("hidden");
+      }
+
+      function openRaceYoutubeModal(raceName, extra = {}) {
+        const backdrop = document.getElementById("raceYoutubeBackdrop");
+        const titleEl = document.getElementById("raceYoutubeTitle");
+        const subEl = document.getElementById("raceYoutubeSub");
+        const listEl = document.getElementById("raceYoutubeList");
+        if (!backdrop || !titleEl || !subEl || !listEl) return;
+
+        const cleanName = String(raceName || "").replace(/\u3000/g, " ").trim() || "対象レース";
+        const links = buildRaceYoutubeLinks(cleanName, extra);
+
+        titleEl.textContent = `${cleanName} のYouTube検索`;
+        subEl.textContent = "押すと別タブでYouTubeの検索結果を開きます";
+
+        listEl.innerHTML = links.map((item, idx) => `
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+             class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-300 transition group">
+            <div class="min-w-0">
+              <div class="text-xs font-black text-slate-900 group-hover:text-rose-700 truncate">
+                ${idx + 1}. ${item.title}
+              </div>
+              <div class="text-[11px] font-bold text-slate-500 truncate">${item.meta}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] font-black text-rose-700 shrink-0">
+              開く ↗
+            </span>
+          </a>
+        `).join("");
+
+        backdrop.classList.remove("hidden");
+      }
+
+      document.getElementById("closeRaceYoutubeBtn")?.addEventListener("click", closeRaceYoutubeModal);
+      document.getElementById("raceYoutubeBackdrop")?.addEventListener("click", e => {
+        if (e.target && e.target.id === "raceYoutubeBackdrop") {
+          closeRaceYoutubeModal();
+        }
+      });
+      document.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeRaceYoutubeModal();
+      });
+
+      document.addEventListener("click", e => {
+        const btn = e.target.closest(".race-youtube-btn");
+        if (!btn) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const currentRace = (typeof state !== "undefined" && Array.isArray(state.shutubaRaces))
+          ? state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId)
+          : null;
+
+        openRaceYoutubeModal(
+          btn.getAttribute("data-race-name") || currentRace?.race_name || "",
+          {
+            venue: btn.getAttribute("data-venue") || currentRace?.venue || "",
+            surface: btn.getAttribute("data-surface") || currentRace?.surface || "",
+            distance: btn.getAttribute("data-distance") || currentRace?.distance || ""
+          }
+        );
+      }, true);
+    })();
+  </script>  
 </body>
 </html>

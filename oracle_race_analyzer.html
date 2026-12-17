@@ -299,13 +299,21 @@
 
   <footer id="bottomFixedDock" class="fixed-bottom-dock">
     <div id="bottomRaceSelectorBar" class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">RACE SELECT</span>
-          <span class="text-xs sm:text-sm font-black text-slate-900">出馬表レース選択メニュー</span>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black shrink-0">RACE SELECT</span>
+          <span class="text-xs sm:text-sm font-black text-slate-900 shrink-0">出馬表レース選択メニュー</span>
+          <button type="button" id="bottomRaceYoutubePopupBtn"
+                  class="race-youtube-btn px-2 py-0.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-black transition shrink-0">
+            YouTube
+          </button>
+          <button type="button" id="bottomRaceAnalysisPopupBtn"
+                  class="race-analysis-popup-btn px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black transition shrink-0">
+            ﾚｰｽ分析
+          </button>
         </div>
         <button id="toggleBottomRaceMenuBtn" type="button" aria-expanded="true" aria-controls="bottomRaceSelectorBody"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition">
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition shrink-0">
           非表示にする
         </button>
       </div>
@@ -1524,12 +1532,12 @@
                       data-venue="${race.venue}"
                       data-surface="${race.surface}"
                       data-distance="${race.distance}"
-                      class="race-youtube-btn px-2 py-0.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-black transition shrink-0">
+                      class="race-youtube-btn px-2 py-0.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-black transition shrink-0" style="display:none;">
                 YouTube
               </button>
               <button type="button" id="openRaceAnalysisPopupBtn"
                       data-race-name="${race.race_name}"
-                      class="race-analysis-popup-btn px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black transition shrink-0">
+                      class="race-analysis-popup-btn px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black transition shrink-0" style="display:none;">
                 ﾚｰｽ分析
               </button>
             </div>          </div>
@@ -2806,7 +2814,7 @@
       function getBmsLineageKey(bmsName) {
         if (!bmsName) return "";
         const info = typeof getLineageInfo === "function" ? getLineageInfo(bmsName) : { sireLineage: "", bmsLineage: "" };
-        const lin = info.bmsLineage || info.sireLineage || "";
+        const lin = info.sireLineage || "";
         return normalizeForMatch(lin);
       }
 
@@ -2996,8 +3004,8 @@
             ${renderStatCellHtml(r.stats.bms, r.bms || "-")}
             ${renderStatCellHtml(r.stats.si_bms, `${r.sire || "-"} × ${r.bms || "-"}`)}
             ${renderStatCellHtml(r.stats.s_line, r.sire ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.sire).sireLineage : "") || "-") : "-")}
-            ${renderStatCellHtml(r.stats.bms_line, r.bms ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.bms).bmsLineage : "") || "-") : "-")}
-            ${renderStatCellHtml(r.stats.s_b_line, `${r.sire ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.sire).sireLineage : "") || "-") : "-"} × ${r.bms ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.bms).bmsLineage : "") || "-") : "-"}`)}
+            ${renderStatCellHtml(r.stats.bms_line, r.bms ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.bms).sireLineage : "") || "-") : "-")}
+            ${renderStatCellHtml(r.stats.s_b_line, `${r.sire ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.sire).sireLineage : "") || "-") : "-"} × ${r.bms ? ((typeof getLineageInfo === "function" ? getLineageInfo(r.bms).sireLineage : "") || "-") : "-"}`)}
             ${renderStatCellHtml(r.stats.jockey, r.jockey || "-")}
             ${renderStatCellHtml(r.stats.trainer, r.trainer || "-")}
             ${renderStatCellHtml(r.stats.j_t, `${r.jockey || "-"} × ${r.trainer || "-"}`, true)}

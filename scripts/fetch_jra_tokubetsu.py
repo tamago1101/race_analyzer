@@ -169,8 +169,8 @@ def get_combined_html_and_text(page: Page) -> Tuple[str, str]:
     return "\n".join(html_chunks), "\n".join(text_chunks)
 
 
-def wait_for_jra_content(page: Page, delay: float = 0.7) -> None:
-    """画面遷移後のDOM／ネットワーク落ち着きを待つ。"""
+def wait_for_jra_content(page: Page, delay: float = 0.7, expect_horse_links: bool = False) -> None:
+    """画面遷移後のDOM／ネットワーク落ち着きおよび対象要素の出現を待つ。"""
     try:
         page.wait_for_load_state("domcontentloaded", timeout=15000)
     except PlaywrightTimeoutError:
@@ -179,7 +179,20 @@ def wait_for_jra_content(page: Page, delay: float = 0.7) -> None:
         page.wait_for_load_state("networkidle", timeout=6000)
     except Exception:
         pass
-    time.sleep(max(0.25, delay))
+
+    deadline = time.monotonic() + max(3.0, delay * 4.0)
+    while time.monotonic() < deadline:
+        html_part, _ = get_combined_html_and_text(page)
+        if expect_horse_links:
+            if "accessU.html" in html_part:
+                time.sleep(max(0.25, delay * 0.5))
+                return
+        else:
+            if "pw03tde" in html_part or "accessU.html" in html_part or "<dl" in html_part:
+                break
+        time.sleep(0.3)
+
+    time.sleep(max(0.35, delay))
 
 
 def navigate_to_tokubetsu_menu(page: Page, delay: float = 0.7) -> None:
@@ -226,7 +239,7 @@ def navigate_to_tokubetsu_menu(page: Page, delay: float = 0.7) -> None:
         except Exception:
             page.goto(urljoin(JRA_TOP_URL, "/JRADB/accessT.html?CNAME=pw03trl00/29"), wait_until="domcontentloaded", timeout=30000)
 
-    wait_for_jra_content(page, delay=delay)
+    wait_for_jra_content(page, delay=delay, expect_horse_links=False)
 
 
 def parse_race_info_from_label(
@@ -242,11 +255,9 @@ def parse_race_info_from_label(
     """
     combined = " ".join(x for x in (cname, onclick, href, label_text, page_text) if x)
 
-    # レース名抽出（<span class="opt..."> より前のテキストを優先）
     race_name = ""
     raw_label = sanitize_text(label_text)
     if raw_label:
-        # クラス名・距離・条件などの付帯語を削ってレース名を取り出す
         m_name = re.match(
             r"^(.+?)(?:\s*(?:3歳以上|2歳|3歳|4歳以上|障害|定量|別定|ハンデ|馬齢|\d{3,4}\s*メートル|芝|ダート))",
             raw_label,
@@ -255,7 +266,6 @@ def parse_race_info_from_label(
     if not race_name:
         race_name = "特別レース"
 
-    # 馬場・距離抽出（例: 2100メートルダート / 1600m芝）
     surface = "芝"
     distance = 0
     m_dist = re.search(r"([1-4]?,?\d{3})\s*(?:メートル|m)", combined)
@@ -266,7 +276,6 @@ def parse_race_info_from_label(
     elif "芝" in combined:
         surface = "芝"
 
-    # 日付抽出（YYYYMMDD または YYYY年M月D日）
     date_iso = ""
     m_ymd8 = re.search(r"(202\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))", combined)
     if m_ymd8:
@@ -279,7 +288,6 @@ def parse_race_info_from_label(
         if m_jp:
             date_iso = f"{int(m_jp.group(1)):04d}-{int(m_jp.group(2)):02d}-{int(m_jp.group(3)):02d}"
 
-    # 開催場抽出（例: 2回東京5日 / 東京 / 京都）
     venue = ""
     m_kaisai = re.search(rf"\d+\s*回\s*({'|'.join(VENUE_NAMES)})\s*\d+\s*日", combined)
     if m_kaisai:
@@ -290,7 +298,6 @@ def parse_race_info_from_label(
                 venue = vn
                 break
 
-    # レース番号抽出（あれば取得、なければ0）
     race_no = 0
     m_rno = re.search(r"\b(1[0-2]|[1-9])\s*(?:レース|R)\b", combined)
     if m_rno:
@@ -346,7 +353,6 @@ def collect_tokubetsu_race_links(page: Page) -> List[Dict[str, Any]]:
                         const val = el.getAttribute('value') || '';
                         const combined = href + ' ' + onclick + ' ' + val;
 
-                        // 特別レース詳細CNAME（pw03tde00... 等）またはレース詳細遷移を対象
                         const isTokubetsuRace = /pw03tde|pw03t/i.test(combined) && !/pw03trl00/i.test(combined);
                         if (!isTokubetsuRace) continue;
 
@@ -441,7 +447,15 @@ def filter_tokubetsu_race_links(
     return filtered
 
 
-def click_action_in_page(page: Page, cname: str, onclick: str, href: str, label: str, delay: float = 0.7) -> bool:
+def click_action_in_page(
+    page: Page,
+    cname: str,
+    onclick: str,
+    href: str,
+    label: str,
+    delay: float = 0.7,
+    expect_horse_links: bool = False,
+) -> bool:
     """ページ上のリンク／doAction／hrefをクリックして遷移する。"""
     clicked = False
     for ctx in get_active_contexts(page):
@@ -488,7 +502,7 @@ def click_action_in_page(page: Page, cname: str, onclick: str, href: str, label:
             pass
 
     if clicked:
-        wait_for_jra_content(page, delay=delay)
+        wait_for_jra_content(page, delay=delay, expect_horse_links=expect_horse_links)
     return clicked
 
 
@@ -498,7 +512,6 @@ def enrich_race_meta_on_race_page(page: Page, base_meta: Dict[str, Any]) -> Dict
     soup = BeautifulSoup(html_str or "", "html.parser")
     meta = dict(base_meta)
 
-    # レース名補完
     if not meta.get("race_name") or meta.get("race_name") == "特別レース":
         r_el = soup.select_one(".race_name, .race_title, h1, h2, h3")
         if r_el:
@@ -506,7 +519,6 @@ def enrich_race_meta_on_race_page(page: Page, base_meta: Dict[str, Any]) -> Dict
             if txt:
                 meta["race_name"] = txt
 
-    # 馬場・距離・日付・開催場補完
     supplement = parse_race_info_from_label(
         label_text=meta.get("race_name", ""),
         page_text=text_str,
@@ -527,7 +539,7 @@ def enrich_race_meta_on_race_page(page: Page, base_meta: Dict[str, Any]) -> Dict
 
 def collect_horse_links_in_race(page: Page) -> List[Dict[str, str]]:
     """
-    ④ 特別レースページから各馬のページへ遷移するリンク（例: /JRADB/accessU.html?CNAME=pw01dud102023100145/F9 等）を
+    ④ 特別レースページから各馬のページへ遷移するリンク（例: /JRADB/accessU.html?CNAME=... 等）を
     馬の数だけ収集する。父・母父・母などの別リンクや「産駒」リンクは除外する。
     """
     horse_links: List[Dict[str, str]] = []
@@ -540,7 +552,6 @@ def collect_horse_links_in_race(page: Page) -> List[Dict[str, str]]:
                     const out = [];
                     const anchors = Array.from(document.querySelectorAll('a[href*="accessU.html"], a[onclick*="accessU.html"]'));
                     for (const a of anchors) {
-                        // dl/dt/dd 内の父・母・母父や「産駒」リンクは除外
                         if (a.closest('dl') || a.closest('.sanku')) continue;
 
                         const href = a.getAttribute('href') || '';
@@ -606,7 +617,6 @@ def parse_horse_detail_from_html(html_str: str, fallback_horse_name: str = "") -
         if not key:
             continue
 
-        # 「産駒」などの補足要素を除いたテキストを抽出
         dd_clone = BeautifulSoup(str(dd), "html.parser")
         for sanku in dd_clone.select(".sanku"):
             sanku.decompose()
@@ -617,7 +627,6 @@ def parse_horse_detail_from_html(html_str: str, fallback_horse_name: str = "") -
     sire = clean_space(fields.get("父", ""))
     bms = clean_space(fields.get("母の父", "") or fields.get("母父", ""))
 
-    # 調教師名（例: "角田 晃一（栗東）" や "角田 晃一(栗東)" -> "角田 晃一"）
     raw_trainer = clean_space(fields.get("調教師名", "") or fields.get("調教師", ""))
     trainer = re.sub(r"[\(（][^\)）]*[\)）]\s*$", "", raw_trainer).strip()
 
@@ -653,13 +662,21 @@ def open_horse_detail_and_parse(
     if href and "/JRADB/accessU.html" in href and not href.startswith("#"):
         try:
             page.goto(urljoin(page.url, href), wait_until="domcontentloaded", timeout=20000)
-            wait_for_jra_content(page, delay=delay)
+            wait_for_jra_content(page, delay=delay, expect_horse_links=False)
             navigated = True
         except Exception:
             navigated = False
 
     if not navigated:
-        navigated = click_action_in_page(page, cname=cname, onclick=onclick, href=href, label=h_name, delay=delay)
+        navigated = click_action_in_page(
+            page,
+            cname=cname,
+            onclick=onclick,
+            href=href,
+            label=h_name,
+            delay=delay,
+            expect_horse_links=False,
+        )
 
     detail: Dict[str, str] = {
         "horse_name": h_name,
@@ -673,7 +690,7 @@ def open_horse_detail_and_parse(
         detail = parse_horse_detail_from_html(h_html, fallback_horse_name=h_name)
         try:
             page.go_back(wait_until="domcontentloaded", timeout=15000)
-            wait_for_jra_content(page, delay=max(0.25, delay * 0.6))
+            wait_for_jra_content(page, delay=max(0.25, delay * 0.6), expect_horse_links=True)
         except Exception:
             pass
 
@@ -783,12 +800,41 @@ def crawl_tokubetsu_shutuba(
                     href=r_link.get("href", ""),
                     label=r_link.get("label", ""),
                     delay=delay,
+                    expect_horse_links=True,
                 )
                 if not moved:
                     continue
 
                 meta = enrich_race_meta_on_race_page(page, r_link.get("meta", {}))
                 horse_links = collect_horse_links_in_race(page)
+
+                # 描画遅延対策：0件のときは待機して再取得、それでも0件ならメニュー経由で1回再遷移
+                if not horse_links:
+                    time.sleep(max(1.8, delay * 1.5))
+                    horse_links = collect_horse_links_in_race(page)
+
+                if not horse_links:
+                    print(f"  登録馬0件のため再試行中: {meta.get('race_name', '')}")
+                    navigate_to_tokubetsu_menu(page, delay=delay)
+                    refreshed_links = filter_tokubetsu_race_links(
+                        collect_tokubetsu_race_links(page),
+                        norm_date=norm_date,
+                        clean_venue=clean_venue,
+                        clean_race_name=clean_race_name,
+                    )
+                    retry_target = refreshed_links[r_idx - 1] if (r_idx - 1 < len(refreshed_links)) else r_link
+                    if click_action_in_page(
+                        page,
+                        cname=retry_target.get("cname", ""),
+                        onclick=retry_target.get("onclick", ""),
+                        href=retry_target.get("href", ""),
+                        label=retry_target.get("label", ""),
+                        delay=max(1.2, delay * 1.2),
+                        expect_horse_links=True,
+                    ):
+                        meta = enrich_race_meta_on_race_page(page, retry_target.get("meta", {}))
+                        horse_links = collect_horse_links_in_race(page)
+
                 print(f"  登録馬数: {len(horse_links)}頭 ({meta.get('race_name', '')})")
 
                 horse_details: List[Dict[str, str]] = []

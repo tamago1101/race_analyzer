@@ -34,18 +34,47 @@ jobs:
         run: |
           python scripts/fetch_jra_shutuba.py --delay 1.2
 
-      - name: Move shutuba.json to repo root
+      - name: Backup existing shutuba.json (keep 10 generations) and update
         run: |
-          cp scripts/github/input_data/shutuba.json ./shutuba.json
+          python - <<'EOF'
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          import shutil
 
-      - name: Commit updated shutuba.json
+          root = Path(".")
+          src = root / "shutuba.json"
+          new_file = root / "scripts" / "github" / "input_data" / "shutuba.json"
+          backup_dir = root / "backups" / "shutuba"
+          backup_dir.mkdir(parents=True, exist_ok=True)
+
+          if src.exists():
+              jst = timezone(timedelta(hours=9))
+              ts = datetime.now(jst).strftime("%Y%m%d_%H%M%S")
+              backup_path = backup_dir / f"shutuba_{ts}_shutuba.json"
+              shutil.copy2(src, backup_path)
+              print(f"Backed up to: {backup_path}")
+
+          # 10世代まで保持（古いものから削除）
+          backups = sorted(backup_dir.glob("shutuba_*.json"), key=lambda p: p.name)
+          for old in backups[:-10]:
+              old.unlink()
+              print(f"Removed old backup: {old}")
+
+          if new_file.exists():
+              shutil.copy2(new_file, src)
+              print("Updated ./shutuba.json")
+          else:
+              raise FileNotFoundError(f"Generated file not found: {new_file}")
+          EOF
+
+      - name: Commit updated shutuba.json and backups
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add shutuba.json
+          git add shutuba.json backups/shutuba
           if git diff --staged --quiet; then
             echo "No changes"
           else
-            git commit -m "Update shutuba.json"
+            git commit -m "Update shutuba.json with backup"
             git push
           fi

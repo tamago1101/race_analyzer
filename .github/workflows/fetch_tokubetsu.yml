@@ -2,8 +2,8 @@ name: Fetch JRA Tokubetsu
 
 on:
   schedule:
-    # 例: 毎週月曜 12:00 JST (03:00 UTC) ※必要に応じて変更してください
-    - cron: "0 3 * * 1"
+    # 毎週日曜 18:30 JST (09:30 UTC)
+    - cron: "30 9 * * 0"
   workflow_dispatch: {}
 
 permissions:

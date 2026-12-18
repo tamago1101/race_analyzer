@@ -834,7 +834,14 @@ def crawl_tokubetsu_shutuba(
                     ):
                         meta = enrich_race_meta_on_race_page(page, retry_target.get("meta", {}))
                         horse_links = collect_horse_links_in_race(page)
-
+                      
+                if not horse_links:
+                  html_dbg, text_dbg = get_combined_html_and_text(page)
+                  print(
+                      f"  [DEBUG] url={page.url} frames={len(page.frames)} "
+                      f"has_accessU={'accessU.html' in html_dbg} "
+                      f"text_head={clean_space(text_dbg)[:160]}"
+                  )
                 print(f"  登録馬数: {len(horse_links)}頭 ({meta.get('race_name', '')})")
 
                 horse_details: List[Dict[str, str]] = []

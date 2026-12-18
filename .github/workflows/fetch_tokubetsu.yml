@@ -1,0 +1,76 @@
+name: Fetch JRA Tokubetsu
+
+on:
+  schedule:
+    # 例: 毎週月曜 12:00 JST (03:00 UTC) ※必要に応じて変更してください
+    - cron: "0 3 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright beautifulsoup4
+          python -m playwright install --with-deps chromium
+
+      - name: Run tokubetsu fetcher
+        run: |
+          python scripts/fetch_jra_tokubetsu.py --delay 1.0
+
+      - name: Backup existing shutuba.json (keep 10 generations) and update
+        run: |
+          python - <<'EOF'
+          from datetime import datetime, timezone, timedelta
+          from pathlib import Path
+          import shutil
+
+          root = Path(".")
+          src = root / "shutuba.json"
+          new_file = root / "scripts" / "github" / "input_data" / "shutuba.json"
+          backup_dir = root / "backups" / "shutuba"
+          backup_dir.mkdir(parents=True, exist_ok=True)
+
+          if src.exists():
+              jst = timezone(timedelta(hours=9))
+              ts = datetime.now(jst).strftime("%Y%m%d_%H%M%S")
+              backup_path = backup_dir / f"shutuba_{ts}_tokubetsu.json"
+              shutil.copy2(src, backup_path)
+              print(f"Backed up to: {backup_path}")
+
+          # 10世代まで保持（古いものから削除）
+          backups = sorted(backup_dir.glob("shutuba_*.json"), key=lambda p: p.name)
+          for old in backups[:-10]:
+              old.unlink()
+              print(f"Removed old backup: {old}")
+
+          if new_file.exists():
+              shutil.copy2(new_file, src)
+              print("Updated ./shutuba.json")
+          else:
+              raise FileNotFoundError(f"Generated file not found: {new_file}")
+          EOF
+
+      - name: Commit updated shutuba.json and backups
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add shutuba.json backups/shutuba
+          if git diff --staged --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update shutuba.json (tokubetsu) with backup"
+            git push
+          fi

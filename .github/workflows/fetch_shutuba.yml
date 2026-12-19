@@ -2,12 +2,12 @@ name: Fetch JRA Shutuba
 
 on:
   schedule:
-    # ① 木曜 16:24 JST (07:30 UTC)
-    - cron: "24 16 * * 4"
-    # ② 金曜 10:24 JST (01:30 UTC)
-    - cron: "24 16 * * 5"
-    # ③ 土曜 10:21 JST (01:30 UTC)
-    - cron: "33 13 * * 6"
+    # ① 木曜 16:24 JST (07:24 UTC)
+    - cron: "24 7 * * 4"
+    # ② 金曜 10:24 JST (01:24 UTC)
+    - cron: "24 1 * * 5"
+    # ③ 土曜 10:21 JST (01:21 UTC)
+    - cron: "27 5 * * 6"
   workflow_dispatch: {}
 
 permissions:

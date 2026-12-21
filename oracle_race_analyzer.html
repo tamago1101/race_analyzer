@@ -2360,6 +2360,16 @@
         e.preventDefault();
         e.stopPropagation();
         await clearAllCachedData();
+        state.isCustomOracle = false;
+        state.oracleFileName = "キャッシュ削除済";
+        state.selectedSyubetuSet = new Set();
+        state.syubetuInitialized = false;
+        populateShutubaFilters();
+        populateYearFilterSelect();
+        populateSyubetuCheckboxes();
+        updateSourceBadge();
+        renderAnalyzer();
+        syncFixedBarOffsets();
         showBanner("キャッシュを削除しました", "info");
       });
 

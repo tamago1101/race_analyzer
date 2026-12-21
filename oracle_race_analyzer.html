@@ -154,7 +154,7 @@
         </div>
 
         <div style="display:inline-flex;align-items:center;">
-          <button id="oracleLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow-sm">
+          <button id="oracleLoadBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow-sm" style="display:none;">
             実績読込
           </button>
           <input type="file" id="oracleFileInput" accept=".json,.txt,application/json,text/plain,*/*" class="hidden" />
@@ -261,14 +261,14 @@
           <label for="horseSortSelect" class="block text-xs font-bold text-slate-600 mb-1">出走馬の並び替え</label>
           <select id="horseSortSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500">
             <option value="horse_no">馬番順（デフォルト）</option>
-            <option value="mark">① 印順（◎→○→▲→△…）</option>
-            <option value="sire_place">② 父 複勝率順</option>
-            <option value="bms_place">③ 母父 複勝率順</option>
-            <option value="combo_place">④ 騎手×調教師 複勝率順</option>
-            <option value="self_exact_place">⑤ 自馬 当該コース距離 複勝率順</option>
-            <option value="self_surface_place">⑥ 自馬 当該コース距離不問 複勝率順</option>
-            <option value="jockey_exact_place">⑦ 騎手 当該コース 複勝率順</option>
-            <option value="trainer_exact_place">⑧ 調教師 当該コース 複勝率順</option>
+            <option value="mark">■ 印順（◎→○→▲→△…）</option>
+            <option value="combo_place">■ 騎手×調教師 複勝率順</option>
+            <option value="self_exact_place">■ 自馬 当該コース距離 複勝率順</option>
+            <option value="self_surface_place">■ 自馬 当該コース距離不問 複勝率順</option>
+            <option value="sire_place">■ 父 複勝率順</option>
+            <option value="bms_place">■ 母父 複勝率順</option>
+            <option value="jockey_exact_place">■ 騎手 当該コース 複勝率順</option>
+            <option value="trainer_exact_place">■ 調教師 当該コース 複勝率順</option>
           </select>
         </div>
       </div>

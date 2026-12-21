@@ -2670,8 +2670,9 @@
         const s = cleanStr(lapStr);
         if (!s || s === "-") return "-";
         const parts = s.split("-").map(p => p.trim()).filter(Boolean);
-        if (parts.length <= 3) return s;
-        return `${parts.slice(0, -3).join("-")}-<span class="hist-lap-tail">${parts.slice(-3).join("-")}</span>`;
+        const wrapParens = (arr) => arr.map(p => `(${p})`).join("");
+        if (parts.length <= 3) return wrapParens(parts);
+        return `${wrapParens(parts.slice(0, -3))}<span class="hist-lap-tail">${wrapParens(parts.slice(-3))}</span>`;
       };
 
       const htmlParts = new Array(horseRows.length);

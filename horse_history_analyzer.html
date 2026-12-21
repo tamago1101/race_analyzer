@@ -587,88 +587,68 @@
       font-weight: 900;
       min-width: 44px;
     }
-    .history-table.two-row-history {
-      min-width: 820px;
-      border-collapse: separate;
-      border-spacing: 0;
-      background: transparent;
+    .history-table.history-6col {
+      min-width: 860px;
+      border-collapse: collapse;
     }
-    .history-table.two-row-history thead th {
+    .history-table.history-6col thead th {
       background-color: #0f172a;
-      color: #e2e8f0;
-      font-size: 11px;
+      color: #ffffff;
       font-weight: 800;
-      padding: 7px 12px;
-      border: 0;
+      padding: 6px 10px;
       text-align: left;
-      letter-spacing: 0.02em;
+      white-space: nowrap;
+      border-bottom: 2px solid #334155;
+      border-right: 1px solid #334155;
     }
-    .history-table.two-row-history tbody.race-pair-group td {
-      border: 0;
+    .history-table.history-6col thead th:last-child {
+      border-right: 0;
+    }
+    .history-table.history-6col tbody.hist-race-group td {
+      padding: 5px 10px;
+      border-bottom: 1px solid #cbd5e1;
+      border-right: 1px solid #e2e8f0;
       vertical-align: middle;
       white-space: nowrap;
-    }
-    .history-table.two-row-history tbody.race-pair-group tr.row-top td {
-      padding: 8px 10px 4px;
-      background-color: #ffffff;
-      font-size: 12px;
       font-weight: 700;
       color: #0f172a;
-    }
-    .history-table.two-row-history tbody.race-pair-group tr.row-bottom td {
-      padding: 2px 10px 9px;
       background-color: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
-      font-size: 11px;
-      color: #475569;
     }
-    .history-table.two-row-history tbody.race-pair-group:last-child tr.row-bottom td {
-      border-bottom: 0;
+    .history-table.history-6col tbody.hist-race-group td:last-child {
+      border-right: 0;
     }
-    .history-table.two-row-history tbody.race-pair-group:hover tr td {
+    .history-table.history-6col tbody.hist-race-group:hover td {
       background-color: #f8fafc;
     }
-    .race-meta-top { display: inline-flex; align-items: center; gap: 8px; }
-    .race-date { font-variant-numeric: tabular-nums; color: #334155; font-weight: 800; }
-    .race-venue { color: #0f172a; font-weight: 800; }
-    .race-umaban { color: #64748b; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .race-result-top { display: inline-flex; align-items: center; gap: 10px; }
-    .race-time { font-variant-numeric: tabular-nums; font-weight: 800; color: #0f172a; }
-    .race-diff { font-variant-numeric: tabular-nums; color: #64748b; font-size: 11px; }
-    .race-jockey { color: #1e293b; font-weight: 700; }
-    .race-winner { color: #475569; font-weight: 700; }
-    .race-sub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .race-cond-chip { display: inline-flex; align-items: center; gap: 6px; color: #334155; font-weight: 700; }
-    .race-surface-tag {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-size: 10px;
-      font-weight: 800;
-      background-color: #eef2ff;
-      color: #3730a3;
+    .hist-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      line-height: 1.3;
     }
-    .race-lap-box {
-      display: inline-flex;
+    .hist-line-top {
+      display: flex;
       align-items: center;
       gap: 8px;
-      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+    }
+    .hist-line-bottom {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-size: 11px;
       color: #334155;
     }
-    .race-agari-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 1px 7px;
-      border-radius: 9999px;
-      background-color: #f1f5f9;
-      color: #0f172a;
-      font-weight: 700;
-    }
-    .baba-tag-yayamo { background-color: #e2e8f0; color: #334155; padding: 1px 6px; border-radius: 9999px; font-size: 10px; font-weight: 800; }
-    .baba-tag-omo { background-color: #cbd5e1; color: #0f172a; padding: 1px 6px; border-radius: 9999px; font-size: 10px; font-weight: 800; }
-    .baba-tag-furyo { background-color: #fee2e2; color: #991b1b; padding: 1px 6px; border-radius: 9999px; font-size: 10px; font-weight: 800; }
+    .hist-date { font-variant-numeric: tabular-nums; font-weight: 800; }
+    .hist-venue { font-weight: 800; }
+    .hist-umaban { color: #475569; font-variant-numeric: tabular-nums; }
+    .hist-time-main { font-variant-numeric: tabular-nums; font-weight: 800; }
+    .hist-time-diff { font-variant-numeric: tabular-nums; color: #475569; font-size: 11px; }
+    .hist-lap { font-family: "JetBrains Mono", Consolas, monospace; font-size: 11px; color: #0f172a; }
+    .hist-agari { font-family: "JetBrains Mono", Consolas, monospace; font-size: 11px; color: #475569; }
+    .hist-baba-soft { background-color: #e2e8f0; color: #1e293b; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 800; }
+    .hist-baba-heavy { background-color: #cbd5e1; color: #0f172a; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 800; }
+    .hist-baba-bad { background-color: #fee2e2; color: #991b1b; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 800; }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
@@ -822,11 +802,14 @@
           <div class="overflow-x-auto">
             <table class="agg-table">
               <thead>
-            <tr>
-              <th>レース情報</th>
-              <th>レース結果</th>
-            </tr>
-          </thead>
+                <tr>
+                  <th>競馬場</th>
+                  <th>成績</th>
+                  <th>出走数</th>
+                  <th>勝率</th>
+                  <th>複勝率</th>
+                </tr>
+              </thead>
               <tbody id="aggVenueBody"></tbody>
             </table>
           </div>
@@ -901,16 +884,20 @@
       </div>
 
       <div id="collapsibleHistoryBody" class="overflow-x-auto border border-slate-200 rounded-xl">
-        <table class="history-table two-row-history">
+        <table class="history-table history-6col">
           <thead>
             <tr>
-              <th colspan="4" class="split-sep">レース情報（上段：年月日/開催/馬場/馬番 ・ 下段：芝ダ/距離/レース名）</th>
-              <th colspan="5">レース結果（上段：着順/タイム/タイム差/騎手/1着馬 ・ 下段：ハロンタイム/上がりタイム）</th>
+              <th>レース情報</th>
+              <th>着順</th>
+              <th>タイム</th>
+              <th>騎手</th>
+              <th>1着馬</th>
+              <th>ハロンタイム/上がりタイム</th>
             </tr>
           </thead>
-          <tbody id="historyTableBody" class="race-pair-group">
-            <tr class="row-top">
-              <td colspan="9" style="text-align:center;padding:24px;color:#64748b;">データを読み込んでいます...</td>
+          <tbody id="historyTableBody" class="hist-race-group">
+            <tr>
+              <td colspan="6" style="text-align:center;padding:24px;color:#64748b;">データを読み込んでいます...</td>
             </tr>
           </tbody>
         </table>
@@ -1035,13 +1022,6 @@
       if (!r || typeof r !== "object") return "";
       return cleanStr(
         r.a_time ?? r.A_TIME ?? r.aTime ?? r.agari ?? r.AGARI ?? r["上がりタイム"] ?? r["上がり3F"] ?? ""
-      );
-    }
-
-    function extractATimeField(r) {
-      if (!r || typeof r !== "object") return "";
-      return cleanStr(
-        r.a_time ?? r.A_TIME ?? r.aTime ?? r["上がりタイム"] ?? ""
       );
     }
 
@@ -2597,21 +2577,21 @@
       }
 
       const tableEl = tbody ? tbody.closest("table") : null;
-      const setPairGroupsHtml = (innerGroupsHtml) => {
+      const replaceRaceGroups = (groupsHtml) => {
         if (!tableEl) return;
-        tableEl.querySelectorAll("tbody.race-pair-group").forEach(tb => tb.remove());
-        const newTbody = document.createElement("tbody");
-        newTbody.id = "historyTableBody";
-        newTbody.className = "race-pair-group";
-        newTbody.innerHTML = innerGroupsHtml;
-        tableEl.appendChild(newTbody);
+        tableEl.querySelectorAll("tbody.hist-race-group").forEach(tb => tb.remove());
+        const tb = document.createElement("tbody");
+        tb.id = "historyTableBody";
+        tb.className = "hist-race-group";
+        tb.innerHTML = groupsHtml;
+        tableEl.appendChild(tb);
       };
 
       if (!targetKey) {
         if (metaEl) metaEl.innerHTML = "";
         if (countEl) countEl.textContent = "0走";
         renderAggregations([]);
-        setPairGroupsHtml(`<tr class="row-top"><td colspan="2" style="text-align:center;padding:24px;color:#64748b;">馬名を選択するか、過去実績JSONを読み込んでください。</td></tr>`);
+        replaceRaceGroups(`<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">馬名を選択するか、過去実績JSONを読み込んでください。</td></tr>`);
         return;
       }
 
@@ -2623,7 +2603,10 @@
           return b.race_id.localeCompare(a.race_id);
         });
 
-      let firstCnt = 0, secondCnt = 0, thirdCnt = 0, otherCnt = 0;
+      let firstCnt = 0;
+      let secondCnt = 0;
+      let thirdCnt = 0;
+      let otherCnt = 0;
       for (let i = 0; i < horseRows.length; i++) {
         const rank = horseRows[i].finish_rank;
         if (rank === 1) firstCnt += 1;
@@ -2633,7 +2616,9 @@
       }
 
       if (metaEl) {
-        metaEl.innerHTML = `<span class="px-3 py-0.5 rounded-xl bg-white text-slate-800 border border-indigo-200">${firstCnt}-${secondCnt}-${thirdCnt}-${otherCnt} (${horseRows.length}走)</span>`;
+        metaEl.innerHTML = `
+          <span class="px-3 py-0.5 rounded-xl bg-white text-slate-800 border border-indigo-200">${firstCnt}-${secondCnt}-${thirdCnt}-${otherCnt} (${horseRows.length}走)</span>
+        `;
       }
       if (countEl) {
         countEl.textContent = `${horseRows.length}走`;
@@ -2643,16 +2628,16 @@
 
       if (!tableEl) return;
       if (horseRows.length === 0) {
-        setPairGroupsHtml(`<tr class="row-top"><td colspan="2" style="text-align:center;padding:24px;color:#64748b;">「${state.horseName}」の該当する出走履歴が見つかりませんでした。</td></tr>`);
+        replaceRaceGroups(`<tr><td colspan="6" style="text-align:center;padding:24px;color:#64748b;">「${state.horseName}」の該当する出走履歴が見つかりませんでした。</td></tr>`);
         return;
       }
 
-      const formatBabaCell = (baba) => {
+      const renderBaba = (baba) => {
         const b = cleanStr(baba);
         if (!b) return "-";
-        if (b === "稍重") return `<span class="baba-tag-yayamo">${b}</span>`;
-        if (b === "重") return `<span class="baba-tag-omo">${b}</span>`;
-        if (b === "不良") return `<span class="baba-tag-furyo">${b}</span>`;
+        if (b === "稍重") return `<span class="hist-baba-soft">${b}</span>`;
+        if (b === "重") return `<span class="hist-baba-heavy">${b}</span>`;
+        if (b === "不良") return `<span class="hist-baba-bad">${b}</span>`;
         return `<span>${b}</span>`;
       };
 
@@ -2678,51 +2663,42 @@
         const fTimeText = cleanStr(r.f_time || extractFTimeField(r));
         const aTimeText = cleanStr(r.a_time || extractATimeField(r));
 
-        const lapHtml = (fTimeText || aTimeText)
-          ? `<div class="race-lap-box">${fTimeText ? `<span>${fTimeText}</span>` : ""}${aTimeText ? `<span class="race-agari-pill">上り ${aTimeText}</span>` : ""}</div>`
-          : `<span style="color:#94a3b8;">-</span>`;
-
         htmlParts[i] = `
-          <tbody class="race-pair-group">
-            <tr class="row-top">
+          <tbody class="hist-race-group">
+            <tr>
               <td>
-                <div class="race-meta-top">
-                  <span class="race-date">${r.dateFormatted}</span>
-                  <span class="race-venue">${r.venue || "-"}</span>
-                  ${formatBabaCell(r.baba)}
-                  <span class="race-umaban">${umabanText}</span>
-                </div>
-              </td>
-              <td>
-                <div class="race-result-top">
-                  <span class="rank-pill ${rankClass}">${rankText}</span>
-                  <span class="race-time">${timeText}</span>
-                  ${diffText ? `<span class="race-diff">${diffText}</span>` : ""}
-                  <span class="race-jockey">${r.jockey || "-"}</span>
-                  <span class="race-winner">${winnerName}</span>
-                </div>
-              </td>
-            </tr>
-            <tr class="row-bottom">
-              <td>
-                <div class="race-sub-row">
-                  <span class="race-cond-chip">
-                    <span class="race-surface-tag">${r.surface || "-"}</span>
+                <div class="hist-stack">
+                  <div class="hist-line-top">
+                    <span class="hist-date">${r.dateFormatted}</span>
+                    <span class="hist-venue">${r.venue || "-"}</span>
+                    ${renderBaba(r.baba)}
+                    <span class="hist-umaban">${umabanText}</span>
+                  </div>
+                  <div class="hist-line-bottom">
+                    <span>${r.surface || "-"}</span>
                     <span>${distText}</span>
                     <span>${r.race_name || "-"}</span>
-                  </span>
+                  </div>
                 </div>
               </td>
+              <td><span class="rank-pill ${rankClass}">${rankText}</span></td>
               <td>
-                <div class="race-sub-row" style="justify-content:flex-end;">
-                  ${lapHtml}
+                <span class="hist-time-main">${timeText}</span>
+                ${diffText ? `<span class="hist-time-diff">${diffText}</span>` : ""}
+              </td>
+              <td>${r.jockey || "-"}</td>
+              <td>${winnerName}</td>
+              <td>
+                <div class="hist-stack">
+                  <div class="hist-lap">${fTimeText || "-"}</div>
+                  <div class="hist-agari">${aTimeText || ""}</div>
                 </div>
               </td>
             </tr>
           </tbody>
         `;
       }
-      tableEl.querySelectorAll("tbody.race-pair-group").forEach(tb => tb.remove());
+      tableEl.querySelectorAll("tbody.hist-race-group").forEach(tb => tb.remove());
       tableEl.insertAdjacentHTML("beforeend", htmlParts.join(""));
     }
 

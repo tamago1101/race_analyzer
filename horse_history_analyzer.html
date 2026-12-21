@@ -649,6 +649,10 @@
     .hist-baba-soft { background-color: #e2e8f0; color: #1e293b; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 800; }
     .hist-baba-heavy { background-color: #cbd5e1; color: #0f172a; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 800; }
     .hist-baba-bad { background-color: #fee2e2; color: #991b1b; padding: 0 5px; border-radius: 4px; font-size: 10px; font-weight: 800; }
+    .hist-race-name { font-size: 13px; font-weight: 900; color: #0f172a; }
+    .hist-surface-turf { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; padding: 0 5px; border-radius: 4px; font-size: 10.5px; font-weight: 900; }
+    .hist-surface-dirt { background-color: #fef3c7; color: #92400e; border: 1px solid #fcd34d; padding: 0 5px; border-radius: 4px; font-size: 10.5px; font-weight: 900; }
+    .hist-lap-tail { font-size: 13.5px; font-weight: 900; color: #0f172a; letter-spacing: -0.02em; }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
@@ -1581,6 +1585,17 @@
       `;
     }
 
+    function formatDateYYMMDD(dateStr, ymdFallback = "") {
+      const s = cleanStr(dateStr);
+      let m = s.match(/^(\d{4})[/-](\d{2})[/-](\d{2})$/);
+      if (m) return `${m[1].slice(2)}/${m[2]}/${m[3]}`;
+      m = s.match(/^(\d{2})[/-](\d{2})[/-](\d{2})$/);
+      if (m) return `${m[1]}/${m[2]}/${m[3]}`;
+      const ymd = cleanStr(ymdFallback);
+      if (/^\d{8}$/.test(ymd)) return `${ymd.slice(2, 4)}/${ymd.slice(4, 6)}/${ymd.slice(6, 8)}`;
+      return s || "-";
+    }
+
     function extractRaceDateFromRaceId(raceId) {
       const s = cleanStr(raceId);
       if (s.length >= 29) {
@@ -1588,7 +1603,7 @@
         if (/^\d{8}$/.test(yyyymmdd)) {
           return {
             ymd: yyyymmdd,
-            formatted: `${yyyymmdd.slice(0, 4)}/${yyyymmdd.slice(4, 6)}/${yyyymmdd.slice(6, 8)}`
+            formatted: `${yyyymmdd.slice(2, 4)}/${yyyymmdd.slice(4, 6)}/${yyyymmdd.slice(6, 8)}`
           };
         }
       }
@@ -1596,7 +1611,7 @@
       if (m) {
         return {
           ymd: m[0],
-          formatted: `${m[1]}/${m[2]}/${m[3]}`
+          formatted: `${m[1].slice(2)}/${m[2]}/${m[3]}`
         };
       }
       return { ymd: "00000000", formatted: "-" };
@@ -1813,7 +1828,7 @@
         const raceId = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
         const dateInfo = extractRaceDateFromRaceId(raceId);
         const ymd = cleanStr(r.ymd) || dateInfo.ymd;
-        const dateFormatted = cleanStr(r.dateFormatted) || dateInfo.formatted;
+        const dateFormatted = formatDateYYMMDD(r.dateFormatted || dateInfo.formatted, ymd);
         const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
         const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
         const distNum = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
@@ -2643,6 +2658,22 @@
         return `<span>${b}</span>`;
       };
 
+      const renderSurface = (surface) => {
+        const s = cleanStr(surface);
+        if (!s) return "-";
+        if (s.includes("芝")) return `<span class="hist-surface-turf">${s}</span>`;
+        if (s.includes("ダ")) return `<span class="hist-surface-dirt">${s}</span>`;
+        return `<span>${s}</span>`;
+      };
+
+      const formatLapTimeHtml = (lapStr) => {
+        const s = cleanStr(lapStr);
+        if (!s || s === "-") return "-";
+        const parts = s.split("-").map(p => p.trim()).filter(Boolean);
+        if (parts.length <= 3) return s;
+        return `${parts.slice(0, -3).join("-")}-<span class="hist-lap-tail">${parts.slice(-3).join("-")}</span>`;
+      };
+
       const htmlParts = new Array(horseRows.length);
       for (let i = 0; i < horseRows.length; i++) {
         const r = horseRows[i];
@@ -2671,15 +2702,15 @@
               <td>
                 <div class="hist-stack">
                   <div class="hist-line-top">
-                    <span class="hist-date">${r.dateFormatted}</span>
+                    <span class="hist-date">${formatDateYYMMDD(r.dateFormatted, r.ymd)}</span>
                     <span class="hist-venue">${r.venue || "-"}</span>
                     ${renderBaba(r.baba)}
                     <span class="hist-umaban">${umabanText}</span>
                   </div>
                   <div class="hist-line-bottom">
-                    <span>${r.surface || "-"}</span>
+                    ${renderSurface(r.surface)}
                     <span>${distText}</span>
-                    <span>${r.race_name || "-"}</span>
+                    <span class="hist-race-name">${r.race_name || "-"}</span>
                   </div>
                 </div>
               </td>
@@ -2692,7 +2723,7 @@
               <td>${winnerName}</td>
               <td>
                 <div class="hist-stack">
-                  <div class="hist-lap">${fTimeText || "-"}</div>
+                  <div class="hist-lap">${formatLapTimeHtml(fTimeText)}</div>
                   <div class="hist-agari">${aTimeText || ""}</div>
                 </div>
               </td>

@@ -1845,6 +1845,8 @@
           jockey: cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? ""),
           time: timeStr || "-",
           timeSec,
+          f_time: extractFTimeField(r),
+          a_time: extractATimeField(r),
           winnerName: winnerName || "-",
           timeDiff: timeDiff || "-"
         });

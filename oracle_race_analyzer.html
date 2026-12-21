@@ -526,6 +526,18 @@
       return "";
     }
 
+    function extractFTimeField(r) {
+      if (!r || typeof r !== "object") return "";
+      const v = r.f_time ?? r.F_TIME ?? r.fTime ?? r["ハロンタイム"] ?? "";
+      return cleanStr(v);
+    }
+
+    function extractATimeField(r) {
+      if (!r || typeof r !== "object") return "";
+      const v = r.a_time ?? r.A_TIME ?? r.aTime ?? r["上がりタイム"] ?? "";
+      return cleanStr(v);
+    }
+
     function parseJsonText(raw) {
       const cleaned = String(raw || "").replace(/^\uFEFF/, "").trim();
       let parsed = JSON.parse(cleaned);
@@ -837,10 +849,14 @@
           const trainer = cleanStr(r.trainer ?? r.TRAINER ?? r.TRAINERNM ?? "");
           const time = extractTimeField(r);
           const timeDiff = extractTimeDiffField(r);
+          const fTime = extractFTimeField(r);
+          const aTime = extractATimeField(r);
           const rankRaw = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
           const finishRank = Number.isFinite(rankRaw) && rankRaw > 0 ? rankRaw : 99;
 
-          const pay = payoutMap.get(`${rid}_${horseNo}`) || { win: 0, place: 0 };
+          const mapPay = payoutMap.get(`${rid}_${horseNo}`);
+          const winPay = mapPay ? mapPay.win : (Number(r.winPay ?? r.win_pay ?? 0) || 0);
+          const placePay = mapPay ? mapPay.place : (Number(r.placePay ?? r.place_pay ?? 0) || 0);
           syubetuCounts.set(syubetu, (syubetuCounts.get(syubetu) || 0) + 1);
 
           const horseNameKey = normKey(horseName);
@@ -866,14 +882,16 @@
             trainer,
             time,
             time_diff: timeDiff,
+            f_time: fTime,
+            a_time: aTime,
             horseNameKey,
             sireKey,
             bmsKey,
             jockeyKey,
             trainerKey,
             finishRank,
-            winPay: pay.win,
-            placePay: pay.place
+            winPay,
+            placePay
           };
 
           records.push(item);
@@ -934,7 +952,11 @@
         trainer: r.trainer || "",
         time: r.time || "",
         time_diff: r.time_diff || "",
-        finish_rank: r.finishRank ?? 99
+        f_time: r.f_time || "",
+        a_time: r.a_time || "",
+        finish_rank: r.finishRank ?? 99,
+        winPay: r.winPay || 0,
+        placePay: r.placePay || 0
       }));
       return state.compactOracleCache;
     }

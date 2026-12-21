@@ -587,6 +587,45 @@
       font-weight: 900;
       min-width: 44px;
     }
+    .history-table.two-row-history {
+      min-width: 960px;
+      border-collapse: collapse;
+    }
+    .history-table.two-row-history th {
+      background-color: #0f172a;
+      color: #ffffff;
+      font-weight: 800;
+      padding: 5px 8px;
+      border: 1px solid #334155;
+      white-space: nowrap;
+    }
+    .history-table.two-row-history td {
+      padding: 4px 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: middle;
+      white-space: nowrap;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .history-table.two-row-history tbody.race-pair-group tr.row-top td {
+      border-bottom: 1px dashed #cbd5e1;
+      background-color: #ffffff;
+    }
+    .history-table.two-row-history tbody.race-pair-group tr.row-bottom td {
+      border-top: 0;
+      border-bottom: 2px solid #94a3b8;
+      background-color: #f8fafc;
+      font-size: 11px;
+      color: #1e293b;
+    }
+    .history-table.two-row-history tbody.race-pair-group:hover tr td {
+      background-color: #eef2ff;
+    }
+    .baba-tag-yayamo { background-color: #9ca3af; color: #ffffff; padding: 1px 6px; border-radius: 3px; }
+    .baba-tag-omo { background-color: #6b7280; color: #ffffff; padding: 1px 6px; border-radius: 3px; }
+    .baba-tag-furyo { background-color: #7f1d1d; color: #ffffff; padding: 1px 6px; border-radius: 3px; }
+    .lap-text { font-family: "JetBrains Mono", Consolas, monospace; letter-spacing: -0.02em; }
+    .split-sep { border-right: 2px solid #64748b !important; }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
@@ -822,26 +861,16 @@
       </div>
 
       <div id="collapsibleHistoryBody" class="overflow-x-auto border border-slate-200 rounded-xl">
-        <table class="history-table">
+        <table class="history-table two-row-history">
           <thead>
             <tr>
-              <th>年月日</th>
-              <th>開催場</th>
-              <th>芝・ダ</th>
-              <th>馬場</th>
-              <th>距離</th>
-              <th>レース名</th>
-              <th>馬番</th>
-              <th>着順</th>
-              <th>騎手</th>
-              <th>タイム</th>
-              <th>1着馬</th>
-              <th>タイム差</th>
+              <th colspan="4" class="split-sep">レース情報（上段：年月日/開催/馬場/馬番 ・ 下段：芝ダ/距離/レース名）</th>
+              <th colspan="5">レース結果（上段：着順/タイム/タイム差/騎手/1着馬 ・ 下段：ハロンタイム/上がりタイム）</th>
             </tr>
           </thead>
-          <tbody id="historyTableBody">
-            <tr>
-              <td colspan="12" style="text-align:center;padding:24px;color:#64748b;">データを読み込んでいます...</td>
+          <tbody id="historyTableBody" class="race-pair-group">
+            <tr class="row-top">
+              <td colspan="9" style="text-align:center;padding:24px;color:#64748b;">データを読み込んでいます...</td>
             </tr>
           </tbody>
         </table>
@@ -952,6 +981,20 @@
       if (!r || typeof r !== "object") return "";
       return cleanStr(
         r.time_diff ?? r.TIME_DIFF ?? r.タイム差 ?? r.着差 ?? r.DIFF ?? r.diff ?? ""
+      );
+    }
+
+    function extractFTimeField(r) {
+      if (!r || typeof r !== "object") return "";
+      return cleanStr(
+        r.f_time ?? r.F_TIME ?? r.fTime ?? r["ハロンタイム"] ?? ""
+      );
+    }
+
+    function extractATimeField(r) {
+      if (!r || typeof r !== "object") return "";
+      return cleanStr(
+        r.a_time ?? r.A_TIME ?? r.aTime ?? r["上がりタイム"] ?? ""
       );
     }
 
@@ -1176,6 +1219,8 @@
         trainer: r.trainer || "",
         time: extractTimeField(r),
         time_diff: extractTimeDiffField(r) || r.rawTimeDiff || "",
+        f_time: extractFTimeField(r) || r.f_time || "",
+        a_time: extractATimeField(r) || r.a_time || "",
         finish_rank: r.finish_rank ?? r.finishRank ?? 99
       }));
     }
@@ -1650,7 +1695,9 @@
           jockey: cleanStr(r.jockey ?? r.JOCKEY ?? r.KISYUNM ?? ""),
           time: timeVal,
           timeSec: parseTimeToSeconds(timeVal),
-          rawTimeDiff: rawDiffVal
+          rawTimeDiff: rawDiffVal,
+          f_time: extractFTimeField(r),
+          a_time: extractATimeField(r)
         });
       }
       return out;
@@ -2502,13 +2549,22 @@
         syncFixedLayoutOffsets();
       }
 
+      const tableEl = tbody ? tbody.closest("table") : null;
+      const setPairGroupsHtml = (innerGroupsHtml) => {
+        if (!tableEl) return;
+        tableEl.querySelectorAll("tbody.race-pair-group").forEach(tb => tb.remove());
+        const newTbody = document.createElement("tbody");
+        newTbody.id = "historyTableBody";
+        newTbody.className = "race-pair-group";
+        newTbody.innerHTML = innerGroupsHtml;
+        tableEl.appendChild(newTbody);
+      };
+
       if (!targetKey) {
         if (metaEl) metaEl.innerHTML = "";
         if (countEl) countEl.textContent = "0走";
         renderAggregations([]);
-        if (tbody) {
-          tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:24px;color:#64748b;">馬名を選択するか、過去実績JSONを読み込んでください。</td></tr>`;
-        }
+        setPairGroupsHtml(`<tr class="row-top"><td colspan="9" style="text-align:center;padding:24px;color:#64748b;">馬名を選択するか、過去実績JSONを読み込んでください。</td></tr>`);
         return;
       }
 
@@ -2543,11 +2599,20 @@
 
       renderAggregations(horseRows);
 
-      if (!tbody) return;
+      if (!tableEl) return;
       if (horseRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="12" style="text-align:center;padding:24px;color:#64748b;">「${state.horseName}」の該当する出走履歴が見つかりませんでした。</td></tr>`;
+        setPairGroupsHtml(`<tr class="row-top"><td colspan="9" style="text-align:center;padding:24px;color:#64748b;">「${state.horseName}」の該当する出走履歴が見つかりませんでした。</td></tr>`);
         return;
       }
+
+      const formatBabaCell = (baba) => {
+        const b = cleanStr(baba);
+        if (!b) return "-";
+        if (b === "稍重") return `<span class="baba-tag-yayamo">${b}</span>`;
+        if (b === "重") return `<span class="baba-tag-omo">${b}</span>`;
+        if (b === "不良") return `<span class="baba-tag-furyo">${b}</span>`;
+        return b;
+      };
 
       const htmlParts = new Array(horseRows.length);
       for (let i = 0; i < horseRows.length; i++) {
@@ -2559,32 +2624,43 @@
         const secondSec = second ? (second.timeSec ?? null) : null;
         const horseSec = r.timeSec ?? null;
         const timeText = formatTimeDisplay(r.time);
-        const timeDiffText = r.timeDiff && r.timeDiff !== "-"
+        const rawDiff = r.timeDiff && r.timeDiff !== "-"
           ? r.timeDiff
           : formatTimeDiff(horseSec, winnerSec, secondSec, r.finish_rank, r.rawTimeDiff);
+        const diffText = rawDiff && rawDiff !== "-" ? `(${rawDiff})` : "-";
 
         const rankClass = getRankBadgeClass(r.finish_rank);
         const rankText = formatRankLabel(r.finish_rank);
         const distText = r.distance > 0 ? `${r.distance}m` : "-";
+        const umabanText = r.horse_no ? `${r.horse_no}番` : "-";
+        const fTimeText = cleanStr(r.f_time) || "-";
+        const aTimeText = cleanStr(r.a_time) ? `(${cleanStr(r.a_time)})` : "";
 
         htmlParts[i] = `
-          <tr>
-            <td>${r.dateFormatted}</td>
-            <td>${r.venue || "-"}</td>
-            <td>${r.surface || "-"}</td>
-            <td>${r.baba || "-"}</td>
-            <td>${distText}</td>
-            <td>${r.race_name || "-"}</td>
-            <td>${r.horse_no || "-"}</td>
-            <td><span class="rank-pill ${rankClass}">${rankText}</span></td>
-            <td>${r.jockey || "-"}</td>
-            <td>${timeText}</td>
-            <td>${winnerName}</td>
-            <td>${timeDiffText}</td>
-          </tr>
+          <tbody class="race-pair-group">
+            <tr class="row-top">
+              <td>${r.dateFormatted}</td>
+              <td>${r.venue || "-"}</td>
+              <td>${formatBabaCell(r.baba)}</td>
+              <td class="split-sep">${umabanText}</td>
+              <td><span class="rank-pill ${rankClass}">${rankText}</span></td>
+              <td>${timeText}</td>
+              <td>${diffText}</td>
+              <td>${r.jockey || "-"}</td>
+              <td>${winnerName}</td>
+            </tr>
+            <tr class="row-bottom">
+              <td colspan="4" class="split-sep">
+                <strong>${r.surface || "-"}</strong>&nbsp;${distText}&nbsp;&nbsp;${r.race_name || "-"}
+              </td>
+              <td colspan="3" class="lap-text">${fTimeText}</td>
+              <td colspan="2" class="lap-text" style="text-align:right;">${aTimeText}</td>
+            </tr>
+          </tbody>
         `;
       }
-      tbody.innerHTML = htmlParts.join("");
+      tableEl.querySelectorAll("tbody.race-pair-group").forEach(tb => tb.remove());
+      tableEl.insertAdjacentHTML("beforeend", htmlParts.join(""));
     }
 
     function handleIncomingHorseSelection(horseName, pedObj = null) {

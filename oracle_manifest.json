@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-17 14:19:39",
+  "updated_at": "2026-12-21 09:41:04",
   "shutuba_file": "shutuba.json",
   "oracle_files": [
     "oracle_master.json",
@@ -365,6 +365,7 @@
     "horse_history/parts/part_350.json",
     "horse_history/parts/part_351.json",
     "horse_history/parts/part_352.json",
-    "horse_history/parts/part_353.json"
+    "horse_history/parts/part_353.json",
+    "horse_history/parts/part_354.json"
   ]
 }

@@ -333,6 +333,14 @@
           <label for="shutubaRaceSelect" class="block text-[11px] font-bold text-slate-500 mb-0.5">分析する出馬表レースを選択</label>
           <select id="shutubaRaceSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"></select>
         </div>
+
+        <div id="bottomRaceUrlRow" class="hidden md:col-span-12 flex items-center justify-between gap-2 pt-0.5">
+          <span class="text-[11px] font-bold text-slate-500 truncate">JRA出馬表リンク</span>
+          <a id="bottomRaceJraLinkBtn" href="#" target="_blank" rel="noopener noreferrer"
+             class="hidden inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition shrink-0">
+            JRA出馬表を開く ↗
+          </a>
+        </div>
       </div>
     </div>
   </footer>
@@ -451,7 +459,8 @@
       selectedSyubetuSet: new Set(),
       syubetuInitialized: false,
       horseStatsVisible: true,
-      marksByRace: {}
+      marksByRace: {},
+      raceUrlsByRace: {}
     };
 
     function cleanStr(v) {
@@ -672,6 +681,8 @@
               race_name: raceName || `${raceNo}R`,
               surface,
               distance,
+              race_url: cleanStr(row.race_url ?? row.RACE_URL ?? row.url ?? ""),
+              race_cname: cleanStr(row.race_cname ?? row.RACE_CNAME ?? row.cname ?? ""),
               horses: []
             });
           }
@@ -710,6 +721,8 @@
           past_races: extractPastRacesField(h)
         }));
 
+        const raceUrl = cleanStr(r.race_url ?? r.RACE_URL ?? r.url ?? "");
+        const raceCname = cleanStr(r.race_cname ?? r.RACE_CNAME ?? r.cname ?? "");
         return {
           shutuba_id: shutubaId,
           date,
@@ -718,6 +731,8 @@
           race_name: raceName,
           surface,
           distance,
+          race_url: raceUrl,
+          race_cname: raceCname,
           horses
         };
       }).filter(r => r.horses.length > 0);
@@ -1528,10 +1543,12 @@
       if (!headerCard || !container) return;
 
       if (!race) {
+        syncBottomRaceUrlButton(null);
         headerCard.innerHTML = `<div class="text-sm font-bold text-slate-500">出馬表レースが選択されていません。</div>`;
         container.innerHTML = "";
         return;
       }
+      syncBottomRaceUrlButton(race);
 
       const sireBmsRecords = getSireBmsOracleRecords(race);
       const comboRecords = getComboOracleRecords(race);
@@ -1788,6 +1805,51 @@
       });
     }
 
+    function isValidHttpUrl(rawUrl) {
+      const s = cleanStr(rawUrl);
+      if (!s) return false;
+      try {
+        const u = new URL(s, window.location.href);
+        return u.protocol === "https:" || u.protocol === "http:";
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function syncRaceUrlsFromShutubaRaces() {
+      const nextMap = {};
+      for (const r of state.shutubaRaces || []) {
+        if (!r || !r.shutuba_id) continue;
+        const url = cleanStr(r.race_url || state.raceUrlsByRace?.[r.shutuba_id]?.race_url || "");
+        const cname = cleanStr(r.race_cname || state.raceUrlsByRace?.[r.shutuba_id]?.race_cname || "");
+        if (url || cname) {
+          nextMap[r.shutuba_id] = { race_url: url, race_cname: cname };
+          if (!r.race_url && url) r.race_url = url;
+          if (!r.race_cname && cname) r.race_cname = cname;
+        }
+      }
+      state.raceUrlsByRace = nextMap;
+    }
+
+    function syncBottomRaceUrlButton(race) {
+      const row = document.getElementById("bottomRaceUrlRow");
+      const btn = document.getElementById("bottomRaceJraLinkBtn");
+      if (!row || !btn) return;
+      const stored = race?.shutuba_id ? state.raceUrlsByRace?.[race.shutuba_id] : null;
+      const rawUrl = cleanStr(race?.race_url || stored?.race_url || "");
+      if (!isValidHttpUrl(rawUrl)) {
+        btn.href = "#";
+        btn.classList.add("hidden");
+        row.classList.add("hidden");
+        syncFixedBarOffsets();
+        return;
+      }
+      btn.href = rawUrl;
+      btn.classList.remove("hidden");
+      row.classList.remove("hidden");
+      syncFixedBarOffsets();
+    }
+
     function openAnalyzerDB(dbName = IDB_NAME, storeName = IDB_STORE) {
       return new Promise((resolve, reject) => {
         if (!("indexedDB" in window) || !window.indexedDB) {
@@ -1857,9 +1919,11 @@
       const sharedOk = await syncSharedOracleStore();
       try {
         const db = await openAnalyzerDB();
+        syncRaceUrlsFromShutubaRaces();
         const payload = {
           savedAt: Date.now(),
           shutubaRaces: state.shutubaRaces,
+          raceUrlsByRace: state.raceUrlsByRace,
           compactOracleRecords: compactRecs,
           compactMaster: compactMaster,
           compactUmaMaster: compactUmaMaster,
@@ -1933,6 +1997,10 @@
         if (cached.marksByRace && typeof cached.marksByRace === "object") {
           state.marksByRace = cached.marksByRace;
         }
+        if (cached.raceUrlsByRace && typeof cached.raceUrlsByRace === "object") {
+          state.raceUrlsByRace = { ...cached.raceUrlsByRace };
+        }
+        syncRaceUrlsFromShutubaRaces();
 
         populateShutubaFilters();
         populateYearFilterSelect();
@@ -2014,6 +2082,8 @@
       state.compactUmaMasterCache = null;
       state.oracleIndex = null;
       state.marksByRace = {};
+      state.raceUrlsByRace = {};
+      syncBottomRaceUrlButton(null);
     }
 
     function buildExportText() {
@@ -2364,6 +2434,8 @@
         state.oracleFileName = "キャッシュ削除済";
         state.selectedSyubetuSet = new Set();
         state.syubetuInitialized = false;
+        state.raceUrlsByRace = {};
+        syncBottomRaceUrlButton(null);
         populateShutubaFilters();
         populateYearFilterSelect();
         populateSyubetuCheckboxes();
@@ -2395,6 +2467,7 @@
         state.selectedSyubetuSet = new Set(state.oracleIndex.availableSyubetu || []);
         state.syubetuInitialized = true;
         state.marksByRace = {};
+        state.raceUrlsByRace = {};
         populateShutubaFilters();
         populateYearFilterSelect();
         syncDistanceInputsFromRace(state.shutubaRaces[0]);

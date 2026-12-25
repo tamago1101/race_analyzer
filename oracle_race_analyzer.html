@@ -483,11 +483,21 @@
 
     function getRaceUrlEntry(race) {
       if (!race || typeof race !== "object") return { race_url: "", race_cname: "" };
-      const id = cleanStr(race.shutuba_id || "");
-      const fromMap = (id && state.raceUrlsByRace && state.raceUrlsByRace[id]) || null;
+      const id = cleanStr(race.shutuba_id || race.race_id || "");
+      let fromMap = (id && state.raceUrlsByRace && state.raceUrlsByRace[id]) || null;
+      if (!fromMap && state.raceUrlsByRace && typeof state.raceUrlsByRace === "object") {
+        const altId = cleanStr(race.race_id || "");
+        if (altId && state.raceUrlsByRace[altId]) fromMap = state.raceUrlsByRace[altId];
+      }
+      const directUrl = cleanStr(race.race_url || race.RACE_URL || race.url || "");
+      const directCname = cleanStr(race.race_cname || race.RACE_CNAME || race.cname || "");
+      if (!directUrl && (!fromMap || !fromMap.race_url) && Array.isArray(state.shutubaRaces)) {
+        syncRaceUrlsFromShutubaRaces(state.shutubaRaces);
+        fromMap = (id && state.raceUrlsByRace && state.raceUrlsByRace[id]) || fromMap;
+      }
       return {
-        race_url: cleanStr(race.race_url || fromMap?.race_url || ""),
-        race_cname: cleanStr(race.race_cname || fromMap?.race_cname || "")
+        race_url: cleanStr(directUrl || fromMap?.race_url || ""),
+        race_cname: cleanStr(directCname || fromMap?.race_cname || "")
       };
     }
 
@@ -2564,7 +2574,7 @@ function renderAnalyzer() {
         let updatedAnything = false;
         const shutubaFile = cleanStr(manifest.shutuba_file || "shutuba.json");
         if (shutubaFile) {
-          const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh, false);
+          const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh, Boolean(forceRefresh));
           if (shutubaRaw) {
             const normalizedShutuba = normalizeShutubaJSON(shutubaRaw);
             if (normalizedShutuba.length > 0) {
@@ -2578,6 +2588,7 @@ function renderAnalyzer() {
               state.isCustomShutuba = true;
               state.shutubaFileName = shutubaFile;
               updatedAnything = true;
+              state.raceUrlsByRace = {};
               syncRaceUrlsFromShutubaRaces(normalizedShutuba);
             }
           }

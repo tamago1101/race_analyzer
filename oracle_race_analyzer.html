@@ -302,7 +302,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
           <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black shrink-0">RACE SELECT</span>
-          <span class="text-xs sm:text-sm font-black text-slate-900 shrink-0">出馬表レース選択メニュー</span>
+          <span class="text-xs sm:text-sm font-black text-slate-900 shrink-0">ﾚｰｽ選択ﾒﾆｭｰ</span>
           <button type="button" id="bottomRaceYoutubePopupBtn"
                   class="race-youtube-btn px-2 py-0.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-black transition shrink-0">
             YouTube
@@ -565,13 +565,29 @@
       return rawPast;
     }
 
+    function isMobileShutubaClient() {
+      try {
+        if (window.matchMedia && window.matchMedia("(max-width: 768px)").matches) return true;
+      } catch (_) {}
+      return /iPhone|iPod|Android.*Mobile/i.test(String(navigator.userAgent || ""));
+    }
+
+    function buildSpShutubaUrlFromCname(spCname) {
+      const c = cleanStr(spCname);
+      if (!c) return "";
+      return `https://www.jra.go.jp/JRADB/accessD.html?CNAME=${encodeURIComponent(c)}`;
+    }
+
     function rebuildShutubaLinksMap(races) {
       const map = {};
       for (const r of (Array.isArray(races) ? races : [])) {
         if (!r || typeof r !== "object") continue;
         const rid = cleanStr(r.shutuba_id ?? r.race_id ?? "");
+        if (!rid) continue;
         const lnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? "");
-        if (rid) map[rid] = lnk;
+        const spCname = cleanStr(r.sp_cname ?? r.SP_CNAME ?? "");
+        const spLnk = cleanStr(r.shutuba_sp_lnk ?? r.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
+        map[rid] = { shutuba_lnk: lnk, sp_cname: spCname, shutuba_sp_lnk: spLnk };
       }
       return map;
     }
@@ -581,17 +597,30 @@
       return (Array.isArray(races) ? races : []).map(r => {
         if (!r || typeof r !== "object") return r;
         const rid = cleanStr(r.shutuba_id ?? r.race_id ?? "");
-        const lnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? "") || cleanStr(fallbackMap[rid] || "");
-        return { ...r, shutuba_lnk: lnk };
+        const fb = fallbackMap[rid];
+        const fbObj = (fb && typeof fb === "object") ? fb : { shutuba_lnk: fb || "", sp_cname: "", shutuba_sp_lnk: "" };
+        const lnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? "") || cleanStr(fbObj.shutuba_lnk || "");
+        const spCname = cleanStr(r.sp_cname ?? r.SP_CNAME ?? "") || cleanStr(fbObj.sp_cname || "");
+        const spLnk = cleanStr(r.shutuba_sp_lnk ?? r.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname) || cleanStr(fbObj.shutuba_sp_lnk || "");
+        return { ...r, shutuba_lnk: lnk, sp_cname: spCname, shutuba_sp_lnk: spLnk };
       });
     }
 
     function getShutubaLinkForRace(race) {
       if (!race || typeof race !== "object") return "";
-      const direct = cleanStr(race.shutuba_lnk ?? race.SHUTUBA_LNK ?? "");
-      if (direct) return direct;
       const rid = cleanStr(race.shutuba_id ?? race.race_id ?? "");
-      return rid ? cleanStr(state.shutubaLinksByRace?.[rid] || "") : "";
+      const fb = rid ? state.shutubaLinksByRace?.[rid] : null;
+      const fbObj = (fb && typeof fb === "object") ? fb : { shutuba_lnk: fb || "", sp_cname: "", shutuba_sp_lnk: "" };
+
+      const direct = cleanStr(race.shutuba_lnk ?? race.SHUTUBA_LNK ?? "") || cleanStr(fbObj.shutuba_lnk || "");
+      const spCname = cleanStr(race.sp_cname ?? race.SP_CNAME ?? "") || cleanStr(fbObj.sp_cname || "");
+      const spDirect = cleanStr(race.shutuba_sp_lnk ?? race.SHUTUBA_SP_LNK ?? "") || cleanStr(fbObj.shutuba_sp_lnk || "");
+      const spUrl = spDirect || buildSpShutubaUrlFromCname(spCname);
+
+      if (isMobileShutubaClient() && spUrl) {
+        return spUrl;
+      }
+      return direct || spUrl;
     }
 
     function syncBottomShutubaLinkButton(race = null) {
@@ -719,11 +748,15 @@
           const explicitId = cleanStr(row.shutuba_id ?? row.race_id ?? "");
           const id = explicitId || `${date}_${venue}_${raceNo}_${surface}_${distance}_${raceName || idx}`;
           const shutubaLnk = cleanStr(row.shutuba_lnk ?? row.SHUTUBA_LNK ?? row.shutubaUrl ?? row.url ?? "");
+          const spCname = cleanStr(row.sp_cname ?? row.SP_CNAME ?? "");
+          const shutubaSpLnk = cleanStr(row.shutuba_sp_lnk ?? row.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
 
           if (!grouped.has(id)) {
             grouped.set(id, {
               shutuba_id: id || `race_${idx}`,
               shutuba_lnk: shutubaLnk,
+              sp_cname: spCname,
+              shutuba_sp_lnk: shutubaSpLnk,
               date,
               venue,
               race_no: raceNo,
@@ -757,6 +790,8 @@
         const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
         const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
         const shutubaLnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? r.shutubaUrl ?? r.url ?? "");
+        const spCname = cleanStr(r.sp_cname ?? r.SP_CNAME ?? "");
+        const shutubaSpLnk = cleanStr(r.shutuba_sp_lnk ?? r.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
 
         const horses = rawHorses.map((h, hIdx) => ({
           waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 0) || 0,
@@ -772,6 +807,8 @@
         return {
           shutuba_id: shutubaId,
           shutuba_lnk: shutubaLnk,
+          sp_cname: spCname,
+          shutuba_sp_lnk: shutubaSpLnk,
           date,
           venue,
           race_no: raceNo,
@@ -2083,7 +2120,9 @@
       state.marksByRace = {};
       state.shutubaLinksByRace = {};
       if (Array.isArray(state.shutubaRaces)) {
-        state.shutubaRaces = state.shutubaRaces.map(r => (r && typeof r === "object" ? { ...r, shutuba_lnk: "" } : r));
+        state.shutubaRaces = state.shutubaRaces.map(r => (
+          r && typeof r === "object" ? { ...r, shutuba_lnk: "", sp_cname: "", shutuba_sp_lnk: "" } : r
+        ));
       }
       syncBottomShutubaLinkButton(null);
     }

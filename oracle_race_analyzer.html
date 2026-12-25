@@ -316,7 +316,6 @@
                 class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition shrink-0">
           非表示にする
         </button>
-              <a id="bottomRaceJraLink" href="#" target="_blank" rel="noopener noreferrer" class="race-url-btn" style="display:none; margin-left:6px; padding:4px 10px; font-size:12px; font-weight:700; color:#fff; background:#1a56db; border-radius:6px; text-decoration:none; white-space:nowrap; align-items:center;">JRA出馬表</a>
       </div>
 
       <div id="bottomRaceSelectorBody" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
@@ -452,8 +451,7 @@
       selectedSyubetuSet: new Set(),
       syubetuInitialized: false,
       horseStatsVisible: true,
-      marksByRace: {},
-      raceUrlsByRace: {}
+      marksByRace: {}
     };
 
     function cleanStr(v) {
@@ -462,43 +460,6 @@
 
     function normKey(v) {
       return cleanStr(v).replace(/\s+/g, "").toLowerCase();
-    }
-
-    function syncRaceUrlsFromShutubaRaces(races) {
-      if (!state.raceUrlsByRace || typeof state.raceUrlsByRace !== "object") {
-        state.raceUrlsByRace = {};
-      }
-      const list = Array.isArray(races) ? races : [];
-      for (const r of list) {
-        if (!r || typeof r !== "object") continue;
-        const id = cleanStr(r.shutuba_id || r.race_id || "");
-        const url = cleanStr(r.race_url || r.RACE_URL || r.url || "");
-        const cname = cleanStr(r.race_cname || r.RACE_CNAME || r.cname || "");
-        if (!id) continue;
-        if (url || cname) {
-          state.raceUrlsByRace[id] = { race_url: url, race_cname: cname };
-        }
-      }
-    }
-
-    function getRaceUrlEntry(race) {
-      if (!race || typeof race !== "object") return { race_url: "", race_cname: "" };
-      const id = cleanStr(race.shutuba_id || race.race_id || "");
-      let fromMap = (id && state.raceUrlsByRace && state.raceUrlsByRace[id]) || null;
-      if (!fromMap && state.raceUrlsByRace && typeof state.raceUrlsByRace === "object") {
-        const altId = cleanStr(race.race_id || "");
-        if (altId && state.raceUrlsByRace[altId]) fromMap = state.raceUrlsByRace[altId];
-      }
-      const directUrl = cleanStr(race.race_url || race.RACE_URL || race.url || "");
-      const directCname = cleanStr(race.race_cname || race.RACE_CNAME || race.cname || "");
-      if (!directUrl && (!fromMap || !fromMap.race_url) && Array.isArray(state.shutubaRaces)) {
-        syncRaceUrlsFromShutubaRaces(state.shutubaRaces);
-        fromMap = (id && state.raceUrlsByRace && state.raceUrlsByRace[id]) || fromMap;
-      }
-      return {
-        race_url: cleanStr(directUrl || fromMap?.race_url || ""),
-        race_cname: cleanStr(directCname || fromMap?.race_cname || "")
-      };
     }
 
     function extractRaceNoField(r, fallback = 0) {
@@ -700,8 +661,6 @@
           const surface = cleanStr(row.surface ?? row.SURFACE ?? row.TRACK ?? "芝");
           const distance = Number(String(row.distance ?? row.DISTANCE ?? row.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
           const explicitId = cleanStr(row.shutuba_id ?? row.race_id ?? "");
-          const raceUrl = cleanStr(row.race_url ?? row.RACE_URL ?? row.url ?? "");
-          const raceCname = cleanStr(row.race_cname ?? row.RACE_CNAME ?? row.cname ?? "");
           const id = explicitId || `${date}_${venue}_${raceNo}_${surface}_${distance}_${raceName || idx}`;
 
           if (!grouped.has(id)) {
@@ -713,8 +672,6 @@
               race_name: raceName || `${raceNo}R`,
               surface,
               distance,
-              race_url: raceUrl,
-              race_cname: raceCname,
               horses: []
             });
           }
@@ -741,8 +698,6 @@
         const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "芝");
         const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
         const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
-        const raceUrl = cleanStr(r.race_url ?? r.RACE_URL ?? r.url ?? "");
-        const raceCname = cleanStr(r.race_cname ?? r.RACE_CNAME ?? r.cname ?? "");
 
         const horses = rawHorses.map((h, hIdx) => ({
           waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 0) || 0,
@@ -763,8 +718,6 @@
           race_name: raceName,
           surface,
           distance,
-          race_url: raceUrl,
-          race_cname: raceCname,
           horses
         };
       }).filter(r => r.horses.length > 0);
@@ -1568,26 +1521,7 @@
       `;
     }
 
-    
-function syncBottomRaceJraLink(raceUrlInfo) {
-  const linkEl = document.getElementById('bottomRaceJraLink');
-  if (!linkEl) return;
-  const url = (raceUrlInfo && typeof raceUrlInfo === 'object')
-    ? (raceUrlInfo.race_url || raceUrlInfo.url || '')
-    : (typeof raceUrlInfo === 'string' ? raceUrlInfo : '');
-  if (url && String(url).trim() !== '') {
-    linkEl.href = String(url).trim();
-    linkEl.style.display = 'inline-flex';
-  } else {
-    linkEl.removeAttribute('href');
-    linkEl.style.display = 'none';
-  }
-  if (typeof syncFixedBarOffsets === 'function') {
-    syncFixedBarOffsets();
-  }
-}
-
-function renderAnalyzer() {
+    function renderAnalyzer() {
       const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId);
       const headerCard = document.getElementById("selectedRaceHeaderCard");
       const container = document.getElementById("horseCardsContainer");
@@ -1604,8 +1538,6 @@ function renderAnalyzer() {
       const exactCourseLabel = `${cleanStr(race.venue)}${cleanStr(race.surface)}${Number(race.distance || 0)}m`;
       const comboCourseLabel = getComboScopeCourseTitle(race);
       const raceMarks = getRaceMarksMap(race.shutuba_id);
-      const raceUrlInfo = getRaceUrlEntry(race);
-  syncBottomRaceJraLink(raceUrlInfo);
 
       headerCard.innerHTML = `
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -1630,10 +1562,6 @@ function renderAnalyzer() {
                       class="race-analysis-popup-btn px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black transition shrink-0" style="display:none;">
                 ﾚｰｽ分析
               </button>
-              ${raceUrlInfo.race_url
-                ? `<a href="${raceUrlInfo.race_url}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-black transition shrink-0">JRA出馬表 ↗</a>`
-                : ""
-              }
             </div>          </div>
           <div class="flex flex-wrap items-center gap-2 text-xs font-black">
             <span class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800">出走頭数: ${race.horses.length}頭</span>
@@ -1939,8 +1867,7 @@ function renderAnalyzer() {
           isCustomOracle: state.isCustomOracle,
           shutubaFileName: state.shutubaFileName,
           oracleFileName: state.oracleFileName,
-          marksByRace: state.marksByRace,
-          raceUrlsByRace: state.raceUrlsByRace
+          marksByRace: state.marksByRace
         };
         const localOk = await new Promise(resolve => {
           const tx = db.transaction(IDB_STORE, "readwrite");
@@ -2006,10 +1933,6 @@ function renderAnalyzer() {
         if (cached.marksByRace && typeof cached.marksByRace === "object") {
           state.marksByRace = cached.marksByRace;
         }
-        if (cached.raceUrlsByRace && typeof cached.raceUrlsByRace === "object") {
-          state.raceUrlsByRace = cached.raceUrlsByRace;
-        }
-        syncRaceUrlsFromShutubaRaces(state.shutubaRaces);
 
         populateShutubaFilters();
         populateYearFilterSelect();
@@ -2091,7 +2014,6 @@ function renderAnalyzer() {
       state.compactUmaMasterCache = null;
       state.oracleIndex = null;
       state.marksByRace = {};
-      state.raceUrlsByRace = {};
     }
 
     function buildExportText() {
@@ -2233,7 +2155,6 @@ function renderAnalyzer() {
             state.selectedShutubaDate = "ALL";
             state.selectedShutubaVenue = "ALL";
             state.selectedShutubaId = normalized[0].shutuba_id;
-            syncRaceUrlsFromShutubaRaces(normalized);
             state.isCustomShutuba = true;
             state.shutubaFileName = file.name;
             populateShutubaFilters();
@@ -2574,7 +2495,7 @@ function renderAnalyzer() {
         let updatedAnything = false;
         const shutubaFile = cleanStr(manifest.shutuba_file || "shutuba.json");
         if (shutubaFile) {
-          const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh, Boolean(forceRefresh));
+          const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh, false);
           if (shutubaRaw) {
             const normalizedShutuba = normalizeShutubaJSON(shutubaRaw);
             if (normalizedShutuba.length > 0) {
@@ -2588,8 +2509,6 @@ function renderAnalyzer() {
               state.isCustomShutuba = true;
               state.shutubaFileName = shutubaFile;
               updatedAnything = true;
-              state.raceUrlsByRace = {};
-              syncRaceUrlsFromShutubaRaces(normalizedShutuba);
             }
           }
         }

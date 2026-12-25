@@ -311,6 +311,10 @@
                   class="race-analysis-popup-btn px-2 py-0.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-black transition shrink-0">
             ﾚｰｽ分析
           </button>
+          <a id="bottomRaceShutubaLinkBtn" target="_blank" rel="noopener noreferrer"
+             class="hidden px-2 py-0.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 text-[11px] font-black transition shrink-0">
+            出馬表 ↗
+          </a>
         </div>
         <button id="toggleBottomRaceMenuBtn" type="button" aria-expanded="true" aria-controls="bottomRaceSelectorBody"
                 class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition shrink-0">
@@ -341,6 +345,7 @@
     const SAMPLE_SHUTUBA_RACES = [
       {
         shutuba_id: "20261128_05_11",
+        shutuba_lnk: "",
         date: "2026-11-28",
         venue: "東京",
         race_no: 11,
@@ -451,7 +456,8 @@
       selectedSyubetuSet: new Set(),
       syubetuInitialized: false,
       horseStatsVisible: true,
-      marksByRace: {}
+      marksByRace: {},
+      shutubaLinksByRace: {}
     };
 
     function cleanStr(v) {
@@ -559,13 +565,63 @@
       return rawPast;
     }
 
+    function rebuildShutubaLinksMap(races) {
+      const map = {};
+      for (const r of (Array.isArray(races) ? races : [])) {
+        if (!r || typeof r !== "object") continue;
+        const rid = cleanStr(r.shutuba_id ?? r.race_id ?? "");
+        const lnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? "");
+        if (rid) map[rid] = lnk;
+      }
+      return map;
+    }
+
+    function applyShutubaLinksToRaces(races, linksMap = null) {
+      const fallbackMap = linksMap && typeof linksMap === "object" ? linksMap : {};
+      return (Array.isArray(races) ? races : []).map(r => {
+        if (!r || typeof r !== "object") return r;
+        const rid = cleanStr(r.shutuba_id ?? r.race_id ?? "");
+        const lnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? "") || cleanStr(fallbackMap[rid] || "");
+        return { ...r, shutuba_lnk: lnk };
+      });
+    }
+
+    function getShutubaLinkForRace(race) {
+      if (!race || typeof race !== "object") return "";
+      const direct = cleanStr(race.shutuba_lnk ?? race.SHUTUBA_LNK ?? "");
+      if (direct) return direct;
+      const rid = cleanStr(race.shutuba_id ?? race.race_id ?? "");
+      return rid ? cleanStr(state.shutubaLinksByRace?.[rid] || "") : "";
+    }
+
+    function syncBottomShutubaLinkButton(race = null) {
+      const btn = document.getElementById("bottomRaceShutubaLinkBtn");
+      if (!btn) return;
+      const activeRace = race || (state.shutubaRaces || []).find(r => r.shutuba_id === state.selectedShutubaId) || null;
+      const url = getShutubaLinkForRace(activeRace);
+      if (url && /^https?:\/\//i.test(url)) {
+        btn.href = url;
+        btn.classList.remove("hidden");
+        btn.setAttribute("aria-hidden", "false");
+      } else {
+        btn.removeAttribute("href");
+        btn.classList.add("hidden");
+        btn.setAttribute("aria-hidden", "true");
+      }
+      syncFixedBarOffsets();
+    }
+
     function syncShutubaRacesToTenkaiStorage() {
       try {
+        const syncedRaces = applyShutubaLinksToRaces(state.shutubaRaces || [], state.shutubaLinksByRace);
+        state.shutubaRaces = syncedRaces;
+        state.shutubaLinksByRace = rebuildShutubaLinksMap(syncedRaces);
         const payload = {
           savedAt: Date.now(),
           fileName: state.shutubaFileName || "出馬表データ",
           selectedShutubaId: state.selectedShutubaId || "",
-          shutuba_races: state.shutubaRaces || []
+          shutuba_links_by_race: state.shutubaLinksByRace,
+          shutuba_races: syncedRaces
         };
         localStorage.setItem(TENKAI_SHARED_SHUTUBA_KEY, JSON.stringify(payload));
       } catch (_) {}
@@ -662,10 +718,12 @@
           const distance = Number(String(row.distance ?? row.DISTANCE ?? row.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
           const explicitId = cleanStr(row.shutuba_id ?? row.race_id ?? "");
           const id = explicitId || `${date}_${venue}_${raceNo}_${surface}_${distance}_${raceName || idx}`;
+          const shutubaLnk = cleanStr(row.shutuba_lnk ?? row.SHUTUBA_LNK ?? row.shutubaUrl ?? row.url ?? "");
 
           if (!grouped.has(id)) {
             grouped.set(id, {
               shutuba_id: id || `race_${idx}`,
+              shutuba_lnk: shutubaLnk,
               date,
               venue,
               race_no: raceNo,
@@ -698,6 +756,7 @@
         const surface = cleanStr(r.surface ?? r.SURFACE ?? r.TRACK ?? "芝");
         const distance = Number(String(r.distance ?? r.DISTANCE ?? r.KYORI ?? "0").replace(/[^0-9]/g, "")) || 0;
         const shutubaId = cleanStr(r.shutuba_id ?? r.race_id ?? `${date}_${venue}_${raceNo}_${idx}`);
+        const shutubaLnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? r.shutubaUrl ?? r.url ?? "");
 
         const horses = rawHorses.map((h, hIdx) => ({
           waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 0) || 0,
@@ -712,6 +771,7 @@
 
         return {
           shutuba_id: shutubaId,
+          shutuba_lnk: shutubaLnk,
           date,
           venue,
           race_no: raceNo,
@@ -1528,10 +1588,12 @@
       if (!headerCard || !container) return;
 
       if (!race) {
+        syncBottomShutubaLinkButton(null);
         headerCard.innerHTML = `<div class="text-sm font-bold text-slate-500">出馬表レースが選択されていません。</div>`;
         container.innerHTML = "";
         return;
       }
+      syncBottomShutubaLinkButton(race);
 
       const sireBmsRecords = getSireBmsOracleRecords(race);
       const comboRecords = getComboOracleRecords(race);
@@ -1867,7 +1929,8 @@
           isCustomOracle: state.isCustomOracle,
           shutubaFileName: state.shutubaFileName,
           oracleFileName: state.oracleFileName,
-          marksByRace: state.marksByRace
+          marksByRace: state.marksByRace,
+          shutubaLinksByRace: rebuildShutubaLinksMap(state.shutubaRaces)
         };
         const localOk = await new Promise(resolve => {
           const tx = db.transaction(IDB_STORE, "readwrite");
@@ -1893,7 +1956,11 @@
         if (!cached) return false;
 
         if (Array.isArray(cached.shutubaRaces) && cached.shutubaRaces.length > 0) {
-          state.shutubaRaces = cached.shutubaRaces;
+          const cachedLinks = (cached.shutubaLinksByRace && typeof cached.shutubaLinksByRace === "object")
+            ? cached.shutubaLinksByRace
+            : {};
+          state.shutubaRaces = applyShutubaLinksToRaces(cached.shutubaRaces, cachedLinks);
+          state.shutubaLinksByRace = rebuildShutubaLinksMap(state.shutubaRaces);
           state.isCustomShutuba = Boolean(cached.isCustomShutuba);
           state.shutubaFileName = cached.shutubaFileName || "キャッシュ出馬表";
           if (!state.shutubaRaces.some(r => r.shutuba_id === state.selectedShutubaId)) {
@@ -2014,6 +2081,11 @@
       state.compactUmaMasterCache = null;
       state.oracleIndex = null;
       state.marksByRace = {};
+      state.shutubaLinksByRace = {};
+      if (Array.isArray(state.shutubaRaces)) {
+        state.shutubaRaces = state.shutubaRaces.map(r => (r && typeof r === "object" ? { ...r, shutuba_lnk: "" } : r));
+      }
+      syncBottomShutubaLinkButton(null);
     }
 
     function buildExportText() {
@@ -2497,10 +2569,12 @@
         if (shutubaFile) {
           const shutubaRaw = await fetchGitHubJson(`./${shutubaFile.replace(/^\.\//, "")}`, forceRefresh, false);
           if (shutubaRaw) {
-            const normalizedShutuba = normalizeShutubaJSON(shutubaRaw);
+            const prevLinksMap = rebuildShutubaLinksMap(state.shutubaRaces);
+            const normalizedShutuba = applyShutubaLinksToRaces(normalizeShutubaJSON(shutubaRaw), prevLinksMap);
             if (normalizedShutuba.length > 0) {
               const prevId = state.selectedShutubaId;
               state.shutubaRaces = normalizedShutuba;
+              state.shutubaLinksByRace = rebuildShutubaLinksMap(normalizedShutuba);
               if (!normalizedShutuba.some(r => r.shutuba_id === prevId)) {
                 state.selectedShutubaDate = "ALL";
                 state.selectedShutubaVenue = "ALL";

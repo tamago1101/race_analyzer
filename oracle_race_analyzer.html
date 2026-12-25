@@ -316,6 +316,7 @@
                 class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-black transition shrink-0">
           非表示にする
         </button>
+              <a id="bottomRaceJraLink" href="#" target="_blank" rel="noopener noreferrer" class="race-url-btn" style="display:none; margin-left:6px; padding:4px 10px; font-size:12px; font-weight:700; color:#fff; background:#1a56db; border-radius:6px; text-decoration:none; white-space:nowrap; align-items:center;">JRA出馬表</a>
       </div>
 
       <div id="bottomRaceSelectorBody" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
@@ -1557,7 +1558,26 @@
       `;
     }
 
-    function renderAnalyzer() {
+    
+function syncBottomRaceJraLink(raceUrlInfo) {
+  const linkEl = document.getElementById('bottomRaceJraLink');
+  if (!linkEl) return;
+  const url = (raceUrlInfo && typeof raceUrlInfo === 'object')
+    ? (raceUrlInfo.race_url || raceUrlInfo.url || '')
+    : (typeof raceUrlInfo === 'string' ? raceUrlInfo : '');
+  if (url && String(url).trim() !== '') {
+    linkEl.href = String(url).trim();
+    linkEl.style.display = 'inline-flex';
+  } else {
+    linkEl.removeAttribute('href');
+    linkEl.style.display = 'none';
+  }
+  if (typeof syncFixedBarOffsets === 'function') {
+    syncFixedBarOffsets();
+  }
+}
+
+function renderAnalyzer() {
       const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId);
       const headerCard = document.getElementById("selectedRaceHeaderCard");
       const container = document.getElementById("horseCardsContainer");
@@ -1575,6 +1595,7 @@
       const comboCourseLabel = getComboScopeCourseTitle(race);
       const raceMarks = getRaceMarksMap(race.shutuba_id);
       const raceUrlInfo = getRaceUrlEntry(race);
+  syncBottomRaceJraLink(raceUrlInfo);
 
       headerCard.innerHTML = `
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">

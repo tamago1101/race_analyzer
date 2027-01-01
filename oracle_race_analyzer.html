@@ -3636,10 +3636,7 @@
               if (!res.ok) continue;
               const json = await res.json();
               if (json && typeof json === "object") {
-                cachedConfig = {
-                  default: { ...DEFAULT_CONFIG.default, ...(json.default || {}) },
-                  by_class: { ...DEFAULT_CONFIG.by_class, ...(json.by_class || {}) }
-                };
+                cachedConfig = normalizeRecommendConfig(json);
                 cachedConfigSource = url;
                 return { config: cachedConfig, source: cachedConfigSource };
               }
@@ -3807,20 +3804,14 @@
               `${h.horse_no}番 ${h.horse_name} | 騎*師:${comboStats.starts}走(${comboStats.placeRate.toFixed(1)}%) | 自馬距離:${selfExactStats.starts}走(${selfExactStats.placeRate.toFixed(1)}%) / 距離不問:${selfAnyDistStats.starts}走(${selfAnyDistStats.placeRate.toFixed(1)}%) | 父:${sireStats.starts}走(${sireStats.placeRate.toFixed(1)}%) / 母父:${bmsStats.starts}走(${bmsStats.placeRate.toFixed(1)}%)`
             );
           }
-          blocks.push(lines.join("
-"));
+          blocks.push(lines.join("\n"));
         }
 
         const header = `[ｵｽｽﾒ条件読込元: ${source}]`;
         if (blocks.length === 0) {
-          return `${header}
-（条件に一致するレース・馬はありません）`;
+          return `${header}\n（条件に一致するレース・馬はありません）`;
         }
-        return `${header}
-
-${blocks.join("
-
-")}`;
+        return `${header}\n\n${blocks.join("\n\n")}`;
       }
 
       document.getElementById("recommendBtn")?.addEventListener("click", async () => {

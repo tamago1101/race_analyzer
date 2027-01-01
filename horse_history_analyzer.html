@@ -1913,18 +1913,75 @@
     async function readHorseCacheEntry(hKey) {
       if (!hKey) return null;
       if (state.horseHistoryMemoryCache.has(hKey)) {
-        return state.horseHistoryMemoryCache.get(hKey);
+        const memEntry = state.horseHistoryMemoryCache.get(hKey);
+        if (Array.isArray(memEntry?.records) && memEntry.records.length > 0) {
+          return memEntry;
+        }
       }
       const idbEntry = await readIDBKey(HORSE_HISTORY_CACHE_DB_NAME, HORSE_HISTORY_CACHE_STORE, hKey);
-      if (idbEntry && typeof idbEntry === "object" && Array.isArray(idbEntry.records)) {
+      if (idbEntry && typeof idbEntry === "object" && Array.isArray(idbEntry.records) && idbEntry.records.length > 0) {
         const normalized = {
           horse_name: cleanStr(idbEntry.horse_name || hKey),
           records: normalizePreformattedHorseRecords(idbEntry.records, idbEntry.horse_name || hKey, idbEntry.pedigree || null),
           pedigree: idbEntry.pedigree ? parsePedigreeObj(idbEntry.pedigree) : null,
           sourceLabel: cleanStr(idbEntry.sourceLabel || "horse_historyキャッシュ")
         };
-        state.horseHistoryMemoryCache.set(hKey, normalized);
-        return normalized;
+        if (normalized.records.length > 0) {
+          state.horseHistoryMemoryCache.set(hKey, normalized);
+          return normalized;
+        }
+      }
+      return null;
+    }
+
+    function resolvePartUrls(partRel) {
+      const p = cleanStr(partRel).replace(/^\.\//, "");
+      if (!p) return [];
+      const urls = [`./${p}`];
+      if (!p.startsWith("horse_history/")) {
+        urls.push(`./horse_history/${p}`);
+      }
+      return Array.from(new Set(urls));
+    }
+
+    async function readSharedOracleHorseFallback(horseName, overridePed = null) {
+      const hKey = normKey(horseName);
+      if (!hKey) return null;
+
+      const sources = [
+        await readIDBKey(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE, SHARED_ORACLE_KEY),
+        await readIDBKey(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY)
+      ];
+
+      for (const src of sources) {
+        if (!src || typeof src !== "object") continue;
+        const rawRecs = Array.isArray(src.race_records)
+          ? src.race_records
+          : (Array.isArray(src.compactOracleRecords) ? src.compactOracleRecords : []);
+        if (!rawRecs.length) continue;
+
+        const filtered = rawRecs.filter(r => normKey(r?.horse_name ?? r?.HORSE_NAME ?? r?.UMANM ?? "") === hKey);
+        if (!filtered.length) continue;
+
+        const masterRows = Array.isArray(src.horse_master)
+          ? src.horse_master
+          : (Array.isArray(src.compactMaster) ? src.compactMaster : []);
+        const umaRows = Array.isArray(src.uma_master)
+          ? src.uma_master
+          : (Array.isArray(src.compactUmaMaster) ? src.compactUmaMaster : []);
+        if (masterRows.length > 0) state.masterRows = masterRows;
+        if (umaRows.length > 0) state.umaMasterRows = umaRows;
+
+        const normalized = normalizeRecords(filtered);
+        const formatted = normalizePreformattedHorseRecords(normalized, horseName, overridePed);
+        if (formatted.length > 0) {
+          return {
+            horse_name: cleanStr(filtered[0]?.horse_name || horseName),
+            records: formatted,
+            pedigree: overridePed || null,
+            sourceLabel: `共有実績キャッシュ(${cleanStr(src.fileName || src.oracleFileName || "Oracle")})`
+          };
+        }
       }
       return null;
     }

@@ -3593,6 +3593,33 @@
         }
       };
 
+      function normalizeRecommendConfig(raw) {
+        const src = (raw && typeof raw === "object") ? raw : {};
+        const defMerged = { ...DEFAULT_CONFIG.default, ...(src.default || {}) };
+        const byClass = {};
+        const allKeys = new Set([
+          ...Object.keys(DEFAULT_CONFIG.by_class || {}),
+          ...Object.keys(src.by_class || {})
+        ]);
+        for (const k of allKeys) {
+          const baseCls = (DEFAULT_CONFIG.by_class && DEFAULT_CONFIG.by_class[k]) || {};
+          const overCls = (src.by_class && src.by_class[k]) || {};
+          byClass[k] = {
+            ...defMerged,
+            ...baseCls,
+            ...overCls,
+            syubetu: Array.isArray(overCls.syubetu) && overCls.syubetu.length > 0
+              ? overCls.syubetu
+              : (Array.isArray(baseCls.syubetu) ? baseCls.syubetu : undefined)
+          };
+        }
+        return {
+          default: defMerged,
+          by_class: byClass,
+          distance_presets: Array.isArray(src.distance_presets) ? src.distance_presets : null
+        };
+      }
+
       let cachedConfig = null;
       let cachedConfigSource = "内蔵デフォルト";
 
@@ -3673,20 +3700,34 @@
 
       async function buildRecommendText() {
         const { config, source } = await loadRecommendConfig(true);
+        const normCfg = normalizeRecommendConfig(config);
         const allRecords = state.oracleIndex?.records || [];
         const idxObj = state.oracleIndex;
         const blocks = [];
 
         for (const race of state.shutubaRaces || []) {
-          const { clsKey, criteria, syubetuList } = getCriteriaForRace(config, race);
+          const { clsKey, criteria, syubetuList } = getCriteriaForRace(normCfg, race);
           const targetVenue = cleanStr(race.venue);
           const targetSurface = cleanStr(race.surface);
           const targetDist = Number(race.distance || 0);
 
+          const comboMinStarts = Number(criteria.combo_min_starts ?? 4);
+          const comboMinRate = Number(criteria.combo_min_place_rate ?? 40);
+          const selfExactMinStarts = Number(criteria.self_exact_min_starts ?? 4);
+          const selfExactMinRate = Number(criteria.self_exact_min_place_rate ?? 40);
+          const selfAnyMinStarts = Number(criteria.self_any_dist_min_starts ?? 5);
+          const selfAnyMinRate = Number(criteria.self_any_dist_min_place_rate ?? 60);
+          const sireMinStarts = Number(criteria.sire_min_starts ?? 4);
+          const sireMinRate = Number(criteria.sire_min_place_rate ?? 40);
+          const bmsMinStarts = Number(criteria.bms_min_starts ?? 5);
+          const bmsMinRate = Number(criteria.bms_min_place_rate ?? 60);
+
+          // クラス別条件（syubetu）＋年度で先にフィルタ
           const classFilteredRecords = allRecords.filter(r =>
             isYearMatched(r) && isSyubetuAllowed(r.syubetu, syubetuList)
           );
 
+          // ① 騎手×調教師の母数（同馬場・画面スコープ/距離範囲を尊重しつつクラス別フィルタ済）
           const comboPool = classFilteredRecords.filter(r => {
             if (r.surface !== targetSurface) return false;
             const scope = state.selectedScope || "venue_surface";
@@ -3703,12 +3744,15 @@
             return true;
           });
 
+          // ③ 父・母父の母数（クラス別フィルタ済・同場同馬場同距離）
           const sireBmsPool = classFilteredRecords.filter(r =>
             r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist
           );
 
+          const horses = Array.isArray(race.horses) ? race.horses : (Array.isArray(race.entries) ? race.entries : []);
           const matchedHorses = [];
-          for (const h of race.horses || []) {
+
+          for (const h of horses) {
             const umaPed = typeof getUmaPedigreeInfo === "function" ? getUmaPedigreeInfo(h.horse_name) : { sire: "", bms: "" };
             const sire = cleanStr(h.sire || "") || umaPed.sire;
             const bms = cleanStr(h.bms || "") || umaPed.bms;
@@ -3718,26 +3762,34 @@
             const tKey = normKey(h.trainer);
             const horseKey = normKey(h.horse_name);
 
-            const comboStats = calcStatsForMatcher(comboPool, r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey);
-            const cond1 = matchThreshold(comboStats, criteria.combo_min_starts, criteria.combo_min_place_rate);
-            if (!cond1) continue;
+            // ① 騎手×調教師
+            const comboStats = calcStatsForMatcher(
+              comboPool,
+              r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey
+            );
+            if (!matchThreshold(comboStats, comboMinStarts, comboMinRate)) continue;
 
+            // ② 自馬: 当該距離 OR 距離不問（クラス別 syubetu + 年度適用済）
             const horsePool = (horseKey && idxObj?.byHorse?.get(horseKey))
               ? idxObj.byHorse.get(horseKey).filter(r => isYearMatched(r) && isSyubetuAllowed(r.syubetu, syubetuList))
               : [];
-            const selfExactStats = calcStatsForMatcher(horsePool, r => r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist);
-            const selfAnyDistStats = calcStatsForMatcher(horsePool, r => r.venue === targetVenue && r.surface === targetSurface);
+            const selfExactStats = calcStatsForMatcher(
+              horsePool,
+              r => r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist
+            );
+            const selfAnyDistStats = calcStatsForMatcher(horsePool, null);
             const cond2 = (
-              matchThreshold(selfExactStats, criteria.self_exact_min_starts, criteria.self_exact_min_place_rate) ||
-              matchThreshold(selfAnyDistStats, criteria.self_any_dist_min_starts, criteria.self_any_dist_min_place_rate)
+              matchThreshold(selfExactStats, selfExactMinStarts, selfExactMinRate) ||
+              matchThreshold(selfAnyDistStats, selfAnyMinStarts, selfAnyMinRate)
             );
             if (!cond2) continue;
 
+            // ③ 父 OR 母父（クラス別 syubetu + 年度適用済）
             const sireStats = calcStatsForMatcher(sireBmsPool, r => sKey && r.sireKey === sKey);
             const bmsStats = calcStatsForMatcher(sireBmsPool, r => bKey && r.bmsKey === bKey);
             const cond3 = (
-              matchThreshold(sireStats, criteria.sire_min_starts, criteria.sire_min_place_rate) ||
-              matchThreshold(bmsStats, criteria.bms_min_starts, criteria.bms_min_place_rate)
+              matchThreshold(sireStats, sireMinStarts, sireMinRate) ||
+              matchThreshold(bmsStats, bmsMinStarts, bmsMinRate)
             );
             if (!cond3) continue;
 
@@ -3752,17 +3804,23 @@
           for (const item of matchedHorses) {
             const { h, comboStats, selfExactStats, selfAnyDistStats, sireStats, bmsStats } = item;
             lines.push(
-              `${h.horse_no}番 ${h.horse_name} | 騎*師:${comboStats.starts}走(${comboStats.placeRate.toFixed(1)}%) | 自馬距離:${selfExactStats.starts}走(${selfExactStats.placeRate.toFixed(1)}%) / 不問:${selfAnyDistStats.starts}走(${selfAnyDistStats.placeRate.toFixed(1)}%) | 父:${sireStats.starts}走(${sireStats.placeRate.toFixed(1)}%) / 母父:${bmsStats.starts}走(${bmsStats.placeRate.toFixed(1)}%)`
+              `${h.horse_no}番 ${h.horse_name} | 騎*師:${comboStats.starts}走(${comboStats.placeRate.toFixed(1)}%) | 自馬距離:${selfExactStats.starts}走(${selfExactStats.placeRate.toFixed(1)}%) / 距離不問:${selfAnyDistStats.starts}走(${selfAnyDistStats.placeRate.toFixed(1)}%) | 父:${sireStats.starts}走(${sireStats.placeRate.toFixed(1)}%) / 母父:${bmsStats.starts}走(${bmsStats.placeRate.toFixed(1)}%)`
             );
           }
-          blocks.push(lines.join("\n"));
+          blocks.push(lines.join("
+"));
         }
 
         const header = `[ｵｽｽﾒ条件読込元: ${source}]`;
         if (blocks.length === 0) {
-          return `${header}\n（条件に一致するレース・馬はありません）`;
+          return `${header}
+（条件に一致するレース・馬はありません）`;
         }
-        return `${header}\n\n${blocks.join("\n\n")}`;
+        return `${header}
+
+${blocks.join("
+
+")}`;
       }
 
       document.getElementById("recommendBtn")?.addEventListener("click", async () => {
@@ -3791,7 +3849,7 @@
       ];
 
       const DEFAULT_BY_CLASS_SYUBETU = {
-        "新馬": ["新馬", "未勝利", "1勝クラス"],
+        "新馬": ["新馬"],
         "未勝利": ["新馬", "未勝利", "1勝クラス"],
         "1勝クラス": ["新馬", "未勝利", "1勝クラス"],
         "2勝クラス": ["1勝クラス", "2勝クラス"],
@@ -3936,7 +3994,8 @@
         if (available.length === 0) return;
 
         const cls = detectRaceClass(race);
-        const targets = getSyubetuTargetsForClass(cls, cfg);
+        const normCfg = (typeof normalizeRecommendConfig === "function") ? normalizeRecommendConfig(cfg) : cfg;
+        const targets = getSyubetuTargetsForClass(cls, normCfg);
         const nextSet = targets ? matchSyubetuTargets(available, targets) : new Set(available);
         const finalSet = nextSet.size > 0 ? nextSet : new Set(available);
 

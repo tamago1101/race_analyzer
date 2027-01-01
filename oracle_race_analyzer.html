@@ -3764,5 +3764,282 @@
       });
     })();
   </script>
+  <script>
+    (function initClassAndDistanceInitialFilterPatch() {
+      if (window.__oracle4ClassDistPatchInstalled) return;
+      window.__oracle4ClassDistPatchInstalled = true;
+
+      const CONFIG_URLS = [
+        "./input_data/config/recommend_criteria.json",
+        "./github/input_data/config/recommend_criteria.json"
+      ];
+
+      const DEFAULT_BY_CLASS_SYUBETU = {
+        "新馬": ["新馬", "未勝利", "1勝クラス"],
+        "未勝利": ["新馬", "未勝利", "1勝クラス"],
+        "1勝クラス": ["新馬", "未勝利", "1勝クラス"],
+        "2勝クラス": ["1勝クラス", "2勝クラス"],
+        "3勝クラス": ["2勝クラス", "3勝クラス", "オープン"],
+        "オープン": ["3勝クラス", "オープン"]
+      };
+
+      const DEFAULT_DISTANCE_PRESETS = [
+        { max_race_distance: 1400, min: null, max: 1600 },
+        { max_race_distance: 1800, min: 1400, max: 1900 },
+        { max_race_distance: null, min: 2000, max: null }
+      ];
+
+      const manualSyubetuByRace = new Map();
+      let loadedConfig = null;
+      let configLoadPromise = null;
+      let lastAppliedRaceId = "";
+      let isApplyingPreset = false;
+
+      async function loadCriteriaConfig(forceReload = false) {
+        if (loadedConfig && !forceReload) return loadedConfig;
+        if (configLoadPromise && !forceReload) return configLoadPromise;
+
+        configLoadPromise = (async () => {
+          if (window.location.protocol !== "file:") {
+            for (const url of CONFIG_URLS) {
+              try {
+                const sep = url.includes("?") ? "&" : "?";
+                const target = forceReload ? `${url}${sep}t=${Date.now()}` : url;
+                const res = await fetch(target, { cache: forceReload ? "no-store" : "default" });
+                if (!res.ok) continue;
+                const json = await res.json();
+                if (json && typeof json === "object") {
+                  loadedConfig = json;
+                  return loadedConfig;
+                }
+              } catch (_) {}
+            }
+          }
+          loadedConfig = null;
+          return null;
+        })();
+
+        try {
+          return await configLoadPromise;
+        } finally {
+          configLoadPromise = null;
+        }
+      }
+
+      function detectRaceClass(race) {
+        if (!race || typeof race !== "object") return "";
+        const raw = String(
+          race.race_class ?? race.class_name ?? race.syubetu ?? race.race_name ?? ""
+        )
+          .replace(/\u3000/g, " ")
+          .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/一勝/g, "1勝")
+          .replace(/二勝/g, "2勝")
+          .replace(/三勝/g, "3勝");
+
+        if (raw.includes("新馬")) return "新馬";
+        if (raw.includes("未勝利")) return "未勝利";
+        if (raw.includes("1勝")) return "1勝クラス";
+        if (raw.includes("2勝")) return "2勝クラス";
+        if (raw.includes("3勝")) return "3勝クラス";
+        if (raw.includes("オープン") || /\bOP\b/i.test(raw) || /\((?:L|G[123])\)/.test(raw)) {
+          return "オープン";
+        }
+        return "";
+      }
+
+      function getSyubetuTargetsForClass(cls, cfg) {
+        if (!cls) return null;
+        const jsonSyubetu = cfg?.by_class?.[cls]?.syubetu;
+        if (Array.isArray(jsonSyubetu) && jsonSyubetu.length > 0) {
+          return jsonSyubetu;
+        }
+        return DEFAULT_BY_CLASS_SYUBETU[cls] || null;
+      }
+
+      function computeDistancePreset(race, cfg) {
+        const dist = Number(race?.distance || 0);
+        if (!Number.isFinite(dist) || dist <= 0) {
+          return { min: null, max: null };
+        }
+
+        const cls = detectRaceClass(race);
+        const clsPreset = cls ? cfg?.by_class?.[cls]?.distance_preset : null;
+        if (clsPreset && typeof clsPreset === "object") {
+          return {
+            min: clsPreset.min === undefined ? null : clsPreset.min,
+            max: clsPreset.max === undefined ? null : clsPreset.max
+          };
+        }
+
+        const presets = Array.isArray(cfg?.distance_presets) && cfg.distance_presets.length > 0
+          ? cfg.distance_presets
+          : DEFAULT_DISTANCE_PRESETS;
+
+        for (const p of presets) {
+          if (!p || typeof p !== "object") continue;
+          const cap = p.max_race_distance;
+          if (cap === null || cap === undefined || dist <= Number(cap)) {
+            return {
+              min: p.min === undefined ? null : p.min,
+              max: p.max === undefined ? null : p.max
+            };
+          }
+        }
+        return { min: null, max: null };
+      }
+
+      function matchSyubetuTargets(availableList, targets) {
+        const matched = new Set();
+        for (const syu of availableList) {
+          const normS = String(syu || "")
+            .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+          const hit = targets.some(t => {
+            const normT = String(t || "")
+              .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+            if (normT === "1勝クラス") return normS.includes("1勝") || normS.includes("500万");
+            if (normT === "2勝クラス") return normS.includes("2勝") || normS.includes("1000万");
+            if (normT === "3勝クラス") return normS.includes("3勝") || normS.includes("1600万");
+            return normS.includes(normT);
+          });
+          if (hit) matched.add(syu);
+        }
+        return matched;
+      }
+
+      function applyRaceClassSyubetuPreset(race, cfg, force = false) {
+        if (!race || typeof state === "undefined" || !state.oracleIndex) return;
+        const raceId = String(race.shutuba_id || "");
+        if (!force && manualSyubetuByRace.get(raceId)) return;
+
+        const available = state.oracleIndex.availableSyubetu || [];
+        if (available.length === 0) return;
+
+        const cls = detectRaceClass(race);
+        const targets = getSyubetuTargetsForClass(cls, cfg);
+        const nextSet = targets ? matchSyubetuTargets(available, targets) : new Set(available);
+        const finalSet = nextSet.size > 0 ? nextSet : new Set(available);
+
+        isApplyingPreset = true;
+        try {
+          state.selectedSyubetuSet = finalSet;
+          state.syubetuInitialized = true;
+          if (typeof populateSyubetuCheckboxes === "function") {
+            populateSyubetuCheckboxes();
+          }
+        } finally {
+          isApplyingPreset = false;
+        }
+      }
+
+      function applyRaceDistancePreset(race, cfg) {
+        if (typeof state === "undefined") return;
+        const preset = computeDistancePreset(race, cfg);
+        state.distMin = preset.min;
+        state.distMax = preset.max;
+
+        const minSel = document.getElementById("distMinSelect");
+        const maxSel = document.getElementById("distMaxSelect");
+        if (minSel && maxSel) {
+          if (minSel.options.length === 0) {
+            const opts = [`<option value="">指定なし</option>`];
+            for (let d = 800; d <= 3600; d += 100) opts.push(`<option value="${d}">${d}m</option>`);
+            const html = opts.join("");
+            minSel.innerHTML = html;
+            maxSel.innerHTML = html;
+          }
+          minSel.value = preset.min !== null ? String(preset.min) : "";
+          maxSel.value = preset.max !== null ? String(preset.max) : "";
+        }
+      }
+
+      function renderClassBadgeOnHeader(race) {
+        const headerCard = document.getElementById("selectedRaceHeaderCard");
+        if (!headerCard || !race) return;
+        const badgeId = "patchedRaceClassBadge";
+        const existing = document.getElementById(badgeId);
+        const cls = detectRaceClass(race) || "未分類";
+        const text = `クラス: ${cls}`;
+
+        if (existing) {
+          if (existing.textContent !== text) existing.textContent = text;
+          return;
+        }
+        const flexRow = headerCard.querySelector(".flex.flex-wrap.items-center.gap-2");
+        if (!flexRow) return;
+        const span = document.createElement("span");
+        span.id = badgeId;
+        span.className = "px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-black";
+        span.textContent = text;
+        flexRow.appendChild(span);
+      }
+
+      async function syncForCurrentRaceIfChanged(forceConfigReload = false) {
+        if (typeof state === "undefined" || !Array.isArray(state.shutubaRaces)) return;
+        const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || null;
+        if (!race) return;
+
+        renderClassBadgeOnHeader(race);
+
+        const raceId = String(race.shutuba_id || "");
+        if (raceId !== lastAppliedRaceId || forceConfigReload) {
+          const cfg = await loadCriteriaConfig(forceConfigReload);
+          lastAppliedRaceId = raceId;
+          applyRaceDistancePreset(race, cfg);
+          applyRaceClassSyubetuPreset(race, cfg, false);
+          if (typeof renderAnalyzer === "function") {
+            renderAnalyzer();
+            renderClassBadgeOnHeader(race);
+          }
+        }
+      }
+
+      document.addEventListener("change", e => {
+        if (isApplyingPreset) return;
+        const target = e.target;
+        if (!target) return;
+        if (target.classList?.contains("syu-item-cb")) {
+          if (typeof state !== "undefined" && state.selectedShutubaId) {
+            manualSyubetuByRace.set(String(state.selectedShutubaId), true);
+          }
+        }
+      }, true);
+
+      document.addEventListener("click", e => {
+        if (isApplyingPreset) return;
+        const btn = e.target?.closest?.("#syubetuSelectAllBtn, #syubetuClearAllBtn");
+        if (btn && typeof state !== "undefined" && state.selectedShutubaId) {
+          manualSyubetuByRace.set(String(state.selectedShutubaId), true);
+        }
+      }, true);
+
+      const headerCard = document.getElementById("selectedRaceHeaderCard");
+      if (headerCard && typeof MutationObserver !== "undefined") {
+        const observer = new MutationObserver(() => {
+          if (typeof state === "undefined" || !Array.isArray(state.shutubaRaces)) return;
+          const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || null;
+          if (race) renderClassBadgeOnHeader(race);
+        });
+        observer.observe(headerCard, { childList: true, subtree: true });
+      }
+
+      ["shutubaDateSelect", "shutubaVenueSelect", "shutubaRaceSelect"].forEach(id => {
+        document.getElementById(id)?.addEventListener("change", () => {
+          setTimeout(() => syncForCurrentRaceIfChanged(false), 0);
+        });
+      });
+
+      document.getElementById("recommendBtn")?.addEventListener("click", () => {
+        loadedConfig = null;
+      }, true);
+
+      window.addEventListener("load", () => {
+        setTimeout(() => {
+          lastAppliedRaceId = "";
+          syncForCurrentRaceIfChanged(true);
+        }, 50);
+      });
+    })();
+  </script>
 </body>
 </html>

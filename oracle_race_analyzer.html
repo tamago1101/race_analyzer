@@ -753,6 +753,7 @@
           const shutubaLnk = cleanStr(row.shutuba_lnk ?? row.SHUTUBA_LNK ?? row.shutubaUrl ?? row.url ?? "");
           const spCname = cleanStr(row.sp_cname ?? row.SP_CNAME ?? "");
           const shutubaSpLnk = cleanStr(row.shutuba_sp_lnk ?? row.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
+          const raceClass = cleanStr(row.race_class ?? row.RACE_CLASS ?? row.class_name ?? row.CLASS_NAME ?? row.syubetu ?? row.SYUBETU ?? "");
 
           if (!grouped.has(id)) {
             grouped.set(id, {
@@ -764,10 +765,13 @@
               venue,
               race_no: raceNo,
               race_name: raceName || `${raceNo}R`,
+              race_class: raceClass,
               surface,
               distance,
               horses: []
             });
+          } else if (!grouped.get(id).race_class && raceClass) {
+            grouped.get(id).race_class = raceClass;
           }
           grouped.get(id).horses.push({
             waku: Number(row.waku ?? row.WAKU ?? row.wakuban ?? 0) || 0,
@@ -807,6 +811,9 @@
           past_races: extractPastRacesField(h)
         }));
 
+        const raceClass = cleanStr(
+          r.race_class ?? r.RACE_CLASS ?? r.class_name ?? r.CLASS_NAME ?? r.syubetu ?? r.SYUBETU ?? ""
+        );
         return {
           shutuba_id: shutubaId,
           shutuba_lnk: shutubaLnk,
@@ -816,6 +823,7 @@
           venue,
           race_no: raceNo,
           race_name: raceName,
+          race_class: raceClass,
           surface,
           distance,
           horses
@@ -3828,6 +3836,10 @@
 
       function detectRaceClass(race) {
         if (!race || typeof race !== "object") return "";
+        if (!race.race_class && typeof state !== "undefined" && Array.isArray(state.shutubaRaces)) {
+          const found = state.shutubaRaces.find(x => x && x.shutuba_id === race.shutuba_id);
+          if (found && found.race_class) race = found;
+        }
         const raw = String(
           race.race_class ?? race.class_name ?? race.syubetu ?? race.race_name ?? ""
         )

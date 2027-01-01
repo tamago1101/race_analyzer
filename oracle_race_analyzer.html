@@ -4137,12 +4137,59 @@
         loadedConfig = null;
       }, true);
 
-      window.addEventListener("load", () => {
-        setTimeout(() => {
-          lastAppliedRaceId = "";
-          syncForCurrentRaceIfChanged(true);
-        }, 50);
-      });
+      let initialPresetApplied = false;
+      let oracleRefForPreset = null;
+
+      async function runInitialPresetSync(forceConfigReload = false) {
+        if (typeof state === "undefined" || !Array.isArray(state.shutubaRaces)) return;
+        const race = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || null;
+        if (!race) return;
+
+        const hasOracle = Boolean(state.oracleIndex && Array.isArray(state.oracleIndex.availableSyubetu) && state.oracleIndex.availableSyubetu.length > 0);
+        const oracleChanged = hasOracle && state.oracleIndex !== oracleRefForPreset;
+
+        if (!initialPresetApplied || oracleChanged || forceConfigReload) {
+          const cfg = await loadCriteriaConfig(forceConfigReload);
+          applyRaceDistancePreset(race, cfg);
+          if (hasOracle) {
+            applyRaceClassSyubetuPreset(race, cfg, oracleChanged);
+            oracleRefForPreset = state.oracleIndex;
+            initialPresetApplied = true;
+          }
+          lastAppliedRaceId = String(race.shutuba_id || "");
+          renderClassBadgeOnHeader(race);
+          if (typeof renderAnalyzer === "function") {
+            renderAnalyzer();
+            renderClassBadgeOnHeader(race);
+          }
+        }
+      }
+
+      function scheduleInitialPresetRetries() {
+        const delays = [0, 120, 400, 1000, 2200];
+        for (const d of delays) {
+          setTimeout(() => {
+            runInitialPresetSync(d === 0).catch(() => {});
+          }, d);
+        }
+      }
+
+      /* /* [PATCH_INITIAL_CLASS_FILTER_ON_LOAD] */ */
+      if (typeof window.restoreAnalyzerStateFromCache === "function") {
+        const origRestore = window.restoreAnalyzerStateFromCache;
+        window.restoreAnalyzerStateFromCache = async function (...args) {
+          const res = await origRestore.apply(this, args);
+          await runInitialPresetSync(false);
+          return res;
+        };
+      }
+
+      if (document.readyState === "complete") {
+        scheduleInitialPresetRetries();
+      } else {
+        window.addEventListener("DOMContentLoaded", scheduleInitialPresetRetries, { once: true });
+        window.addEventListener("load", scheduleInitialPresetRetries, { once: true });
+      }
     })();
   </script>
 </body>

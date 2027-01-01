@@ -3748,8 +3748,10 @@
 
           const horses = Array.isArray(race.horses) ? race.horses : (Array.isArray(race.entries) ? race.entries : []);
           const matchedHorses = [];
+          const isTargetDebugRace = String(race.race_name || "").includes("招福ステークス");
 
           for (const h of horses) {
+            /* [RECOMMEND_DEBUG_MR_CANBERRA] */
             const umaPed = typeof getUmaPedigreeInfo === "function" ? getUmaPedigreeInfo(h.horse_name) : { sire: "", bms: "" };
             const sire = cleanStr(h.sire || "") || umaPed.sire;
             const bms = cleanStr(h.bms || "") || umaPed.bms;
@@ -3758,13 +3760,14 @@
             const jKey = normKey(h.jockey);
             const tKey = normKey(h.trainer);
             const horseKey = normKey(h.horse_name);
+            const isDebugTarget = isTargetDebugRace && cleanStr(h.horse_name) === "ミスターキャンベラ";
 
             // ① 騎手×調教師
             const comboStats = calcStatsForMatcher(
               comboPool,
               r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey
             );
-            if (!matchThreshold(comboStats, comboMinStarts, comboMinRate)) continue;
+            const cond1 = matchThreshold(comboStats, comboMinStarts, comboMinRate);
 
             // ② 自馬: 当該距離 OR 距離不問（クラス別 syubetu + 年度適用済）
             const horsePool = (horseKey && idxObj?.byHorse?.get(horseKey))
@@ -3779,7 +3782,6 @@
               matchThreshold(selfExactStats, selfExactMinStarts, selfExactMinRate) ||
               matchThreshold(selfAnyDistStats, selfAnyMinStarts, selfAnyMinRate)
             );
-            if (!cond2) continue;
 
             // ③ 父 OR 母父（クラス別 syubetu + 年度適用済）
             const sireStats = calcStatsForMatcher(sireBmsPool, r => sKey && r.sireKey === sKey);
@@ -3788,7 +3790,47 @@
               matchThreshold(sireStats, sireMinStarts, sireMinRate) ||
               matchThreshold(bmsStats, bmsMinStarts, bmsMinRate)
             );
-            if (!cond3) continue;
+
+            if (isDebugTarget) {
+              console.log("[RECOMMEND_DEBUG][ミスターキャンベラ]", {
+                race: {
+                  shutuba_id: race.shutuba_id,
+                  date: race.date,
+                  race_name: race.race_name,
+                  venue: targetVenue,
+                  surface: targetSurface,
+                  distance: targetDist,
+                  clsKey,
+                },
+                filterState: {
+                  yearFrom: state.yearFrom,
+                  yearTo: state.yearTo,
+                  scope: state.selectedScope,
+                  distMin: state.distMin,
+                  distMax: state.distMax,
+                  syubetuList,
+                },
+                poolCounts: {
+                  allRecords: allRecords.length,
+                  classFiltered: classFilteredRecords.length,
+                  comboPool: comboPool.length,
+                  sireBmsPool: sireBmsPool.length,
+                  horsePool: horsePool.length,
+                },
+                keys: { horseKey, sKey, bKey, jKey, tKey, sire, bms, jockey: h.jockey, trainer: h.trainer },
+                thresholds: {
+                  combo: { minStarts: comboMinStarts, minRate: comboMinRate },
+                  selfExact: { minStarts: selfExactMinStarts, minRate: selfExactMinRate },
+                  selfAnyDist: { minStarts: selfAnyMinStarts, minRate: selfAnyMinRate },
+                  sire: { minStarts: sireMinStarts, minRate: sireMinRate },
+                  bms: { minStarts: bmsMinStarts, minRate: bmsMinRate },
+                },
+                stats: { comboStats, selfExactStats, selfAnyDistStats, sireStats, bmsStats },
+                pass: { cond1, cond2, cond3, all: cond1 && cond2 && cond3 },
+              });
+            }
+
+            if (!cond1 || !cond2 || !cond3) continue;
 
             matchedHorses.push({ h, comboStats, selfExactStats, selfAnyDistStats, sireStats, bmsStats });
           }

@@ -455,6 +455,7 @@
       sortMode: "horse_no",
       selectedSyubetuSet: new Set(),
       syubetuInitialized: false,
+      appliedInitialFilterRaceIds: new Set(),
       horseStatsVisible: true,
       marksByRace: {},
       shutubaLinksByRace: {}
@@ -575,7 +576,7 @@
     function buildSpShutubaUrlFromCname(spCname) {
       const c = cleanStr(spCname);
       if (!c) return "";
-      return `https://www.jra.go.jp/JRADB/accessD.html?CNAME=${encodeURIComponent(c)}`;
+      return `https://sp.jra.jp/JRADB/accessD.html?CNAME=${encodeURIComponent(c)}`;
     }
 
     function rebuildShutubaLinksMap(races) {
@@ -750,6 +751,7 @@
           const shutubaLnk = cleanStr(row.shutuba_lnk ?? row.SHUTUBA_LNK ?? row.shutubaUrl ?? row.url ?? "");
           const spCname = cleanStr(row.sp_cname ?? row.SP_CNAME ?? "");
           const shutubaSpLnk = cleanStr(row.shutuba_sp_lnk ?? row.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
+          const raceClass = cleanStr(row.race_class ?? row.RACE_CLASS ?? row.class_name ?? "");
 
           if (!grouped.has(id)) {
             grouped.set(id, {
@@ -761,6 +763,7 @@
               venue,
               race_no: raceNo,
               race_name: raceName || `${raceNo}R`,
+              race_class: raceClass,
               surface,
               distance,
               horses: []
@@ -792,6 +795,7 @@
         const shutubaLnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? r.shutubaUrl ?? r.url ?? "");
         const spCname = cleanStr(r.sp_cname ?? r.SP_CNAME ?? "");
         const shutubaSpLnk = cleanStr(r.shutuba_sp_lnk ?? r.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
+        const raceClass = cleanStr(r.race_class ?? r.RACE_CLASS ?? r.class_name ?? "");
 
         const horses = rawHorses.map((h, hIdx) => ({
           waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 0) || 0,
@@ -813,6 +817,7 @@
           venue,
           race_no: raceNo,
           race_name: raceName,
+          race_class: raceClass,
           surface,
           distance,
           horses
@@ -1271,6 +1276,88 @@
       return { first, second, third, other, starts, top3, recordStr: `${first}-${second}-${third}-${other}`, winRate, placeRate, winRoi, placeRoi };
     }
 
+    function resolveRaceClassLabel(race) {
+      const direct = cleanStr(race?.race_class ?? race?.RACE_CLASS ?? "");
+      if (direct) return direct;
+      const rName = cleanStr(race?.race_name ?? "")
+        .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .replace(/一勝/g, "1勝").replace(/二勝/g, "2勝").replace(/三勝/g, "3勝");
+      if (rName.includes("新馬")) return "新馬";
+      if (rName.includes("未勝利")) return "未勝利";
+      const m = rName.match(/([123])\s*勝(?:\s*クラス)?/);
+      if (m) return `${m[1]}勝クラス`;
+      if (rName.includes("オープン") || /\((?:L|G[123])\)/.test(rName) || /\bOP\b/.test(rName)) return "オープン";
+      return "";
+    }
+
+    function getAllowedSyubetuTargetsForClass(raceClass) {
+      const cls = cleanStr(raceClass)
+        .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+      if (!cls) return null;
+      if (cls.includes("新馬") || cls.includes("未勝利") || cls.includes("1勝")) {
+        return ["新馬", "未勝利", "1勝クラス"];
+      }
+      if (cls.includes("2勝")) {
+        return ["1勝クラス", "2勝クラス"];
+      }
+      if (cls.includes("3勝")) {
+        return ["2勝クラス", "3勝クラス", "オープン"];
+      }
+      if (cls.includes("オープン") || /\bOP\b/i.test(cls)) {
+        return ["3勝クラス", "オープン"];
+      }
+      return null;
+    }
+
+    function applyInitialFiltersForRace(race, force = false) {
+      if (!race || typeof race !== "object") return;
+      const rid = cleanStr(race.shutuba_id || "");
+      if (!force && rid && state.appliedInitialFilterRaceIds?.has(rid)) return;
+
+      // ③ クラス連動 syubetu 初期フィルタ（取得不能時は全選択）
+      const availableList = state.oracleIndex?.availableSyubetu || [];
+      if (availableList.length > 0) {
+        const cls = resolveRaceClassLabel(race);
+        const targets = getAllowedSyubetuTargetsForClass(cls);
+        if (!targets) {
+          state.selectedSyubetuSet = new Set(availableList);
+        } else {
+          const matched = new Set();
+          for (const syu of availableList) {
+            const normSyu = cleanStr(syu).replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+            const ok = targets.some(t => {
+              const normT = t.replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+              if (normT === "1勝クラス") return normSyu.includes("1勝");
+              if (normT === "2勝クラス") return normSyu.includes("2勝");
+              if (normT === "3勝クラス") return normSyu.includes("3勝");
+              return normSyu.includes(normT);
+            });
+            if (ok) matched.add(syu);
+          }
+          state.selectedSyubetuSet = matched.size > 0 ? matched : new Set(availableList);
+        }
+        state.syubetuInitialized = true;
+      }
+
+      // ④ 距離初期フィルタ（取得不能時は指定なし＝全選択相当）
+      const baseDist = Number(race?.distance || 0);
+      if (!Number.isFinite(baseDist) || baseDist <= 0) {
+        state.distMin = null;
+        state.distMax = null;
+      } else if (baseDist <= 1400) {
+        state.distMin = null;
+        state.distMax = 1600;
+      } else if (baseDist <= 1800) {
+        state.distMin = 1400;
+        state.distMax = 1900;
+      } else {
+        state.distMin = 2000;
+        state.distMax = null;
+      }
+
+      if (rid) state.appliedInitialFilterRaceIds?.add(rid);
+    }
+
     function syncDistanceInputsFromRace(race) {
       const minSel = document.getElementById("distMinSelect");
       const maxSel = document.getElementById("distMaxSelect");
@@ -1284,11 +1371,6 @@
         maxSel.innerHTML = html;
       }
 
-      const baseDist = Number(race?.distance || 0);
-      if (state.distMin === null && state.distMax === null && baseDist > 0) {
-        state.distMin = Math.max(800, baseDist - 200);
-        state.distMax = Math.min(3600, baseDist + 200);
-      }
       minSel.value = state.distMin !== null && Number.isFinite(state.distMin) ? String(state.distMin) : "";
       maxSel.value = state.distMax !== null && Number.isFinite(state.distMax) ? String(state.distMax) : "";
     }
@@ -1645,6 +1727,7 @@
               <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${race.date}</span>
               <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-black">${race.venue} ${race.race_no}R</span>
               <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black">${race.surface}${race.distance}m</span>
+              ${resolveRaceClassLabel(race) ? `<span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-black">${resolveRaceClassLabel(race)}</span>` : ""}
             </div>
 			<div class="flex flex-wrap items-center gap-2 mt-1">
               <h2 class="text-lg sm:text-xl font-black text-slate-900">${race.race_name}</h2>
@@ -2119,9 +2202,10 @@
       state.oracleIndex = null;
       state.marksByRace = {};
       state.shutubaLinksByRace = {};
+      state.appliedInitialFilterRaceIds = new Set();
       if (Array.isArray(state.shutubaRaces)) {
         state.shutubaRaces = state.shutubaRaces.map(r => (
-          r && typeof r === "object" ? { ...r, shutuba_lnk: "", sp_cname: "", shutuba_sp_lnk: "" } : r
+          r && typeof r === "object" ? { ...r, shutuba_lnk: "", sp_cname: "", shutuba_sp_lnk: "", race_class: "" } : r
         ));
       }
       syncBottomShutubaLinkButton(null);
@@ -2332,9 +2416,9 @@
       document.getElementById("shutubaRaceSelect")?.addEventListener("change", e => {
         state.selectedShutubaId = e.target.value || "";
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId);
-        state.distMin = null;
-        state.distMax = null;
+        applyInitialFiltersForRace(curRace, true);
         syncDistanceInputsFromRace(curRace);
+        populateSyubetuCheckboxes();
         renderAnalyzer();
       });
 
@@ -2726,7 +2810,9 @@
           renderAnalyzer();
         }
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
+        applyInitialFiltersForRace(curRace, false);
         syncDistanceInputsFromRace(curRace);
+        populateSyubetuCheckboxes();
         renderAnalyzer();
         syncFixedBarOffsets();
       } catch (err) {

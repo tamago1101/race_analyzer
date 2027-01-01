@@ -1,0 +1,23 @@
+{
+  "class_filter_mode": "race_class_syubetu",
+  "combo": {
+    "min_starts": 4,
+    "min_place_rate": 40
+  },
+  "self_exact": {
+    "min_starts": 4,
+    "min_place_rate": 40
+  },
+  "self_surface": {
+    "min_starts": 5,
+    "min_place_rate": 60
+  },
+  "sire": {
+    "min_starts": 4,
+    "min_place_rate": 40
+  },
+  "bms": {
+    "min_starts": 5,
+    "min_place_rate": 60
+  }
+}

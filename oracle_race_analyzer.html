@@ -128,6 +128,9 @@
           <button id="exportMarksBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shrink-0">
             印出力
           </button>
+          <button id="recommendBtn" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black transition shrink-0">
+            ｵｽｽﾒ
+          </button>
           <span id="sourceBadge" class="text-[11px] text-slate-300 font-bold truncate max-w-full sm:max-w-md"></span>
           <div id="statusBanner" role="status" aria-live="polite"
                class="hidden px-2.5 py-1 rounded-lg border text-[11px] font-bold leading-tight min-h-[26px] inline-flex items-center max-w-full sm:max-w-xs truncate"></div>
@@ -178,7 +181,7 @@
   <section id="exportPanel" class="hidden top-fixed-export-panel">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm sm:text-base font-black text-slate-900">印・分析サマリー テキスト出力</h2>
+        <h2 id="exportPanelTitle" class="text-sm sm:text-base font-black text-slate-900">印・分析サマリー テキスト出力</h2>
         <div class="flex items-center gap-2">
           <button id="copyExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold transition">コピー</button>
           <button id="closeExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold transition">閉じる</button>
@@ -2523,8 +2526,21 @@
       const exportTextarea = document.getElementById("exportTextarea");
       exportBtn?.addEventListener("click", () => {
         if (!exportPanel || !exportTextarea) return;
+        const titleEl = document.getElementById("exportPanelTitle");
+        if (titleEl) titleEl.textContent = "印・分析サマリー テキスト出力";
         exportTextarea.value = buildExportText();
         exportPanel.classList.remove("hidden");
+        syncFixedBarOffsets();
+      });
+
+      document.getElementById("recommendBtn")?.addEventListener("click", async () => {
+        if (!exportPanel || !exportTextarea) return;
+        const titleEl = document.getElementById("exportPanelTitle");
+        if (titleEl) titleEl.textContent = "ｵｽｽﾒ抽出 テキスト出力";
+        exportTextarea.value = "集計中...";
+        exportPanel.classList.remove("hidden");
+        syncFixedBarOffsets();
+        exportTextarea.value = await buildRecommendText();
         syncFixedBarOffsets();
       });
 
@@ -2788,6 +2804,183 @@
         if (forceRefresh) showBanner(`GitHub同期エラー: ${err?.message || err}`, "error");
         return false;
       }
+    }
+
+    const RECOMMEND_CONFIG_URL = "./config/recommend_rules.json";
+    const DEFAULT_RECOMMEND_RULES = {
+      class_filter_mode: "race_class_syubetu",
+      combo: { min_starts: 4, min_place_rate: 40 },
+      self_exact: { min_starts: 4, min_place_rate: 40 },
+      self_surface: { min_starts: 5, min_place_rate: 60 },
+      sire: { min_starts: 4, min_place_rate: 40 },
+      bms: { min_starts: 5, min_place_rate: 60 }
+    };
+    let recommendRulesCache = null;
+
+    async function loadRecommendRules(force = false) {
+      if (!force && recommendRulesCache) return recommendRulesCache;
+      if (window.location.protocol === "file:") {
+        recommendRulesCache = DEFAULT_RECOMMEND_RULES;
+        return recommendRulesCache;
+      }
+      try {
+        const res = await fetch(`${RECOMMEND_CONFIG_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        recommendRulesCache = {
+          class_filter_mode: json?.class_filter_mode || DEFAULT_RECOMMEND_RULES.class_filter_mode,
+          combo: {
+            min_starts: Number(json?.combo?.min_starts ?? DEFAULT_RECOMMEND_RULES.combo.min_starts),
+            min_place_rate: Number(json?.combo?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.combo.min_place_rate)
+          },
+          self_exact: {
+            min_starts: Number(json?.self_exact?.min_starts ?? DEFAULT_RECOMMEND_RULES.self_exact.min_starts),
+            min_place_rate: Number(json?.self_exact?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.self_exact.min_place_rate)
+          },
+          self_surface: {
+            min_starts: Number(json?.self_surface?.min_starts ?? DEFAULT_RECOMMEND_RULES.self_surface.min_starts),
+            min_place_rate: Number(json?.self_surface?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.self_surface.min_place_rate)
+          },
+          sire: {
+            min_starts: Number(json?.sire?.min_starts ?? DEFAULT_RECOMMEND_RULES.sire.min_starts),
+            min_place_rate: Number(json?.sire?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.sire.min_place_rate)
+          },
+          bms: {
+            min_starts: Number(json?.bms?.min_starts ?? DEFAULT_RECOMMEND_RULES.bms.min_starts),
+            min_place_rate: Number(json?.bms?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.bms.min_place_rate)
+          }
+        };
+      } catch (_) {
+        recommendRulesCache = DEFAULT_RECOMMEND_RULES;
+      }
+      return recommendRulesCache;
+    }
+
+    function getSyubetuSetForRaceClass(race) {
+      const availableList = state.oracleIndex?.availableSyubetu || [];
+      if (availableList.length === 0) return new Set();
+      const cls = resolveRaceClassLabel(race);
+      const targets = getAllowedSyubetuTargetsForClass(cls);
+      if (!targets) return new Set(availableList);
+
+      const matched = new Set();
+      for (const syu of availableList) {
+        const normSyu = cleanStr(syu).replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+        const ok = targets.some(t => {
+          const normT = t.replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+          if (normT === "1勝クラス") return normSyu.includes("1勝");
+          if (normT === "2勝クラス") return normSyu.includes("2勝");
+          if (normT === "3勝クラス") return normSyu.includes("3勝");
+          return normSyu.includes(normT);
+        });
+        if (ok) matched.add(syu);
+      }
+      return matched.size > 0 ? matched : new Set(availableList);
+    }
+
+    function getClassFilteredSireBmsRecords(race, classSyubetuSet) {
+      const targetVenue = cleanStr(race.venue);
+      const targetSurface = cleanStr(race.surface);
+      const targetDist = Number(race.distance || 0);
+      const all = state.oracleIndex?.records || [];
+      const useClassFilter = classSyubetuSet && classSyubetuSet.size > 0;
+      const out = [];
+      for (let i = 0; i < all.length; i++) {
+        const r = all[i];
+        if (!isYearMatched(r)) continue;
+        if (r.venue !== targetVenue || r.surface !== targetSurface || r.distance !== targetDist) continue;
+        if (useClassFilter && !classSyubetuSet.has(r.syubetu)) continue;
+        out.push(r);
+      }
+      return out;
+    }
+
+    function passesThreshold(stats, rule) {
+      if (!stats || !rule) return false;
+      return stats.starts >= rule.min_starts && stats.placeRate >= rule.min_place_rate;
+    }
+
+    async function buildRecommendText() {
+      const idxObj = state.oracleIndex;
+      if (!idxObj || !Array.isArray(idxObj.records) || idxObj.records.length === 0) {
+        return "（実績DBが読み込まれていません）";
+      }
+      const rules = await loadRecommendRules(true);
+      const blocks = [];
+
+      for (const race of state.shutubaRaces || []) {
+        const targetVenue = cleanStr(race.venue);
+        const targetSurface = cleanStr(race.surface);
+        const targetDist = Number(race.distance || 0);
+        const classSyubetuSet = rules.class_filter_mode === "none" ? null : getSyubetuSetForRaceClass(race);
+        const sireBmsRecords = getClassFilteredSireBmsRecords(race, classSyubetuSet);
+        const comboRecords = getComboOracleRecords(race);
+
+        const matchedHorses = [];
+        for (const h of race.horses || []) {
+          const umaPed = getUmaPedigreeInfo(h.horse_name);
+          const effectiveSire = cleanStr(h.sire || "") || umaPed.sire;
+          const effectiveBms = cleanStr(h.bms || "") || umaPed.bms;
+          const sKey = normKey(effectiveSire);
+          const bKey = normKey(effectiveBms);
+          const jKey = normKey(h.jockey);
+          const tKey = normKey(h.trainer);
+          const horseKey = normKey(h.horse_name);
+
+          const comboStats = calcStatsForMatcher(
+            comboRecords,
+            r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey
+          );
+          const cond1 = passesThreshold(comboStats, rules.combo);
+          if (!cond1) continue;
+
+          const horseCandidates = (horseKey && idxObj.byHorse?.get(horseKey)) || [];
+          const selfExactStats = calcStatsForMatcher(
+            horseCandidates,
+            r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist
+          );
+          const selfSurfaceStats = calcStatsForMatcher(
+            horseCandidates,
+            r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface
+          );
+          const cond2 = passesThreshold(selfExactStats, rules.self_exact) || passesThreshold(selfSurfaceStats, rules.self_surface);
+          if (!cond2) continue;
+
+          const sireStats = calcStatsForMatcher(sireBmsRecords, r => sKey && r.sireKey === sKey);
+          const bmsStats = calcStatsForMatcher(sireBmsRecords, r => bKey && r.bmsKey === bKey);
+          const cond3 = passesThreshold(sireStats, rules.sire) || passesThreshold(bmsStats, rules.bms);
+          if (!cond3) continue;
+
+          matchedHorses.push({ h, comboStats, selfExactStats, selfSurfaceStats, sireStats, bmsStats });
+        }
+
+        if (matchedHorses.length === 0) continue;
+
+        const clsLabel = resolveRaceClassLabel(race) || "クラス未判定";
+        const courseStr = `${race.venue}${race.surface}${race.distance}m`;
+        const raceNoStr = race.race_no ? `${race.race_no}R` : "";
+        const headerPart = [courseStr, raceNoStr, race.race_name, `[${clsLabel}]`].filter(Boolean).join("、");
+        const lines = [`${race.date}、${headerPart}`];
+        for (const m of matchedHorses) {
+          lines.push(
+            `${m.h.horse_no}番、${m.h.horse_name}` +
+            `（騎師×調教師:${m.comboStats.starts}走/複${m.comboStats.placeRate.toFixed(1)}%` +
+            `、自馬距:${m.selfExactStats.starts}走/複${m.selfExactStats.placeRate.toFixed(1)}%` +
+            `、自馬不問:${m.selfSurfaceStats.starts}走/複${m.selfSurfaceStats.placeRate.toFixed(1)}%` +
+            `、父:${m.sireStats.starts}走/複${m.sireStats.placeRate.toFixed(1)}%` +
+            `、母父:${m.bmsStats.starts}走/複${m.bmsStats.placeRate.toFixed(1)}%）`
+          );
+        }
+        blocks.push(lines.join("
+"));
+      }
+
+      if (blocks.length === 0) {
+        return "（ｵｽｽﾒ条件に全て合致するレース・馬はありません）";
+      }
+      return blocks.join("
+
+");
     }
 
     async function initApp() {

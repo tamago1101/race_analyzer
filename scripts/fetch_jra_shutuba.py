@@ -5,7 +5,7 @@ JRA公式サイトの出馬表を巡回し、
 1. https://www.jra.go.jp/ にアクセス -> 上部「出馬表」リンク（pw01dli00/F3）をクリック
 2. 開催日リンク（doAction('/JRADB/accessD.html', 'pw01drl00...') かつ「5回東京7日」等）をクリック
 3. 開催日画面内の各レースリンク（<a href="/JRADB/accessD.html?CNAME=pw01dde..."><img alt="1レース"></a>）を1R〜12Rまで巡回
-4. 出馬表テーブル（td.horse および td.past.p1〜p4）から出走馬情報・過去最大4走情報を取得しJSON保存
+4. 出馬表テーブル（td.horse および td.past.p1〜p4）から出走馬情報・過去最大4走情報・SP用CNAMEを取得しJSON保存
 """
 
 import argparse
@@ -25,6 +25,7 @@ from playwright.sync_api import (
 )
 
 JRA_TOP_URL = "https://www.jra.go.jp/"
+JRA_SP_BASE_URL = "https://sp.jra.jp"
 SCRIPT_DIR = Path(__file__).resolve().parent
 OUTPUT_DIR = SCRIPT_DIR / "github" / "input_data"
 DEFAULT_OUTPUT_FILENAME = "shutuba.json"
@@ -175,6 +176,37 @@ def extract_date_from_code(text: str) -> str:
     if m_any:
         return m_any.group(1)
     return ""
+
+
+def extract_sp_cname_from_html(html_str: str) -> str:
+    """
+    出馬表HTMLから「スマートフォン用 詳細出馬表」の doActionS 引数（sw01ddd...）を抽出する。
+    例: onclick="return doActionS('/JRADB/accessD.html', 'sw01ddd0106202605081120261227/9A');"
+    """
+    if not html_str:
+        return ""
+    soup = BeautifulSoup(html_str, "html.parser")
+
+    candidates = soup.select('.sp_link a[onclick*="doActionS"], a[onclick*="doActionS"]')
+    for a in candidates:
+        onclick = sanitize_text(a.get("onclick", ""))
+        label = clean_space(a.get_text(" ", strip=True))
+        m = re.search(
+            r"doActionS\s*\(\s*['\"][^'\"]+['\"]\s*,\s*['\"](sw01ddd[^'\"]+)['\"]",
+            onclick,
+            flags=re.IGNORECASE,
+        )
+        if m and ("スマートフォン" in label or "詳細出馬表" in label or ".sp_link" in str(a.parent)):
+            return sanitize_text(m.group(1))
+        if m:
+            return sanitize_text(m.group(1))
+
+    m_fallback = re.search(
+        r"doActionS\s*\(\s*['\"][^'\"]+['\"]\s*,\s*['\"](sw01ddd[^'\"]+)['\"]",
+        html_str,
+        flags=re.IGNORECASE,
+    )
+    return sanitize_text(m_fallback.group(1)) if m_fallback else ""
 
 
 # ==============================================================================
@@ -875,22 +907,122 @@ def should_keep_race(
     return True
 
 
-def build_race_object(meta: Dict[str, Any], entries: List[Dict[str, Any]], fallback_venue: str = "") -> Dict[str, Any]:
+def build_race_url(race_item: Dict[str, Any]) -> str:
+    href = sanitize_text(race_item.get("href", ""))
+    cname = sanitize_text(race_item.get("cname", ""))
+    if href:
+        return urljoin(JRA_TOP_URL, href)
+    if cname:
+        return urljoin(JRA_TOP_URL, f"/JRADB/accessD.html?CNAME={cname}")
+    return ""
+
+
+def build_sp_race_url(sp_cname: str) -> str:
+    clean_cname = sanitize_text(sp_cname)
+    if not clean_cname:
+        return ""
+    return urljoin(JRA_SP_BASE_URL, f"/JRADB/accessD.html?CNAME={clean_cname}")
+
+
+def extract_race_class_from_html(
+    html_str: str,
+    race_name: str = "",
+    fallback_text_hint: str = "",
+) -> str:
+    """
+    出馬表HTML・レース名・補足テキストからクラス表記を抽出する。
+    取得できない場合は空文字 "" を返す。
+    """
+    candidates: List[str] = []
+    if html_str:
+        soup = BeautifulSoup(html_str, "html.parser")
+        for sel in (
+            "#syutsuba .race_title .type",
+            "#syutsuba .race_title .race_info",
+            "#syutsuba .race_header .race_info",
+            "#syutsuba .race_title",
+        ):
+            el = soup.select_one(sel)
+            if el:
+                txt = clean_space(el.get_text(" ", strip=True))
+                if txt:
+                    candidates.append(txt)
+    for extra in (race_name, fallback_text_hint):
+        t = clean_space(extra)
+        if t:
+            candidates.append(t)
+
+    combined = " / ".join(candidates)
+    if not combined:
+        return ""
+
+    # 漢数字→算用数字の簡易正規化（1勝クラス等向け）
+    norm = (
+        combined.replace("１", "1")
+        .replace("２", "2")
+        .replace("３", "3")
+        .replace("一勝", "1勝")
+        .replace("二勝", "2勝")
+        .replace("三勝", "3勝")
+    )
+
+    if "新馬" in norm:
+        return "新馬"
+    if "未勝利" in norm:
+        return "未勝利"
+    m_cls = re.search(r"([123])\s*勝(?:\s*クラス)?", norm)
+    if m_cls:
+        return f"{m_cls.group(1)}勝クラス"
+    if "オープン" in norm or re.search(r"\((?:L|G[123])\)", norm) or re.search(r"OP", norm):
+        return "オープン"
+    return ""
+
+
+def build_race_object(
+    meta: Dict[str, Any],
+    entries: List[Dict[str, Any]],
+    fallback_venue: str = "",
+    shutuba_lnk: str = "",
+    sp_cname: str = "",
+    race_class: str = "",
+) -> Dict[str, Any]:
     date_str = sanitize_text(meta.get("date", ""))
     venue = sanitize_text(meta.get("venue", "")) or sanitize_text(fallback_venue)
     race_no = int(meta.get("race_no") or 0)
     digits = "".join(ch for ch in date_str if ch.isdigit()) or "00000000"
     shutuba_id = f"{digits}_{venue or '不明'}_{race_no}"
+    clean_sp_cname = sanitize_text(sp_cname)
     return {
         "shutuba_id": shutuba_id,
+        "shutuba_lnk": sanitize_text(shutuba_lnk),
+        "sp_cname": clean_sp_cname,
+        "shutuba_sp_lnk": build_sp_race_url(clean_sp_cname),
         "date": date_str,
         "venue": venue,
         "surface": sanitize_text(meta.get("surface", "芝")) or "芝",
         "distance": int(meta.get("distance") or 0),
         "race_no": race_no,
         "race_name": sanitize_text(meta.get("race_name", "")) or (f"{race_no}R" if race_no > 0 else "レース"),
+        "race_class": sanitize_text(race_class),
         "entries": entries,
     }
+
+
+def _open_race_page_with_retry(page: Page, race_item: Dict[str, Any], delay: float = 0.8, retries: int = 2) -> None:
+    """レースページ遷移をリトライ付きで実行し、失敗時は直接URLへフォールバックする。"""
+    last_err: Optional[Exception] = None
+    for attempt in range(retries + 1):
+        try:
+            open_race_page_by_href(page, race_item, delay=delay)
+            html_part, _ = get_combined_html_and_text(page)
+            if page_has_shutuba_rows(html_part):
+                return
+        except Exception as exc:
+            last_err = exc
+        if attempt < retries:
+            time.sleep(max(0.5, delay))
+    if last_err is not None:
+        raise last_err
 
 
 def crawl_shutuba(
@@ -970,7 +1102,21 @@ def crawl_shutuba(
                     )
 
                     if entries and should_keep_race(meta, norm_date, clean_venue, race_filter_set):
-                        race_obj = build_race_object(meta, entries, fallback_venue=eff_venue)
+                        shutuba_lnk = build_race_url(r_item)
+                        sp_cname = extract_sp_cname_from_html(r_html)
+                        race_class = extract_race_class_from_html(
+                            r_html,
+                            race_name=meta.get("race_name", ""),
+                            fallback_text_hint=r_text,
+                        )
+                        race_obj = build_race_object(
+                            meta,
+                            entries,
+                            fallback_venue=eff_venue,
+                            shutuba_lnk=shutuba_lnk,
+                            sp_cname=sp_cname,
+                            race_class=race_class,
+                        )
                         if race_obj["shutuba_id"] not in seen_shutuba_ids:
                             seen_shutuba_ids.add(race_obj["shutuba_id"])
                             collected_races.append(race_obj)

@@ -2971,16 +2971,13 @@
             `、母父:${m.bmsStats.starts}走/複${m.bmsStats.placeRate.toFixed(1)}%）`
           );
         }
-        blocks.push(lines.join("
-"));
+        blocks.push(lines.join("\n"));
       }
 
       if (blocks.length === 0) {
         return "（ｵｽｽﾒ条件に全て合致するレース・馬はありません）";
       }
-      return blocks.join("
-
-");
+      return blocks.join("\n\n");
     }
 
     async function initApp() {

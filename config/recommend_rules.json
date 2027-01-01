@@ -1,23 +1,38 @@
 {
-  "class_filter_mode": "race_class_syubetu",
-  "combo": {
-    "min_starts": 4,
-    "min_place_rate": 40
+  "default": {
+    "combo_min_starts": 4,
+    "combo_min_place_rate": 40,
+    "self_exact_min_starts": 4,
+    "self_exact_min_place_rate": 40,
+    "self_any_dist_min_starts": 5,
+    "self_any_dist_min_place_rate": 60,
+    "sire_min_starts": 4,
+    "sire_min_place_rate": 40,
+    "bms_min_starts": 5,
+    "bms_min_place_rate": 60
   },
-  "self_exact": {
-    "min_starts": 4,
-    "min_place_rate": 40
-  },
-  "self_surface": {
-    "min_starts": 5,
-    "min_place_rate": 60
-  },
-  "sire": {
-    "min_starts": 4,
-    "min_place_rate": 40
-  },
-  "bms": {
-    "min_starts": 5,
-    "min_place_rate": 60
+  "by_class": {
+    "新馬": {
+      "syubetu": ["新馬"],
+      "self_exact_min_starts": 0,
+      "self_exact_min_place_rate": 0,
+      "self_any_dist_min_starts": 0,
+      "self_any_dist_min_place_rate": 0
+    },
+    "未勝利": {
+      "syubetu": ["新馬", "未勝利"]
+    },
+    "1勝クラス": {
+      "syubetu": ["新馬", "未勝利", "1勝クラス"]
+    },
+    "2勝クラス": {
+      "syubetu": ["1勝クラス", "2勝クラス"]
+    },
+    "3勝クラス": {
+      "syubetu": ["2勝クラス", "3勝クラス", "オープン"]
+    },
+    "オープン": {
+      "syubetu": ["3勝クラス", "オープン"]
+    }
   }
 }

@@ -181,7 +181,7 @@
   <section id="exportPanel" class="hidden top-fixed-export-panel">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3 space-y-2">
       <div class="flex items-center justify-between gap-2">
-        <h2 id="exportPanelTitle" class="text-sm sm:text-base font-black text-slate-900">印・分析サマリー テキスト出力</h2>
+        <h2 class="text-sm sm:text-base font-black text-slate-900">印・分析サマリー テキスト出力</h2>
         <div class="flex items-center gap-2">
           <button id="copyExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold transition">コピー</button>
           <button id="closeExportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold transition">閉じる</button>
@@ -458,7 +458,6 @@
       sortMode: "horse_no",
       selectedSyubetuSet: new Set(),
       syubetuInitialized: false,
-      appliedInitialFilterRaceIds: new Set(),
       horseStatsVisible: true,
       marksByRace: {},
       shutubaLinksByRace: {}
@@ -579,7 +578,7 @@
     function buildSpShutubaUrlFromCname(spCname) {
       const c = cleanStr(spCname);
       if (!c) return "";
-      return `https://sp.jra.jp/JRADB/accessD.html?CNAME=${encodeURIComponent(c)}`;
+      return `https://www.jra.go.jp/JRADB/accessD.html?CNAME=${encodeURIComponent(c)}`;
     }
 
     function rebuildShutubaLinksMap(races) {
@@ -754,7 +753,6 @@
           const shutubaLnk = cleanStr(row.shutuba_lnk ?? row.SHUTUBA_LNK ?? row.shutubaUrl ?? row.url ?? "");
           const spCname = cleanStr(row.sp_cname ?? row.SP_CNAME ?? "");
           const shutubaSpLnk = cleanStr(row.shutuba_sp_lnk ?? row.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
-          const raceClass = cleanStr(row.race_class ?? row.RACE_CLASS ?? row.class_name ?? "");
 
           if (!grouped.has(id)) {
             grouped.set(id, {
@@ -766,7 +764,6 @@
               venue,
               race_no: raceNo,
               race_name: raceName || `${raceNo}R`,
-              race_class: raceClass,
               surface,
               distance,
               horses: []
@@ -798,7 +795,6 @@
         const shutubaLnk = cleanStr(r.shutuba_lnk ?? r.SHUTUBA_LNK ?? r.shutubaUrl ?? r.url ?? "");
         const spCname = cleanStr(r.sp_cname ?? r.SP_CNAME ?? "");
         const shutubaSpLnk = cleanStr(r.shutuba_sp_lnk ?? r.SHUTUBA_SP_LNK ?? "") || buildSpShutubaUrlFromCname(spCname);
-        const raceClass = cleanStr(r.race_class ?? r.RACE_CLASS ?? r.class_name ?? "");
 
         const horses = rawHorses.map((h, hIdx) => ({
           waku: Number(h.waku ?? h.WAKU ?? h.wakuban ?? 0) || 0,
@@ -820,7 +816,6 @@
           venue,
           race_no: raceNo,
           race_name: raceName,
-          race_class: raceClass,
           surface,
           distance,
           horses
@@ -1279,88 +1274,6 @@
       return { first, second, third, other, starts, top3, recordStr: `${first}-${second}-${third}-${other}`, winRate, placeRate, winRoi, placeRoi };
     }
 
-    function resolveRaceClassLabel(race) {
-      const direct = cleanStr(race?.race_class ?? race?.RACE_CLASS ?? "");
-      if (direct) return direct;
-      const rName = cleanStr(race?.race_name ?? "")
-        .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-        .replace(/一勝/g, "1勝").replace(/二勝/g, "2勝").replace(/三勝/g, "3勝");
-      if (rName.includes("新馬")) return "新馬";
-      if (rName.includes("未勝利")) return "未勝利";
-      const m = rName.match(/([123])\s*勝(?:\s*クラス)?/);
-      if (m) return `${m[1]}勝クラス`;
-      if (rName.includes("オープン") || /\((?:L|G[123])\)/.test(rName) || /\bOP\b/.test(rName)) return "オープン";
-      return "";
-    }
-
-    function getAllowedSyubetuTargetsForClass(raceClass) {
-      const cls = cleanStr(raceClass)
-        .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-      if (!cls) return null;
-      if (cls.includes("新馬") || cls.includes("未勝利") || cls.includes("1勝")) {
-        return ["新馬", "未勝利", "1勝クラス"];
-      }
-      if (cls.includes("2勝")) {
-        return ["1勝クラス", "2勝クラス"];
-      }
-      if (cls.includes("3勝")) {
-        return ["2勝クラス", "3勝クラス", "オープン"];
-      }
-      if (cls.includes("オープン") || /\bOP\b/i.test(cls)) {
-        return ["3勝クラス", "オープン"];
-      }
-      return null;
-    }
-
-    function applyInitialFiltersForRace(race, force = false) {
-      if (!race || typeof race !== "object") return;
-      const rid = cleanStr(race.shutuba_id || "");
-      if (!force && rid && state.appliedInitialFilterRaceIds?.has(rid)) return;
-
-      // ③ クラス連動 syubetu 初期フィルタ（取得不能時は全選択）
-      const availableList = state.oracleIndex?.availableSyubetu || [];
-      if (availableList.length > 0) {
-        const cls = resolveRaceClassLabel(race);
-        const targets = getAllowedSyubetuTargetsForClass(cls);
-        if (!targets) {
-          state.selectedSyubetuSet = new Set(availableList);
-        } else {
-          const matched = new Set();
-          for (const syu of availableList) {
-            const normSyu = cleanStr(syu).replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-            const ok = targets.some(t => {
-              const normT = t.replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-              if (normT === "1勝クラス") return normSyu.includes("1勝");
-              if (normT === "2勝クラス") return normSyu.includes("2勝");
-              if (normT === "3勝クラス") return normSyu.includes("3勝");
-              return normSyu.includes(normT);
-            });
-            if (ok) matched.add(syu);
-          }
-          state.selectedSyubetuSet = matched.size > 0 ? matched : new Set(availableList);
-        }
-        state.syubetuInitialized = true;
-      }
-
-      // ④ 距離初期フィルタ（取得不能時は指定なし＝全選択相当）
-      const baseDist = Number(race?.distance || 0);
-      if (!Number.isFinite(baseDist) || baseDist <= 0) {
-        state.distMin = null;
-        state.distMax = null;
-      } else if (baseDist <= 1400) {
-        state.distMin = null;
-        state.distMax = 1600;
-      } else if (baseDist <= 1800) {
-        state.distMin = 1400;
-        state.distMax = 1900;
-      } else {
-        state.distMin = 2000;
-        state.distMax = null;
-      }
-
-      if (rid) state.appliedInitialFilterRaceIds?.add(rid);
-    }
-
     function syncDistanceInputsFromRace(race) {
       const minSel = document.getElementById("distMinSelect");
       const maxSel = document.getElementById("distMaxSelect");
@@ -1374,6 +1287,11 @@
         maxSel.innerHTML = html;
       }
 
+      const baseDist = Number(race?.distance || 0);
+      if (state.distMin === null && state.distMax === null && baseDist > 0) {
+        state.distMin = Math.max(800, baseDist - 200);
+        state.distMax = Math.min(3600, baseDist + 200);
+      }
       minSel.value = state.distMin !== null && Number.isFinite(state.distMin) ? String(state.distMin) : "";
       maxSel.value = state.distMax !== null && Number.isFinite(state.distMax) ? String(state.distMax) : "";
     }
@@ -1730,7 +1648,6 @@
               <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-black">${race.date}</span>
               <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-black">${race.venue} ${race.race_no}R</span>
               <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-black">${race.surface}${race.distance}m</span>
-              ${resolveRaceClassLabel(race) ? `<span class="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-black">${resolveRaceClassLabel(race)}</span>` : ""}
             </div>
 			<div class="flex flex-wrap items-center gap-2 mt-1">
               <h2 class="text-lg sm:text-xl font-black text-slate-900">${race.race_name}</h2>
@@ -2205,10 +2122,9 @@
       state.oracleIndex = null;
       state.marksByRace = {};
       state.shutubaLinksByRace = {};
-      state.appliedInitialFilterRaceIds = new Set();
       if (Array.isArray(state.shutubaRaces)) {
         state.shutubaRaces = state.shutubaRaces.map(r => (
-          r && typeof r === "object" ? { ...r, shutuba_lnk: "", sp_cname: "", shutuba_sp_lnk: "", race_class: "" } : r
+          r && typeof r === "object" ? { ...r, shutuba_lnk: "", sp_cname: "", shutuba_sp_lnk: "" } : r
         ));
       }
       syncBottomShutubaLinkButton(null);
@@ -2419,9 +2335,9 @@
       document.getElementById("shutubaRaceSelect")?.addEventListener("change", e => {
         state.selectedShutubaId = e.target.value || "";
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId);
-        applyInitialFiltersForRace(curRace, true);
+        state.distMin = null;
+        state.distMax = null;
         syncDistanceInputsFromRace(curRace);
-        populateSyubetuCheckboxes();
         renderAnalyzer();
       });
 
@@ -2526,21 +2442,8 @@
       const exportTextarea = document.getElementById("exportTextarea");
       exportBtn?.addEventListener("click", () => {
         if (!exportPanel || !exportTextarea) return;
-        const titleEl = document.getElementById("exportPanelTitle");
-        if (titleEl) titleEl.textContent = "印・分析サマリー テキスト出力";
         exportTextarea.value = buildExportText();
         exportPanel.classList.remove("hidden");
-        syncFixedBarOffsets();
-      });
-
-      document.getElementById("recommendBtn")?.addEventListener("click", async () => {
-        if (!exportPanel || !exportTextarea) return;
-        const titleEl = document.getElementById("exportPanelTitle");
-        if (titleEl) titleEl.textContent = "ｵｽｽﾒ抽出 テキスト出力";
-        exportTextarea.value = "集計中...";
-        exportPanel.classList.remove("hidden");
-        syncFixedBarOffsets();
-        exportTextarea.value = await buildRecommendText();
         syncFixedBarOffsets();
       });
 
@@ -2806,180 +2709,6 @@
       }
     }
 
-    const RECOMMEND_CONFIG_URL = "./config/recommend_rules.json";
-    const DEFAULT_RECOMMEND_RULES = {
-      class_filter_mode: "race_class_syubetu",
-      combo: { min_starts: 4, min_place_rate: 40 },
-      self_exact: { min_starts: 4, min_place_rate: 40 },
-      self_surface: { min_starts: 5, min_place_rate: 60 },
-      sire: { min_starts: 4, min_place_rate: 40 },
-      bms: { min_starts: 5, min_place_rate: 60 }
-    };
-    let recommendRulesCache = null;
-
-    async function loadRecommendRules(force = false) {
-      if (!force && recommendRulesCache) return recommendRulesCache;
-      if (window.location.protocol === "file:") {
-        recommendRulesCache = DEFAULT_RECOMMEND_RULES;
-        return recommendRulesCache;
-      }
-      try {
-        const res = await fetch(`${RECOMMEND_CONFIG_URL}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        recommendRulesCache = {
-          class_filter_mode: json?.class_filter_mode || DEFAULT_RECOMMEND_RULES.class_filter_mode,
-          combo: {
-            min_starts: Number(json?.combo?.min_starts ?? DEFAULT_RECOMMEND_RULES.combo.min_starts),
-            min_place_rate: Number(json?.combo?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.combo.min_place_rate)
-          },
-          self_exact: {
-            min_starts: Number(json?.self_exact?.min_starts ?? DEFAULT_RECOMMEND_RULES.self_exact.min_starts),
-            min_place_rate: Number(json?.self_exact?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.self_exact.min_place_rate)
-          },
-          self_surface: {
-            min_starts: Number(json?.self_surface?.min_starts ?? DEFAULT_RECOMMEND_RULES.self_surface.min_starts),
-            min_place_rate: Number(json?.self_surface?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.self_surface.min_place_rate)
-          },
-          sire: {
-            min_starts: Number(json?.sire?.min_starts ?? DEFAULT_RECOMMEND_RULES.sire.min_starts),
-            min_place_rate: Number(json?.sire?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.sire.min_place_rate)
-          },
-          bms: {
-            min_starts: Number(json?.bms?.min_starts ?? DEFAULT_RECOMMEND_RULES.bms.min_starts),
-            min_place_rate: Number(json?.bms?.min_place_rate ?? DEFAULT_RECOMMEND_RULES.bms.min_place_rate)
-          }
-        };
-      } catch (_) {
-        recommendRulesCache = DEFAULT_RECOMMEND_RULES;
-      }
-      return recommendRulesCache;
-    }
-
-    function getSyubetuSetForRaceClass(race) {
-      const availableList = state.oracleIndex?.availableSyubetu || [];
-      if (availableList.length === 0) return new Set();
-      const cls = resolveRaceClassLabel(race);
-      const targets = getAllowedSyubetuTargetsForClass(cls);
-      if (!targets) return new Set(availableList);
-
-      const matched = new Set();
-      for (const syu of availableList) {
-        const normSyu = cleanStr(syu).replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-        const ok = targets.some(t => {
-          const normT = t.replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
-          if (normT === "1勝クラス") return normSyu.includes("1勝");
-          if (normT === "2勝クラス") return normSyu.includes("2勝");
-          if (normT === "3勝クラス") return normSyu.includes("3勝");
-          return normSyu.includes(normT);
-        });
-        if (ok) matched.add(syu);
-      }
-      return matched.size > 0 ? matched : new Set(availableList);
-    }
-
-    function getClassFilteredSireBmsRecords(race, classSyubetuSet) {
-      const targetVenue = cleanStr(race.venue);
-      const targetSurface = cleanStr(race.surface);
-      const targetDist = Number(race.distance || 0);
-      const all = state.oracleIndex?.records || [];
-      const useClassFilter = classSyubetuSet && classSyubetuSet.size > 0;
-      const out = [];
-      for (let i = 0; i < all.length; i++) {
-        const r = all[i];
-        if (!isYearMatched(r)) continue;
-        if (r.venue !== targetVenue || r.surface !== targetSurface || r.distance !== targetDist) continue;
-        if (useClassFilter && !classSyubetuSet.has(r.syubetu)) continue;
-        out.push(r);
-      }
-      return out;
-    }
-
-    function passesThreshold(stats, rule) {
-      if (!stats || !rule) return false;
-      return stats.starts >= rule.min_starts && stats.placeRate >= rule.min_place_rate;
-    }
-
-    async function buildRecommendText() {
-      const idxObj = state.oracleIndex;
-      if (!idxObj || !Array.isArray(idxObj.records) || idxObj.records.length === 0) {
-        return "（実績DBが読み込まれていません）";
-      }
-      const rules = await loadRecommendRules(true);
-      const blocks = [];
-
-      for (const race of state.shutubaRaces || []) {
-        const targetVenue = cleanStr(race.venue);
-        const targetSurface = cleanStr(race.surface);
-        const targetDist = Number(race.distance || 0);
-        const classSyubetuSet = rules.class_filter_mode === "none" ? null : getSyubetuSetForRaceClass(race);
-        const sireBmsRecords = getClassFilteredSireBmsRecords(race, classSyubetuSet);
-        const comboRecords = getComboOracleRecords(race);
-
-        const matchedHorses = [];
-        for (const h of race.horses || []) {
-          const umaPed = getUmaPedigreeInfo(h.horse_name);
-          const effectiveSire = cleanStr(h.sire || "") || umaPed.sire;
-          const effectiveBms = cleanStr(h.bms || "") || umaPed.bms;
-          const sKey = normKey(effectiveSire);
-          const bKey = normKey(effectiveBms);
-          const jKey = normKey(h.jockey);
-          const tKey = normKey(h.trainer);
-          const horseKey = normKey(h.horse_name);
-
-          const comboStats = calcStatsForMatcher(
-            comboRecords,
-            r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey
-          );
-          const cond1 = passesThreshold(comboStats, rules.combo);
-          if (!cond1) continue;
-
-          const horseCandidates = (horseKey && idxObj.byHorse?.get(horseKey)) || [];
-          const selfExactStats = calcStatsForMatcher(
-            horseCandidates,
-            r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist
-          );
-          const selfSurfaceStats = calcStatsForMatcher(
-            horseCandidates,
-            r => isYearMatched(r) && r.venue === targetVenue && r.surface === targetSurface
-          );
-          const cond2 = passesThreshold(selfExactStats, rules.self_exact) || passesThreshold(selfSurfaceStats, rules.self_surface);
-          if (!cond2) continue;
-
-          const sireStats = calcStatsForMatcher(sireBmsRecords, r => sKey && r.sireKey === sKey);
-          const bmsStats = calcStatsForMatcher(sireBmsRecords, r => bKey && r.bmsKey === bKey);
-          const cond3 = passesThreshold(sireStats, rules.sire) || passesThreshold(bmsStats, rules.bms);
-          if (!cond3) continue;
-
-          matchedHorses.push({ h, comboStats, selfExactStats, selfSurfaceStats, sireStats, bmsStats });
-        }
-
-        if (matchedHorses.length === 0) continue;
-
-        const clsLabel = resolveRaceClassLabel(race) || "クラス未判定";
-        const courseStr = `${race.venue}${race.surface}${race.distance}m`;
-        const raceNoStr = race.race_no ? `${race.race_no}R` : "";
-        const headerPart = [courseStr, raceNoStr, race.race_name, `[${clsLabel}]`].filter(Boolean).join("、");
-        const lines = [`${race.date}、${headerPart}`];
-        for (const m of matchedHorses) {
-          lines.push(
-            `${m.h.horse_no}番、${m.h.horse_name}` +
-            `（騎師×調教師:${m.comboStats.starts}走/複${m.comboStats.placeRate.toFixed(1)}%` +
-            `、自馬距:${m.selfExactStats.starts}走/複${m.selfExactStats.placeRate.toFixed(1)}%` +
-            `、自馬不問:${m.selfSurfaceStats.starts}走/複${m.selfSurfaceStats.placeRate.toFixed(1)}%` +
-            `、父:${m.sireStats.starts}走/複${m.sireStats.placeRate.toFixed(1)}%` +
-            `、母父:${m.bmsStats.starts}走/複${m.bmsStats.placeRate.toFixed(1)}%）`
-          );
-        }
-        blocks.push(lines.join("\n"));
-      }
-
-      if (blocks.length === 0) {
-        return "（ｵｽｽﾒ条件に全て合致するレース・馬はありません）";
-      }
-      return blocks.join("\n\n");
-    }
-
     async function initApp() {
       try {
         setupUIListeners();
@@ -3000,9 +2729,7 @@
           renderAnalyzer();
         }
         const curRace = state.shutubaRaces.find(r => r.shutuba_id === state.selectedShutubaId) || state.shutubaRaces[0];
-        applyInitialFiltersForRace(curRace, false);
         syncDistanceInputsFromRace(curRace);
-        populateSyubetuCheckboxes();
         renderAnalyzer();
         syncFixedBarOffsets();
       } catch (err) {
@@ -3818,5 +3545,224 @@
       }, true);
     })();
   </script>  
+  <script>
+    (function initRecommendFeature() {
+      const CONFIG_URLS = [
+        "./input_data/config/recommend_criteria.json",
+        "./github/input_data/config/recommend_criteria.json"
+      ];
+
+      const DEFAULT_CONFIG = {
+        default: {
+          combo_min_starts: 4,
+          combo_min_place_rate: 40,
+          self_exact_min_starts: 4,
+          self_exact_min_place_rate: 40,
+          self_any_dist_min_starts: 5,
+          self_any_dist_min_place_rate: 60,
+          sire_min_starts: 4,
+          sire_min_place_rate: 40,
+          bms_min_starts: 5,
+          bms_min_place_rate: 60
+        },
+        by_class: {
+          "新馬": {
+            syubetu: ["新馬"],
+            self_exact_min_starts: 0,
+            self_exact_min_place_rate: 0,
+            self_any_dist_min_starts: 0,
+            self_any_dist_min_place_rate: 0
+          },
+          "未勝利": { syubetu: ["新馬", "未勝利"] },
+          "1勝クラス": { syubetu: ["新馬", "未勝利", "1勝クラス"] },
+          "2勝クラス": { syubetu: ["1勝クラス", "2勝クラス"] },
+          "3勝クラス": { syubetu: ["2勝クラス", "3勝クラス", "オープン"] },
+          "オープン": { syubetu: ["3勝クラス", "オープン"] }
+        }
+      };
+
+      let cachedConfig = null;
+      let cachedConfigSource = "内蔵デフォルト";
+
+      async function loadRecommendConfig(forceReload = false) {
+        if (cachedConfig && !forceReload) {
+          return { config: cachedConfig, source: cachedConfigSource };
+        }
+        if (window.location.protocol !== "file:") {
+          for (const url of CONFIG_URLS) {
+            try {
+              const sep = url.includes("?") ? "&" : "?";
+              const target = forceReload ? `${url}${sep}t=${Date.now()}` : url;
+              const res = await fetch(target, { cache: forceReload ? "no-store" : "default" });
+              if (!res.ok) continue;
+              const json = await res.json();
+              if (json && typeof json === "object") {
+                cachedConfig = {
+                  default: { ...DEFAULT_CONFIG.default, ...(json.default || {}) },
+                  by_class: { ...DEFAULT_CONFIG.by_class, ...(json.by_class || {}) }
+                };
+                cachedConfigSource = url;
+                return { config: cachedConfig, source: cachedConfigSource };
+              }
+            } catch (_) {}
+          }
+        }
+        cachedConfig = DEFAULT_CONFIG;
+        cachedConfigSource = "内蔵デフォルト";
+        return { config: cachedConfig, source: cachedConfigSource };
+      }
+
+      function normalizeClassKey(race) {
+        const raw = typeof resolveRaceClassLabel === "function"
+          ? resolveRaceClassLabel(race)
+          : String(race?.race_class || race?.race_name || "");
+        const s = String(raw || "")
+          .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/一勝/g, "1勝").replace(/二勝/g, "2勝").replace(/三勝/g, "3勝");
+        if (s.includes("新馬")) return "新馬";
+        if (s.includes("未勝利")) return "未勝利";
+        if (s.includes("1勝")) return "1勝クラス";
+        if (s.includes("2勝")) return "2勝クラス";
+        if (s.includes("3勝")) return "3勝クラス";
+        if (s.includes("オープン") || /\bOP\b/i.test(s) || /\((?:L|G[123])\)/.test(s)) return "オープン";
+        return "";
+      }
+
+      function getCriteriaForRace(config, race) {
+        const clsKey = normalizeClassKey(race);
+        const classCfg = (clsKey && config?.by_class && config.by_class[clsKey]) ? config.by_class[clsKey] : {};
+        const merged = { ...(config?.default || DEFAULT_CONFIG.default), ...classCfg };
+        const syubetuList = Array.isArray(classCfg.syubetu) && classCfg.syubetu.length > 0
+          ? classCfg.syubetu
+          : (typeof getAllowedSyubetuTargetsForClass === "function" ? getAllowedSyubetuTargetsForClass(clsKey) : null);
+        return { clsKey: clsKey || "未分類", criteria: merged, syubetuList };
+      }
+
+      function isSyubetuAllowed(recSyubetu, syubetuList) {
+        if (!Array.isArray(syubetuList) || syubetuList.length === 0) return true;
+        const normRec = String(recSyubetu || "")
+          .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+        return syubetuList.some(t => {
+          const normT = String(t || "")
+            .replace(/[１-３]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+          if (normT === "1勝クラス") return normRec.includes("1勝");
+          if (normT === "2勝クラス") return normRec.includes("2勝");
+          if (normT === "3勝クラス") return normRec.includes("3勝");
+          return normRec.includes(normT);
+        });
+      }
+
+      function matchThreshold(stats, minStarts, minPlaceRate) {
+        const reqStarts = Number(minStarts || 0);
+        const reqRate = Number(minPlaceRate || 0);
+        if (reqStarts <= 0 && reqRate <= 0) return true;
+        return stats.starts >= reqStarts && stats.placeRate >= reqRate;
+      }
+
+      async function buildRecommendText() {
+        const { config, source } = await loadRecommendConfig(true);
+        const allRecords = state.oracleIndex?.records || [];
+        const idxObj = state.oracleIndex;
+        const blocks = [];
+
+        for (const race of state.shutubaRaces || []) {
+          const { clsKey, criteria, syubetuList } = getCriteriaForRace(config, race);
+          const targetVenue = cleanStr(race.venue);
+          const targetSurface = cleanStr(race.surface);
+          const targetDist = Number(race.distance || 0);
+
+          const classFilteredRecords = allRecords.filter(r =>
+            isYearMatched(r) && isSyubetuAllowed(r.syubetu, syubetuList)
+          );
+
+          const comboPool = classFilteredRecords.filter(r => {
+            if (r.surface !== targetSurface) return false;
+            const scope = state.selectedScope || "venue_surface";
+            if (scope === "exact") return r.venue === targetVenue && r.distance === targetDist;
+            if (scope === "surface_dist") return r.distance === targetDist;
+            if (scope === "venue_surface") {
+              if (r.venue !== targetVenue) return false;
+              if (state.distMin !== null && r.distance < state.distMin) return false;
+              if (state.distMax !== null && r.distance > state.distMax) return false;
+              return true;
+            }
+            if (state.distMin !== null && r.distance < state.distMin) return false;
+            if (state.distMax !== null && r.distance > state.distMax) return false;
+            return true;
+          });
+
+          const sireBmsPool = classFilteredRecords.filter(r =>
+            r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist
+          );
+
+          const matchedHorses = [];
+          for (const h of race.horses || []) {
+            const umaPed = typeof getUmaPedigreeInfo === "function" ? getUmaPedigreeInfo(h.horse_name) : { sire: "", bms: "" };
+            const sire = cleanStr(h.sire || "") || umaPed.sire;
+            const bms = cleanStr(h.bms || "") || umaPed.bms;
+            const sKey = normKey(sire);
+            const bKey = normKey(bms);
+            const jKey = normKey(h.jockey);
+            const tKey = normKey(h.trainer);
+            const horseKey = normKey(h.horse_name);
+
+            const comboStats = calcStatsForMatcher(comboPool, r => jKey && tKey && r.jockeyKey === jKey && r.trainerKey === tKey);
+            const cond1 = matchThreshold(comboStats, criteria.combo_min_starts, criteria.combo_min_place_rate);
+            if (!cond1) continue;
+
+            const horsePool = (horseKey && idxObj?.byHorse?.get(horseKey))
+              ? idxObj.byHorse.get(horseKey).filter(r => isYearMatched(r) && isSyubetuAllowed(r.syubetu, syubetuList))
+              : [];
+            const selfExactStats = calcStatsForMatcher(horsePool, r => r.venue === targetVenue && r.surface === targetSurface && r.distance === targetDist);
+            const selfAnyDistStats = calcStatsForMatcher(horsePool, r => r.venue === targetVenue && r.surface === targetSurface);
+            const cond2 = (
+              matchThreshold(selfExactStats, criteria.self_exact_min_starts, criteria.self_exact_min_place_rate) ||
+              matchThreshold(selfAnyDistStats, criteria.self_any_dist_min_starts, criteria.self_any_dist_min_place_rate)
+            );
+            if (!cond2) continue;
+
+            const sireStats = calcStatsForMatcher(sireBmsPool, r => sKey && r.sireKey === sKey);
+            const bmsStats = calcStatsForMatcher(sireBmsPool, r => bKey && r.bmsKey === bKey);
+            const cond3 = (
+              matchThreshold(sireStats, criteria.sire_min_starts, criteria.sire_min_place_rate) ||
+              matchThreshold(bmsStats, criteria.bms_min_starts, criteria.bms_min_place_rate)
+            );
+            if (!cond3) continue;
+
+            matchedHorses.push({ h, comboStats, selfExactStats, selfAnyDistStats, sireStats, bmsStats });
+          }
+
+          if (matchedHorses.length === 0) continue;
+
+          const lines = [
+            `${race.date}、${targetVenue}${targetSurface}${targetDist}m、${race.race_no ? race.race_no + "R、" : ""}${race.race_name}（クラス: ${clsKey}）`
+          ];
+          for (const item of matchedHorses) {
+            const { h, comboStats, selfExactStats, selfAnyDistStats, sireStats, bmsStats } = item;
+            lines.push(
+              `${h.horse_no}番 ${h.horse_name} | 騎*師:${comboStats.starts}走(${comboStats.placeRate.toFixed(1)}%) | 自馬距離:${selfExactStats.starts}走(${selfExactStats.placeRate.toFixed(1)}%) / 不問:${selfAnyDistStats.starts}走(${selfAnyDistStats.placeRate.toFixed(1)}%) | 父:${sireStats.starts}走(${sireStats.placeRate.toFixed(1)}%) / 母父:${bmsStats.starts}走(${bmsStats.placeRate.toFixed(1)}%)`
+            );
+          }
+          blocks.push(lines.join("\n"));
+        }
+
+        const header = `[ｵｽｽﾒ条件読込元: ${source}]`;
+        if (blocks.length === 0) {
+          return `${header}\n（条件に一致するレース・馬はありません）`;
+        }
+        return `${header}\n\n${blocks.join("\n\n")}`;
+      }
+
+      document.getElementById("recommendBtn")?.addEventListener("click", async () => {
+        const exportPanel = document.getElementById("exportPanel");
+        const exportTextarea = document.getElementById("exportTextarea");
+        if (!exportPanel || !exportTextarea) return;
+        exportTextarea.value = "ｵｽｽﾒ条件を計算中...";
+        exportPanel.classList.remove("hidden");
+        if (typeof syncFixedBarOffsets === "function") syncFixedBarOffsets();
+        exportTextarea.value = await buildRecommendText();
+      });
+    })();
+  </script>
 </body>
 </html>

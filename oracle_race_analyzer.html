@@ -3556,13 +3556,9 @@
   <script>
     (function initRecommendFeature() {
       const CONFIG_URLS = [
-        "./input_data/config/recommend_rules.json",
-        "./github/input_data/config/recommend_rules.json",
-        "./config/recommend_rules.json",
-        "./recommend_rules.json",
-        "./input_data/config/recommend_criteria.json",
-        "./github/input_data/config/recommend_criteria.json"
-      ];
+          /* [PATCH_CONFIG_AND_RECOMMEND_POOL] */
+          "./input_data/config/recommend_rules.json"
+        ];
 
       const DEFAULT_CONFIG = {
         default: {
@@ -3771,7 +3767,7 @@
 
             // ② 自馬: 当該距離 OR 距離不問（クラス別 syubetu + 年度適用済）
             const horsePool = (horseKey && idxObj?.byHorse?.get(horseKey))
-              ? idxObj.byHorse.get(horseKey).filter(r => isYearMatched(r) && isSyubetuAllowed(r.syubetu, syubetuList))
+              ? idxObj.byHorse.get(horseKey).filter(r => isYearMatched(r))
               : [];
             const selfExactStats = calcStatsForMatcher(
               horsePool,

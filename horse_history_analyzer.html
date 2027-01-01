@@ -2017,8 +2017,12 @@
           return null;
         }
 
-        const partUrl = `./${idxInfo.part.replace(/^\.\//, "")}`;
-        const partJson = await fetchGitHubJson(partUrl, false);
+        const partUrls = resolvePartUrls(idxInfo.part);
+        let partJson = null;
+        for (const partUrl of partUrls) {
+          partJson = await fetchGitHubJson(partUrl, false);
+          if (partJson) break;
+        }
         const horsesMap = partJson && typeof partJson === "object" && partJson.horses && typeof partJson.horses === "object"
           ? partJson.horses
           : null;
@@ -2440,7 +2444,10 @@
         return;
       }
 
-      const fetched = await fetchAndCacheHorseFromPart(cleaned, null);
+      let fetched = await fetchAndCacheHorseFromPart(cleaned, null);
+      if (!fetched) {
+        fetched = await readSharedOracleHorseFallback(cleaned, overridePed);
+      }
       if (fetched) {
         applyHorseEntryToActiveState(cleaned, fetched, overridePed);
       } else {

@@ -4174,6 +4174,23 @@
         };
       }
 
+      /* [PATCH_GITHUB_SYNC_INITIAL_FILTER] */
+      if (typeof window.syncFromGitHubManifest === "function") {
+        const origSyncGitHub = window.syncFromGitHubManifest;
+        window.syncFromGitHubManifest = async function (...args) {
+          const res = await origSyncGitHub.apply(this, args);
+          if (res) {
+            initialPresetApplied = false;
+            lastAppliedRaceId = "";
+            if (typeof state !== "undefined" && state.selectedShutubaId) {
+              manualSyubetuByRace.delete(String(state.selectedShutubaId));
+            }
+            await runInitialPresetSync(true);
+          }
+          return res;
+        };
+      }
+
       if (document.readyState === "complete") {
         scheduleInitialPresetRetries();
       } else {

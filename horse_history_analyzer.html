@@ -2371,6 +2371,99 @@
       });
     }
 
+    async function loadSingleHorseFromSharedOracleDB(horseName, overridePed = null) {
+      const cleaned = cleanStr(horseName);
+      const hKey = normKey(cleaned);
+      if (!hKey) return null;
+
+      try {
+        // まず KeibaSharedOracleDB_v1、次に OracleRaceAnalyzerDB_v1 を確認
+        let dbData = await readIDBKey(SHARED_ORACLE_DB_NAME, SHARED_ORACLE_STORE, SHARED_ORACLE_KEY);
+        let sourceLabel = "共有OracleDBフォールバック";
+        if (!dbData || !Array.isArray(dbData.race_records) || dbData.race_records.length === 0) {
+          const analyzerState = await readIDBKey(ANALYZER_DB_NAME, ANALYZER_STORE, ANALYZER_KEY);
+          if (analyzerState && Array.isArray(analyzerState.compactOracleRecords) && analyzerState.compactOracleRecords.length > 0) {
+            dbData = {
+              race_records: analyzerState.compactOracleRecords,
+              horse_master: analyzerState.compactMaster || [],
+              uma_master: analyzerState.compactUmaMaster || []
+            };
+            sourceLabel = "分析画面DBフォールバック";
+          }
+        }
+        if (!dbData || !Array.isArray(dbData.race_records) || dbData.race_records.length === 0) {
+          return null;
+        }
+
+        const matchedRaw = [];
+        const targetRaceIds = new Set();
+        const recs = dbData.race_records;
+        for (let i = 0; i < recs.length; i++) {
+          const r = recs[i];
+          if (!r || typeof r !== "object") continue;
+          const rn = normKey(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "");
+          if (rn === hKey) {
+            matchedRaw.push(r);
+            const rid = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
+            if (rid) targetRaceIds.add(rid);
+          }
+        }
+        if (matchedRaw.length === 0) return null;
+
+        // 対象レースの1着・2着だけ抽出して着差・勝ち馬を補完
+        const winnerMap = new Map();
+        const secondMap = new Map();
+        for (let i = 0; i < recs.length; i++) {
+          const r = recs[i];
+          if (!r || typeof r !== "object") continue;
+          const rid = cleanStr(r.race_id ?? r.RACE_ID ?? r.RACENO ?? "");
+          if (!rid || !targetRaceIds.has(rid)) continue;
+          const rank = Number(r.finish_rank ?? r.finishRank ?? r.FINISH_RANK ?? r.TYAKU ?? 99);
+          const tStr = extractTimeField(r);
+          if (rank === 1 && !winnerMap.has(rid)) {
+            winnerMap.set(rid, {
+              horse_name: cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "-"),
+              timeSec: parseTimeToSeconds(tStr)
+            });
+          } else if (rank === 2 && !secondMap.has(rid)) {
+            secondMap.set(rid, {
+              horse_name: cleanStr(r.horse_name ?? r.HORSE_NAME ?? r.UMANM ?? "-"),
+              timeSec: parseTimeToSeconds(tStr)
+            });
+          }
+        }
+
+        const normRecs = normalizeRecords(matchedRaw).map(r => {
+          const w = r.race_id ? winnerMap.get(r.race_id) : null;
+          const s = r.race_id ? secondMap.get(r.race_id) : null;
+          return {
+            ...r,
+            rankLabel: formatRankLabel(r.finish_rank),
+            winnerName: w?.horse_name || "-",
+            timeDiff: formatTimeDiff(r.timeSec, w ? w.timeSec : null, s ? s.timeSec : null, r.finish_rank, r.rawTimeDiff)
+          };
+        });
+
+        normRecs.sort((a, b) => {
+          if (b.ymd !== a.ymd) return b.ymd.localeCompare(a.ymd);
+          return b.race_id.localeCompare(a.race_id);
+        });
+
+        const entry = {
+          horse_name: normRecs[0]?.horse_name || cleaned,
+          records: normRecs,
+          pedigree: overridePed ? parsePedigreeObj(overridePed) : null,
+          sourceLabel
+        };
+
+        // 次回から高速表示できるよう馬別キャッシュに保存
+        await writeHorseCacheEntry(hKey, entry);
+        return entry;
+      } catch (_) {
+        return null;
+      }
+    }
+
     async function activateHorseFromCacheOrHistory(name, overridePed = null, shouldSyncLayout = false) {
       const cleaned = cleanStr(name);
       if (!cleaned) return;
@@ -2383,7 +2476,10 @@
         return;
       }
 
-      const fetched = await fetchAndCacheHorseFromPart(cleaned, null);
+      let fetched = await fetchAndCacheHorseFromPart(cleaned, null);
+      if (!fetched) {
+        fetched = await loadSingleHorseFromSharedOracleDB(cleaned, overridePed);
+      }
       if (fetched) {
         applyHorseEntryToActiveState(cleaned, fetched, overridePed);
       } else {

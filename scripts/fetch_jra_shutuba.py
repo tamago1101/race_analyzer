@@ -924,6 +924,42 @@ def build_sp_race_url(sp_cname: str) -> str:
     return urljoin(JRA_SP_BASE_URL, f"/JRADB/accessD.html?CNAME={clean_cname}")
 
 
+def _normalize_class_text(text: str) -> str:
+    s = clean_space(text)
+    if not s:
+        return ""
+    trans = str.maketrans({
+        "０": "0", "１": "1", "２": "2", "３": "3", "４": "4",
+        "５": "5", "６": "6", "７": "7", "８": "8", "９": "9",
+        "（": "(", "）": ")",
+        "Ｉ": "I", "Ｖ": "V", "Ⅰ": "I", "Ⅱ": "II", "Ⅲ": "III",
+    })
+    s = s.translate(trans)
+    s = s.replace("一勝", "1勝").replace("二勝", "2勝").replace("三勝", "3勝")
+    return s
+
+
+def _classify_text_to_class(text: str) -> str:
+    import re
+    norm = _normalize_class_text(text)
+    if not norm:
+        return ""
+    if "新馬" in norm:
+        return "新馬"
+    if "未勝利" in norm:
+        return "未勝利"
+    if (
+        "オープン" in norm
+        or "リステッド" in norm
+        or re.search(r"(?:^|[\s(/[(])(?:OP|L|G[123]|G(?:I|II|III))(?:$|[\s)/\]])", norm, flags=re.IGNORECASE)
+    ):
+        return "オープン"
+    m_cls = re.search(r"([123])\s*勝(?:\s*クラス)?", norm)
+    if m_cls:
+        return f"{m_cls.group(1)}勝クラス"
+    return ""
+
+
 def extract_race_class_from_html(
     html_str: str,
     race_name: str = "",
@@ -931,9 +967,13 @@ def extract_race_class_from_html(
 ) -> str:
     """
     出馬表HTML・レース名・補足テキストからクラス表記を抽出する。
+    タイトル/見出し領域を優先し、ページ全文の誤検出を避ける。
     取得できない場合は空文字 "" を返す。
     """
-    candidates: List[str] = []
+    cls_from_name = _classify_text_to_class(race_name)
+    if cls_from_name:
+        return cls_from_name
+
     if html_str:
         soup = BeautifulSoup(html_str, "html.parser")
         for sel in (
@@ -941,40 +981,19 @@ def extract_race_class_from_html(
             "#syutsuba .race_title .race_info",
             "#syutsuba .race_header .race_info",
             "#syutsuba .race_title",
+            ".race_title .type",
+            ".race_title",
         ):
             el = soup.select_one(sel)
-            if el:
-                txt = clean_space(el.get_text(" ", strip=True))
-                if txt:
-                    candidates.append(txt)
-    for extra in (race_name, fallback_text_hint):
-        t = clean_space(extra)
-        if t:
-            candidates.append(t)
+            if not el:
+                continue
+            txt = clean_space(el.get_text(" ", strip=True))
+            cls_hit = _classify_text_to_class(txt)
+            if cls_hit:
+                return cls_hit
 
-    combined = " / ".join(candidates)
-    if not combined:
-        return ""
-
-    # 漢数字→算用数字の簡易正規化（1勝クラス等向け）
-    norm = (
-        combined.replace("１", "1")
-        .replace("２", "2")
-        .replace("３", "3")
-        .replace("一勝", "1勝")
-        .replace("二勝", "2勝")
-        .replace("三勝", "3勝")
-    )
-
-    if "新馬" in norm:
-        return "新馬"
-    if "未勝利" in norm:
-        return "未勝利"
-    m_cls = re.search(r"([123])\s*勝(?:\s*クラス)?", norm)
-    if m_cls:
-        return f"{m_cls.group(1)}勝クラス"
-    if "オープン" in norm or re.search(r"\((?:L|G[123])\)", norm) or re.search(r"OP", norm):
-        return "オープン"
+    if fallback_text_hint and len(fallback_text_hint) <= 400:
+        return _classify_text_to_class(fallback_text_hint)
     return ""
 
 
@@ -1120,10 +1139,11 @@ def crawl_shutuba(
                         if race_obj["shutuba_id"] not in seen_shutuba_ids:
                             seen_shutuba_ids.add(race_obj["shutuba_id"])
                             collected_races.append(race_obj)
+                            cls_disp = race_obj.get("race_class") or "未分類"
                             print(
                                 f"  ② 取得完了: {race_obj['date']} {race_obj['venue']} "
                                 f"{race_obj['race_no']}R {race_obj['race_name']} "
-                                f"({race_obj['surface']}{race_obj['distance']}m・{len(entries)}頭)"
+                                f"[{cls_disp}] ({race_obj['surface']}{race_obj['distance']}m・{len(entries)}頭)"
                             )
 
             if not collected_races and debug_html_path:

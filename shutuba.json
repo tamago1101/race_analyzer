@@ -11,7 +11,7 @@
       "distance": 1200,
       "race_no": 1,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -1110,7 +1110,7 @@
       "distance": 1800,
       "race_no": 2,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -3865,7 +3865,7 @@
       "distance": 2000,
       "race_no": 5,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -6133,7 +6133,7 @@
       "distance": 1800,
       "race_no": 7,
       "race_name": "4歳以上1勝クラス",
-      "race_class": "未勝利",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -7111,7 +7111,7 @@
       "distance": 1600,
       "race_no": 8,
       "race_name": "4歳以上1勝クラス",
-      "race_class": "新馬",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -8362,7 +8362,7 @@
       "distance": 1800,
       "race_no": 9,
       "race_name": "招福ステークス",
-      "race_class": "未勝利",
+      "race_class": "3勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -9845,7 +9845,7 @@
       "distance": 1600,
       "race_no": 10,
       "race_name": "ジュニアカップ",
-      "race_class": "新馬",
+      "race_class": "オープン",
       "entries": [
         {
           "frame": 1,
@@ -10914,7 +10914,7 @@
       "distance": 2000,
       "race_no": 11,
       "race_name": "日刊スポーツ賞中山金杯",
-      "race_class": "3勝クラス",
+      "race_class": "オープン",
       "entries": [
         {
           "frame": 1,
@@ -12507,7 +12507,7 @@
       "distance": 1200,
       "race_no": 12,
       "race_name": "4歳以上2勝クラス",
-      "race_class": "未勝利",
+      "race_class": "2勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -13770,7 +13770,7 @@
       "distance": 1800,
       "race_no": 1,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -14751,7 +14751,7 @@
       "distance": 1200,
       "race_no": 2,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -15836,7 +15836,7 @@
       "distance": 1800,
       "race_no": 3,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -18734,7 +18734,7 @@
       "distance": 1800,
       "race_no": 6,
       "race_name": "4歳以上1勝クラス",
-      "race_class": "未勝利",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -20183,7 +20183,7 @@
       "distance": 2000,
       "race_no": 7,
       "race_name": "4歳以上1勝クラス",
-      "race_class": "未勝利",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -21820,7 +21820,7 @@
       "distance": 1200,
       "race_no": 8,
       "race_name": "4歳以上2勝クラス",
-      "race_class": "未勝利",
+      "race_class": "2勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -23039,7 +23039,7 @@
       "distance": 2000,
       "race_no": 9,
       "race_name": "寿ステークス",
-      "race_class": "未勝利",
+      "race_class": "3勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -23877,7 +23877,7 @@
       "distance": 1800,
       "race_no": 10,
       "race_name": "初夢ステークス",
-      "race_class": "3勝クラス",
+      "race_class": "オープン",
       "entries": [
         {
           "frame": 1,
@@ -24952,7 +24952,7 @@
       "distance": 1600,
       "race_no": 11,
       "race_name": "スポニチ賞京都金杯",
-      "race_class": "3勝クラス",
+      "race_class": "オープン",
       "entries": [
         {
           "frame": 1,
@@ -27818,7 +27818,7 @@
       "distance": 1200,
       "race_no": 1,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -28887,7 +28887,7 @@
       "distance": 1800,
       "race_no": 2,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -30746,7 +30746,7 @@
       "distance": 1800,
       "race_no": 4,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -31688,7 +31688,7 @@
       "distance": 1600,
       "race_no": 5,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -32811,7 +32811,7 @@
       "distance": 2000,
       "race_no": 6,
       "race_name": "3歳1勝クラス",
-      "race_class": "新馬",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -33807,7 +33807,7 @@
       "distance": 1800,
       "race_no": 7,
       "race_name": "4歳以上1勝クラス",
-      "race_class": "新馬",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -35234,7 +35234,7 @@
       "distance": 3200,
       "race_no": 8,
       "race_name": "中山新春ジャンプステークス",
-      "race_class": "未勝利",
+      "race_class": "オープン",
       "entries": [
         {
           "frame": 1,
@@ -37408,7 +37408,7 @@
       "distance": 2000,
       "race_no": 10,
       "race_name": "初日の出賞",
-      "race_class": "新馬",
+      "race_class": "2勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -39894,7 +39894,7 @@
       "distance": 1200,
       "race_no": 12,
       "race_name": "4歳以上1勝クラス",
-      "race_class": "新馬",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -41089,7 +41089,7 @@
       "distance": 1800,
       "race_no": 1,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -42188,7 +42188,7 @@
       "distance": 1900,
       "race_no": 2,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -43093,7 +43093,7 @@
       "distance": 1400,
       "race_no": 3,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -44992,7 +44992,7 @@
       "distance": 2000,
       "race_no": 5,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
@@ -46197,7 +46197,7 @@
       "distance": 1800,
       "race_no": 6,
       "race_name": "3歳1勝クラス",
-      "race_class": "新馬",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -47227,7 +47227,7 @@
       "distance": 1200,
       "race_no": 7,
       "race_name": "4歳以上1勝クラス",
-      "race_class": "未勝利",
+      "race_class": "1勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -50660,7 +50660,7 @@
       "distance": 1200,
       "race_no": 10,
       "race_name": "門松ステークス",
-      "race_class": "未勝利",
+      "race_class": "3勝クラス",
       "entries": [
         {
           "frame": 1,
@@ -51931,7 +51931,7 @@
       "distance": 3000,
       "race_no": 11,
       "race_name": "万葉ステークス",
-      "race_class": "未勝利",
+      "race_class": "オープン",
       "entries": [
         {
           "frame": 1,
@@ -53594,7 +53594,7 @@
       "distance": 1600,
       "race_no": 12,
       "race_name": "3歳未勝利",
-      "race_class": "新馬",
+      "race_class": "未勝利",
       "entries": [
         {
           "frame": 1,
